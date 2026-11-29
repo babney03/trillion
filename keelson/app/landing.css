@@ -686,6 +686,11 @@
   }
 }
 
+.price-note {
+  margin-top: 16px;
+  max-width: 68ch;
+}
+
 /* FAQ */
 .faq {
   border-top: 2px solid var(--ink);

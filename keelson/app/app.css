@@ -821,6 +821,45 @@
   }
 }
 
+/* Help: plain answers, collapsed */
+.help__list {
+  border-top: 2px solid var(--ink);
+}
+.help__list details {
+  border-bottom: 1px solid var(--rule);
+}
+.help__list summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 16px 40px 16px 4px;
+  font-weight: 700;
+  position: relative;
+  min-height: 52px;
+}
+.help__list summary::-webkit-details-marker {
+  display: none;
+}
+.help__list summary::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 200ms var(--ease);
+}
+.help__list details[open] summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.help__list details p {
+  padding: 0 4px 18px;
+  color: var(--ink-2);
+  max-width: 68ch;
+}
+
 /* Drill cadence: twelve months, one row per drill */
 .cadence {
   display: grid;

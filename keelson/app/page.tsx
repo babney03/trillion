@@ -72,24 +72,28 @@ export default function Home() {
                 </li>
                 <li>
                   <span>
-                    A Class 5 vessel needs no certificate. It needs an up-to-date SMS manual on board and a named ship manager.
+                    A Class 5 vessel needs no certificate. It needs a documented SMS kept on board and a named ship manager. Class 4 vessels also need
+                    compliance documents from Transport Canada.
                   </span>
                 </li>
                 <li>
                   <span>
-                    The system has to be used, not just written: drills, crew familiarization, incident and non-conformity reports, an internal review at
-                    least every 12 months, and records kept for at least 5 years.
+                    The system has to be used, not just written. Class 4 vessels must evaluate it at least every 12 months and keep the results for 5
+                    years. Class 5 vessels need procedures for improving it, and drill and check records are how they show it is in use.
                   </span>
                 </li>
                 <li>
                   <span>
-                    Transport Canada can check compliance at any time. Fines can reach <b>$250,000</b>.
+                    Transport Canada can ask to see the system at any time. Penalties for companies can reach <b>$250,000</b> for the most serious violations.
                   </span>
                 </li>
               </ol>
               <aside aria-labelledby="excl-h">
                 <h3 id="excl-h">Who is left out</h3>
-                <p>Fishing vessels up to 24.4 m and 150 GT, pleasure craft, human-powered boats, and unpowered vessels that carry no people, oil or chemicals.</p>
+                <p>
+                  Fishing vessels covered by the Fishing Vessel Safety Regulations, pleasure craft, human-powered boats, and unpowered vessels that carry no
+                  people, oil or chemicals.
+                </p>
                 <p>
                   A boat taking paying sport-fishing guests is a passenger vessel, not a fishing vessel.
                 </p>
@@ -102,7 +106,8 @@ export default function Home() {
                   <a href="https://tc.canada.ca/en/marine-transportation/publications/tp-15566-guide-canadian-vessels-operators-compliance-marine-safety-management-system-regulations">
                     TP 15566
                   </a>
-                  .
+                  ; the regulation,{" "}
+                  <a href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-2024-133/FullText.html">SOR/2024-133</a>.
                 </p>
               </aside>
             </div>
@@ -272,29 +277,25 @@ export default function Home() {
                     Free<small>no account</small>
                   </td>
                 </tr>
+                <tr>
+                  <td className="plan">Keeper, monthly</td>
+                  <td>Issue and print your manual, keep every record, and get reminders for drills, crew and reviews. Cancel any month.</td>
+                  <td className="amt">
+                    $100<small>per vessel, per month</small>
+                  </td>
+                </tr>
                 <tr className="feature">
-                  <td className="plan">Keeper</td>
-                  <td>Issue and print your manual, keep every record, get reminders for drills, crew and the annual review.</td>
+                  <td className="plan">Keeper, yearly</td>
+                  <td>Everything in Keeper, paid once a year. Saves $300 against monthly.</td>
                   <td className="amt">
-                    $390<small>per vessel, per year</small>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="plan">Fleet</td>
-                  <td>Everything in Keeper for three or more vessels under one ship manager.</td>
-                  <td className="amt">
-                    $290<small>per vessel, per year</small>
-                  </td>
-                </tr>
-                <tr>
-                  <td className="plan">Set-up help</td>
-                  <td>We tailor your system with you, step by step, by phone or video call.</td>
-                  <td className="amt">
-                    $490<small>once</small>
+                    $900<small>per vessel, per year</small>
                   </td>
                 </tr>
               </tbody>
             </table>
+            <p className="fine price-note">
+              Want someone to set it up with you, or an audit on board? Keelson can point you to independent marine consultants, who charge separately.
+            </p>
           </div>
         </section>
 
@@ -320,7 +321,10 @@ export default function Home() {
               </details>
               <details>
                 <summary>Do I need a certificate for a Class 5 vessel?</summary>
-                <p>No. You need an up-to-date SMS manual on board, a named ship manager, and the records that show the system is in use.</p>
+                <p>
+                  No. You need a documented SMS kept on board, a named ship manager, and procedures for improving the system. The regulations set no review
+                  interval for Class 5, but drill and check records are your proof the system is really in use.
+                </p>
               </details>
               <details>
                 <summary>Does it work without signal?</summary>
@@ -329,6 +333,13 @@ export default function Home() {
               <details>
                 <summary>Where is my information kept?</summary>
                 <p>On your phone or computer. Nothing is sent to us in this version. Export a backup file from the app and keep it somewhere safe.</p>
+              </details>
+              <details>
+                <summary>Does this apply outside BC?</summary>
+                <p>
+                  Yes. These are federal regulations. They apply to Canadian commercial vessels on every coast and on inland waters: the Atlantic, the
+                  St. Lawrence, the Great Lakes, the North, and lakes and rivers in every province.
+                </p>
               </details>
               <details>
                 <summary>What happens at an inspection?</summary>

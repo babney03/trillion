@@ -349,7 +349,17 @@ function Today({ state, vessel, onAction }: { state: KeelsonState; vessel: Vesse
               </div>
               {i.action && i.level !== "ok" && (
                 <button className="btn btn--small" onClick={() => onAction(i.action!.tab, i.action!.kind, i.action!.preset)}>
-                  {i.action.kind === "drill" ? "Log drill" : i.action.kind === "familiarization" ? "Sign off" : i.action.kind === "review" ? "Start review" : i.action.tab === "manual" ? "Open manual" : "Open"}
+                  {i.action.kind === "drill"
+                    ? "Log drill"
+                    : i.action.kind === "familiarization"
+                      ? "Sign off"
+                      : i.action.kind === "review"
+                        ? "Start review"
+                        : i.action.tab === "manual"
+                          ? "Open manual"
+                          : i.id === "backup"
+                            ? "Back up"
+                            : "Open"}
                 </button>
               )}
             </li>
@@ -385,7 +395,69 @@ function Today({ state, vessel, onAction }: { state: KeelsonState; vessel: Vesse
           </button>
         </div>
       </section>
+
+      <Help />
     </>
+  );
+}
+
+function Help() {
+  return (
+    <section className="block help" aria-labelledby="help-h">
+      <h2 id="help-h" className="block__h2">
+        How Keelson works
+      </h2>
+      <div className="help__list">
+        <details>
+          <summary>What do I have to do under the rules?</summary>
+          <p>
+            Every Class 4 and Class 5 vessel needs a documented safety management system (SMS) with a named ship manager. Class 4 vessels also need
+            compliance documents from Transport Canada and must evaluate the SMS at least every 12 months, keeping the results for 5 years. Class 5
+            vessels need no certificate, but the SMS must be kept on board, shown to Transport Canada on request, and include procedures for improving it.
+          </p>
+        </details>
+        <details>
+          <summary>How do I get my manual done?</summary>
+          <p>
+            Fill in Boat (vessel, crew, the work you do), check every hazard in Hazards, then read the draft in Manual. Change anything that does not
+            match how your boat really works. When it is right, issue revision 1 and print it, or save it as a PDF for the boat.
+          </p>
+        </details>
+        <details>
+          <summary>What should I log, and when?</summary>
+          <p>
+            Log each drill, sign off each new crew member, record pre-departure checks and maintenance, and report every incident or near miss with its
+            cause and fix. Today shows what is due. Once a year, do the internal review in Records and issue a new revision if anything changed.
+          </p>
+        </details>
+        <details>
+          <summary>What do I show an inspector?</summary>
+          <p>
+            The current manual (printed or on screen) and your records: drills, familiarization, checks, reports, maintenance and reviews. Each entry shows
+            its date and who signed it. Print any list from Records.
+          </p>
+        </details>
+        <details>
+          <summary>Where is my data, and what if I lose my phone?</summary>
+          <p>
+            In this version everything is saved only on this device. Save a backup file from Boat at least once a month and keep it somewhere off the
+            boat, such as email or cloud storage. Restore it on any phone or computer from the same screen.
+          </p>
+        </details>
+        <details>
+          <summary>Is this legal advice? Who checks it?</summary>
+          <p>
+            No. Keelson drafts your SMS from Transport Canada&rsquo;s guide (TP 15566) and the regulations (SOR/2024-133), but you review it, adapt it and
+            sign it, and you remain responsible. For hands-on help or an audit on board, use an independent marine consultant. Transport Canada keeps a
+            list on its{" "}
+            <a href="https://tc.canada.ca/en/marine-transportation/vessel-inspection-certification/safety-management-systems-marine-sector">
+              safety management systems page
+            </a>
+            .
+          </p>
+        </details>
+      </div>
+    </section>
   );
 }
 
@@ -405,7 +477,8 @@ function Boat({ state, vessel, update, replace }: { state: KeelsonState; vessel:
     a.download = `keelson-backup-${today()}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-    setMsg("Backup saved to your downloads.");
+    update((s) => ({ ...s, lastBackup: today() }));
+    setMsg("Backup saved to your downloads. Keep a copy somewhere off the boat.");
   };
 
   const importData = (file: File) => {
@@ -862,7 +935,10 @@ function Records({
     <>
       <div className="screen__head no-print">
         <h1 className="screen__h1">Records</h1>
-        <p className="muted">Kept on this device for at least 5 years. Print any list for the binder.</p>
+        <p className="muted">
+          Saved on this device. Keep records for at least 5 years (required for Class 4, recommended for Class 5), save a backup regularly, and print any
+          list for the binder.
+        </p>
       </div>
       <div className="seg no-print" role="tablist" aria-label="Record type">
         {(Object.keys(kindLabels) as RecordKind[]).map((k) => (

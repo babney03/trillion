@@ -4,11 +4,11 @@ Researched November 20, 2026. Check anything here against the primary source bef
 
 ## The short version
 
-- **The law:** Transport Canada's Marine Safety Management System Regulations (SOR/2024-133) came into force July 3, 2024. They require a documented safety management system (SMS) on most Canadian commercial vessels, including small ones.
+- **The law:** Transport Canada's Marine Safety Management System Regulations (SOR/2024-133) were registered June 17, 2024 and came into force on publication, July 3, 2024 (s. 608). They require a documented safety management system (SMS) on Canadian commercial vessels in every province and territory, on all coasts and inland waters, including small ones.
 - **The deadline:** the last group, Class 5 (15 GT or less, not passenger-carrying, not a tug), must comply by **July 2, 2027**. Class 4 grace periods (small passenger boats, tugs, vessels over 15 GT) ended in 2025 and 2026, so many of those operators are already late.
-- **It never ends:** the SMS must be kept up — drills, crew familiarization, incident and non-conformity reports, an internal review at least every 12 months, records kept 5 years. Newly registered vessels must comply within 6 months. That makes it a subscription, not a one-off sale.
-- **The penalty:** fines up to $250,000.
-- **The market:** 19,076 vessels on Transport Canada's Small Commercial Vessel Registry. About 10,400 are privately operated workboats, passenger boats and tugs that fall under the rules. About 1,300–1,800 new vessels register every year.
+- **It never ends:** the SMS must be kept up. Class 4 vessels must evaluate it at least every 12 months and keep results 5 years (s. 405). Class 5 vessels must include procedures for continuous improvement (s. 500), with no fixed interval, but drill and check records are how an operator shows the system is in use. Newly registered vessels get no grace period. That makes it a subscription, not a one-off sale.
+- **The penalty:** 72 new administrative penalties; for companies the most serious reach $250,000 (Transport Canada, and the regulatory impact statement).
+- **The market:** Transport Canada's own impact statement counts **16,143 in-scope vessels owned by 6,137 businesses and governments**, 11,984 of them privately owned. Its Small Commercial Vessel Registry lists 19,076 small vessels, about 10,400 of them privately operated workboats, passenger boats and tugs. About 1,300–1,800 new vessels register every year.
 - **The gap:** no software is built for Canadian small-vessel operators. Today they buy consultant time (quoted per job), a $1,099 PDF manual, or a generic app from New Zealand that never mentions Canada.
 
 ## Who has to comply, and when
@@ -23,11 +23,15 @@ From Transport Canada's [SMS page](https://tc.canada.ca/en/marine-transportation
 | 5 | 15 GT or less, everything else | **July 2, 2027** |
 
 - Class 5 needs **no certificate** — just an up-to-date SMS manual on board and a named ship manager.
-- Class 4B files declarations of compliance instead of applying for certificates.
+- The regulation gives every Class 4 vessel a Canadian Document of Compliance and Safety Management Certificate (ss. 400–401). Transport Canada's impact statement and guide describe a declaration process ("Declaration of Initial Compliance", then "Continuous Compliance") for small passenger boats (12 or fewer) and tugs. Confirm the exact steps with Transport Canada.
 - **Excluded:** fishing vessels up to 24.4 m and 150 GT, pleasure craft, human-powered vessels, unpowered vessels carrying no people/oil/chemicals. A sport-fishing *charter* with paying guests is a passenger vessel, not a fishing vessel.
 - Transport Canada can check compliance at any time.
 
-Note: sources disagree by a day on the Class 5 date (July 2 vs July 3, 2027). Use July 2 in sales; it's the earlier one.
+Note on dates: Class 5 relief lasts "until the third anniversary of the day on which these Regulations come into force" (s. 605). Transport Canada states the grace period ends on July 2, 2027; the duty applies from July 3, 2027. Use July 2 in sales. (Some consultants' blogs date everything from June 27, 2024; the regulation was registered June 17 and in force July 3.)
+
+**Where it applies:** everywhere in Canada. These are federal regulations under the Canada Shipping Act, 2001, and apply to Canadian vessels by class, not by region. Registered small commercial vessels by region: BC 5,570 · Ontario 4,104 · Quebec 3,274 · Atlantic 3,924 (NL 2,358 incl. "NF", NS 864, NB 454, PE 248) · Prairies 1,909 (AB 995, MB 731, SK 183) · North 294 (NT 160, YT 97, NU 37).
+
+**What Transport Canada thinks compliance costs** (regulatory impact statement, labour-time estimates): developing an SMS about $558 per Class 5 ship manager and $837 per Class 4; maintaining it about $977 per ship manager per year plus $279 per vessel. Keelson's $900/vessel/year sits around Transport Canada's own estimate of a one-boat operator's yearly cost, so the pitch is that Keelson does that work for them.
 
 ## Market size: Transport Canada's own register
 

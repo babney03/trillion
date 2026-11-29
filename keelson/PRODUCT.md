@@ -24,8 +24,9 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 
 ## Operating Context
 
-- Regulation: Marine Safety Management System Regulations, in force July 3, 2024. Class 5 (15 GT or less, not passenger-carrying, not a tug) must have a documented SMS by July 2, 2027. Class 4 grace periods ended in 2025–2026. Penalties up to $250,000. Records kept at least 5 years. Internal review at least every 12 months (TP 15566).
-- Class 5 vessels need no certificate, only an up-to-date SMS manual on board. Class 4B passenger vessels (12 or fewer passengers) and small tugs file declarations of compliance.
+- Regulation: Marine Safety Management System Regulations (SOR/2024-133), registered June 17, 2024, in force July 3, 2024, federal, applying to Canadian vessels everywhere in Canada. Class 5 (15 GT or less, not passenger-carrying, not a towboat) grace period ends July 2, 2027 (s. 605). Class 4 grace periods ended in 2025–2026 (s. 604). Company penalties up to $250,000 for the most serious violations.
+- Class 4: SMS, Canadian Document of Compliance and Safety Management Certificate (ss. 400–401), evaluation at intervals of no more than 12 months with results kept 5 years (s. 405). Transport Canada's guidance describes a declaration process for small passenger boats and tugs; unverified against the regulation text, so copy says "confirm with Transport Canada".
+- Class 5: SMS only, kept on board and produced on request (s. 501), including procedures for continuous improvement (s. 500). No certificate, no fixed review interval, no record-retention period in the regulation. Never claim Class 5 must keep 5 years of records or review every 12 months; say records are recommended proof.
 - Guidance document: TP 15566, Transport Canada's compliance guide.
 - Commercial fishing vessels under 24.4 m and 150 GT are excluded from these regulations.
 
@@ -34,7 +35,7 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 - Prototype capabilities: vessel class finder, guided vessel setup, hazard register, generated SMS manual (print/save as PDF), record logs, a due-items view, backup export/import.
 - Must work offline on a phone; data stays on the device until accounts and sync exist.
 - Everything generated is a draft for the operator to review; the operator remains responsible for compliance. Keelson is not Transport Canada and not legal advice.
-- Pricing: proposed in PLAYBOOK.md (Draft free; Keeper $390/vessel/yr; Fleet $290; set-up help $490), shown on the landing page; not yet validated with customers.
+- Pricing (set by the owner, November 2026): Draft free; Keeper $100 per vessel per month or $900 per vessel per year. No set-up service from Keelson; hands-on help and audits come from independent marine consultants, billed by them.
 - Undecided: accounts/sync backend, French language, payment provider.
 
 ## Brand Commitments
@@ -45,7 +46,7 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 ## Evidence on Hand
 
 - Transport Canada Small Commercial Vessel Registry (open data, updated Jan 2026): 19,076 vessels; BC 5,570, ON 4,104, QC 3,274, NL 2,289. Analysis in research/.
-- The founder is based out of Calgary, Alberta (confirmed by the founder, November 2026). Set-up help is offered by phone or video call; the landing page says "based out of Calgary". Do not promise in-person dock visits.
+- The founder is based out of Calgary, Alberta (confirmed by the founder, November 2026); the landing page says "based out of Calgary". The owner does not deal with operators directly: the product must be self-serve, with expertise supplied by a marine consultant partner. Do not promise calls, set-up sessions or dock visits from Keelson.
 - No customers, testimonials, partners or endorsements exist yet. Do not invent any. Demo vessels and records must be labelled as samples.
 
 ## Product Principles

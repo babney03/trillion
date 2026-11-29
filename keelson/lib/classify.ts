@@ -1,7 +1,7 @@
 // Vessel class finder for the Marine Safety Management System Regulations
-// (SOR/2024-133), as described in Transport Canada's TP 15566 and its
-// "Safety management systems in the marine sector" page. This is a guide for
-// small operators, not a legal determination.
+// (SOR/2024-133, in force July 3, 2024), checked against the regulation text
+// (ss. 1, 7, 400-405, 500-502, 604-605) and Transport Canada's guidance. This
+// is a guide for small operators, not a legal determination.
 
 export type Use = "passenger" | "tug" | "work" | "fishing" | "pleasure";
 export type Tonnage = "small" | "large"; // small = 15 GT or less
@@ -62,7 +62,7 @@ export function classify(a: FinderAnswers): FinderResult {
       deadlineText: "No SMS required under SOR/2024-133",
       needs: [
         "A boat used for sport-fishing charters with paying guests is a passenger vessel, not a fishing vessel. Answer “Carries passengers” instead.",
-        "Fishing vessel safety rules still apply (Fishing Vessel Safety Regulations).",
+        "These regulations exclude vessels covered by the Fishing Vessel Safety Regulations, which have their own safety rules.",
       ],
     };
   }
@@ -91,8 +91,8 @@ export function classify(a: FinderAnswers): FinderResult {
         : "Grace period ended at your inspection certificate date after July 2, 2026",
       needs: [
         "A documented SMS in use on board.",
-        "A Canadian Document of Compliance and Safety Management Certificate (apply on forms 85-0547A and 85-0547B).",
-        "Records of drills, familiarization, reviews and non-conformities, kept 5 years.",
+        "A Canadian Document of Compliance and Safety Management Certificate from Transport Canada.",
+        "An evaluation of the SMS at least every 12 months, with results kept for at least 5 years.",
       ],
     };
   }
@@ -105,8 +105,8 @@ export function classify(a: FinderAnswers): FinderResult {
       headline: "15 GT or less, more than 12 passengers: Class 4.",
       deadlineText: "Grace period ended at your inspection certificate date after July 2, 2025",
       needs: [
-        "A documented SMS in use on board, and certification under the regulations.",
-        "Records of drills, familiarization, reviews and non-conformities, kept 5 years.",
+        "A documented SMS in use on board, and Class 4 documents from Transport Canada.",
+        "An evaluation of the SMS at least every 12 months, with results kept for at least 5 years.",
       ],
     };
   }
@@ -122,11 +122,11 @@ export function classify(a: FinderAnswers): FinderResult {
           ? "Grace period ended at your Certificate of Registry date after July 2, 2025"
           : "Grace period ended at your Certificate of Registry date after July 2, 2026",
       needs: [
-        "A documented SMS in use, with a declaration of compliance to Transport Canada.",
+        "A documented SMS in use, and Class 4 compliance documents from Transport Canada. Its guidance describes a declaration process for small passenger boats and tugs: confirm the steps with Transport Canada.",
         a.use === "tug"
           ? "Towing procedures that cover the towed, non-propelled vessels too."
           : "Passenger safety briefing, headcount and evacuation procedures.",
-        "Records of drills, familiarization, reviews and non-conformities, kept 5 years.",
+        "An evaluation of the SMS at least every 12 months, with results kept for at least 5 years.",
       ],
       note: a.registeredBefore
         ? undefined
@@ -141,12 +141,12 @@ export function classify(a: FinderAnswers): FinderResult {
     headline: "15 GT or less, not carrying passengers, not a tug: Class 5.",
     deadline: CLASS5_DEADLINE,
     deadlineText: a.registeredBefore
-      ? "Documented SMS required by July 2, 2027"
+      ? "Documented SMS required when the grace period ends on July 2, 2027"
       : "Registered after July 3, 2024: SMS due within 6 months of registration",
     needs: [
-      "An up-to-date SMS manual kept on board. No certificate to apply for.",
-      "A named ship manager responsible for the SMS.",
-      "Records of drills, familiarization, reviews and non-conformities, kept 5 years.",
+      "A documented SMS, kept on board and shown to Transport Canada on request. No certificate to apply for.",
+      "A named ship manager responsible for it, and procedures for improving it over time.",
+      "No set review interval or record period for Class 5, but records of drills and checks are your proof the system is in use.",
     ],
   };
 }

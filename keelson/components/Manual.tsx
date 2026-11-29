@@ -300,11 +300,17 @@ export default function Manual({ state, vessel }: { state: KeelsonState; vessel:
 
       <section>
         <h2>
-          {sec()}. Internal review
+          {sec()}. Internal review and continuous improvement
         </h2>
         <p>
           The whole system is reviewed at least every 12 months, and after any serious incident. Where possible the review is done by someone other
-          than the person who runs the area being reviewed. The review is recorded with findings and actions.
+          than the person who runs the area being reviewed. The review is recorded with findings and actions, and the manual is revised when
+          something needs to change.
+        </p>
+        <p className="muted">
+          {cls.classLabel.startsWith("Class 4")
+            ? "For Class 4 vessels the regulations require this evaluation at intervals of no more than 12 months, with results kept for at least 5 years."
+            : "For Class 5 vessels the regulations require procedures for continuous improvement; this yearly review is how this vessel meets that."}
         </p>
       </section>
 

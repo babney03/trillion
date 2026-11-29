@@ -83,6 +83,7 @@ export interface KeelsonState {
   revisions: Revision[];
   drillCycleMonths: number;
   sample: boolean;
+  lastBackup?: string; // ISO date of the last saved backup file
 }
 
 const KEY = "keelson:v1";
@@ -316,6 +317,20 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
       if (d <= 60) {
         items.push({ id: `cert-${c.id}-${cert.name}`, level: d < 0 ? "overdue" : "soon", title: `${c.name}: ${cert.name}`, detail: d < 0 ? `Expired ${-d} days ago` : `Expires in ${d} days`, due: cert.expires, action: { tab: "crew" } });
       }
+    }
+  }
+
+  // Backups: records live only on this device until accounts exist
+  if (!s.sample) {
+    const age = s.lastBackup ? -diff(s.lastBackup) : null;
+    if (age === null || age > 30) {
+      items.push({
+        id: "backup",
+        level: "soon",
+        title: "Save a backup",
+        detail: age === null ? "Your records are only on this device" : `Last backup ${age} days ago`,
+        action: { tab: "boat" },
+      });
     }
   }
 

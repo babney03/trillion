@@ -8,7 +8,8 @@ Transport Canada's Marine Safety Management System Regulations (SOR/2024-133) re
 
 | Path | What it is |
 | --- | --- |
-| [`PLAYBOOK.md`](PLAYBOOK.md) | **How to run the business**: pricing, setup, selling, onboarding, metrics, scaling, risks, next 7 days |
+| [`OWNER-BRIEF.md`](OWNER-BRIEF.md) | **Everything about Keelson**: the law (classes, deadlines, where it applies), the market, what the product does and doesn't do yet, money, risks, glossary |
+| [`PLAYBOOK.md`](PLAYBOOK.md) | **How to run it as a hands-off owner**: who does what, pricing, company setup, build list, the marine partner, channels, support, monthly routine |
 | [`research/market.md`](research/market.md) | The evidence: the regulation, market size from Transport Canada's registry, competitors, rejected ideas, sources |
 | `app/page.tsx` | Landing page with the free class finder |
 | `app/app/page.tsx` → `components/KeelsonApp.tsx` | The app: setup, Today (what's due), Boat & crew, Hazards, Manual, Records |
@@ -54,6 +55,6 @@ Note: new sites on this Netlify team default to "team login required". Keelson's
 
 ## Status
 
-Working prototype. Data stays on the device (no accounts yet), there are no payments, and the safety content is a draft that has not yet been reviewed by a marine professional. See PLAYBOOK.md section 4 for the build list before charging customers.
+Working prototype. Data stays on the device (no accounts yet), there are no payments, and the safety content is a draft that has not yet been reviewed by a marine professional. Legal statements were checked against the regulation text (SOR/2024-133) in November 2026. See PLAYBOOK.md section 4 for the build list before charging customers.
 
 Keelson is not affiliated with or endorsed by Transport Canada.
