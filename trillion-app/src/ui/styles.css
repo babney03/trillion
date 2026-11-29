@@ -1062,3 +1062,211 @@ button.row.jtrade:hover {
   background: var(--bg);
   caret-color: var(--accent);
 }
+
+/* ---------- App feel ---------- */
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn,
+.chip,
+.btn,
+.seg button,
+.quote {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.screen {
+  animation: screen-in 200ms var(--ease) both;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.icon-btn[aria-current='page'] {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+}
+.kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  text-align: center;
+}
+.kbd-hint {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-ctl);
+  background: var(--bg);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.kbd-hint:hover {
+  color: var(--text);
+  border-color: var(--line);
+}
+.pull {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  transition: height 160ms var(--ease);
+}
+.pull-spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line);
+  border-top-color: var(--line);
+  border-radius: 50%;
+}
+.pull-spin.on {
+  border-top-color: var(--accent);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.offline {
+  margin: 12px clamp(16px, 3vw, 40px) 0;
+  padding: 10px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+  font-size: 0.875rem;
+}
+
+/* Lock screen */
+.lockscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 30%, oklch(0.22 0.03 80 / 0.6), transparent 60%), var(--bg);
+}
+.lock-card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(360px, 100%);
+  text-align: center;
+}
+.lock-mark {
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.lock-card .btn.primary {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Command menu */
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 12vh 16px 16px;
+  background: oklch(0.1 0.01 265 / 0.6);
+  backdrop-filter: blur(6px);
+  animation: fade-in 140ms var(--ease) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.palette {
+  width: min(620px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px -12px oklch(0 0 0 / 0.6);
+}
+.palette input {
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  font-size: 1rem;
+  outline: none;
+  caret-color: var(--accent);
+}
+.palette ul {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+.palette li button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.palette li[aria-selected='true'] button {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+.palette-foot {
+  padding: 8px 14px;
+  border-top: 1px solid var(--line-soft);
+}
+@media (max-width: 900px) {
+  .rail-only {
+    display: none !important;
+  }
+}
+@media (min-width: 901px) {
+  .topbar .icon-btn {
+    display: none;
+  }
+}

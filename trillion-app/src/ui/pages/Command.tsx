@@ -71,6 +71,18 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
 
   useEffect(() => () => stop.current(), [])
 
+  // Questions typed into the command menu (Ctrl/Cmd+K) arrive here.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail
+      if (q) (stop.current(), respond(q))
+    }
+    window.addEventListener('trillion:ask', onAsk)
+    const pending = sessionStorage.getItem('trillion.ask')
+    if (pending) (sessionStorage.removeItem('trillion.ask'), respond(pending))
+    return () => window.removeEventListener('trillion:ask', onAsk)
+  }, [respond])
+
   const bot = d.bot.data?.state
   const events = (d.intel.data?.sections.calendar?.data ?? []).filter((e) => e.t > now && e.currency === 'USD' && e.impact === 'High').slice(0, 3)
   const headlines = (['markets', 'energy', 'crypto', 'ai', 'defense'] as const)

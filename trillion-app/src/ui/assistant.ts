@@ -2,7 +2,7 @@ import type { BotPayload, IntelPayload, Mover, Quote, TrendsPayload } from './da
 import { MARKETS, type MarketId } from '../data/candles'
 import { STRATEGIES } from '../engine/strategies'
 
-export type TabId = 'command' | 'markets' | 'intel' | 'trends' | 'bot' | 'backtest' | 'trades'
+export type TabId = 'command' | 'markets' | 'intel' | 'trends' | 'bot' | 'backtest' | 'trades' | 'settings'
 
 export interface Snapshot {
   quotes: Partial<Record<MarketId, Quote>>
@@ -67,10 +67,10 @@ export function answer(input: string, s: Snapshot): Reply {
   const q = input.toLowerCase().replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim()
   if (!q) return { text: 'I did not catch that.' }
 
-  const nav = q.match(/\b(open|show|go to|switch to|take me to)\b.*\b(command|home|markets?|charts?|intel|news|calendar|trends?|bot|backtest(ing)?|journal|my trades)\b/)
+  const nav = q.match(/\b(open|show|go to|switch to|take me to)\b.*\b(command|home|markets?|charts?|intel|news|calendar|trends?|bot|backtest(ing)?|journal|my trades|settings)\b/)
   if (nav) {
     const w = nav[2]
-    const go: TabId = /journal|my trades/.test(w) ? 'trades' : /market|chart/.test(w) ? 'markets' : /intel|news|calendar/.test(w) ? 'intel' : /trend/.test(w) ? 'trends' : /backtest/.test(w) ? 'backtest' : w === 'bot' ? 'bot' : 'command'
+    const go: TabId = /settings/.test(w) ? 'settings' : /journal|my trades/.test(w) ? 'trades' : /market|chart/.test(w) ? 'markets' : /intel|news|calendar/.test(w) ? 'intel' : /trend/.test(w) ? 'trends' : /backtest/.test(w) ? 'backtest' : w === 'bot' ? 'bot' : 'command'
     return { text: `Opening ${go}.`, go }
   }
   if (/\b(help|what can you do|commands)\b/.test(q)) {

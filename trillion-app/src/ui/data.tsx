@@ -19,19 +19,41 @@ export interface Poll<T> {
   refresh: () => void
 }
 
-/** Fetch on an interval, pause while the tab is hidden, keep the last good value when a refresh fails. */
-export function usePoll<T>(fetcher: () => Promise<T>, everyMs: number, enabled = true): Poll<T> {
-  const [state, setState] = useState<{ data: T | null; error: string | null; at: number }>({ data: null, error: null, at: 0 })
+/**
+ * Fetch on an interval, pause while the app is hidden, keep the last good value when a refresh
+ * fails. With a cache key, the last good value is also kept on the device, so the app opens with
+ * data even when offline.
+ */
+export function usePoll<T>(fetcher: () => Promise<T>, everyMs: number, enabled = true, cacheKey?: string): Poll<T> {
+  const [state, setState] = useState<{ data: T | null; error: string | null; at: number }>(() => {
+    if (cacheKey) {
+      try {
+        const c = JSON.parse(localStorage.getItem(`trillion.cache.${cacheKey}`) ?? 'null')
+        if (c && c.at) return { data: c.data as T, error: null, at: c.at }
+      } catch {
+        /* ignore a corrupt cache */
+      }
+    }
+    return { data: null, error: null, at: 0 }
+  })
   const fn = useRef(fetcher)
   fn.current = fetcher
   const run = useCallback(async () => {
     try {
       const data = await fn.current()
-      setState({ data, error: null, at: Date.now() })
+      const at = Date.now()
+      setState({ data, error: null, at })
+      if (cacheKey) {
+        try {
+          localStorage.setItem(`trillion.cache.${cacheKey}`, JSON.stringify({ data, at }))
+        } catch {
+          /* storage full: the live value still works */
+        }
+      }
     } catch (e) {
       setState((s) => ({ ...s, error: e instanceof Error ? e.message : String(e) }))
     }
-  }, [])
+  }, [cacheKey])
   useEffect(() => {
     if (!enabled) return
     let timer: ReturnType<typeof setInterval> | undefined
@@ -43,12 +65,30 @@ export function usePoll<T>(fetcher: () => Promise<T>, everyMs: number, enabled =
     const vis = () => (document.visibilityState === 'visible' ? start() : clearInterval(timer))
     start()
     document.addEventListener('visibilitychange', vis)
+    window.addEventListener('online', start)
     return () => {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', vis)
+      window.removeEventListener('online', start)
     }
   }, [enabled, everyMs, run])
   return { ...state, refresh: run }
+}
+
+/** True while the device has no network connection. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => {
+      window.removeEventListener('online', up)
+      window.removeEventListener('offline', down)
+    }
+  }, [])
+  return online
 }
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -181,6 +221,7 @@ interface Store {
   trends: Poll<TrendsPayload>
   movers: Poll<Mover[]>
   kickBot: () => Promise<void>
+  refreshAll: () => Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -245,10 +286,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [live])
 
-  const bot = usePoll<BotPayload>(() => api('/api/bot'), 60_000)
-  const intel = usePoll<IntelPayload>(() => api('/api/intel'), 5 * 60_000)
-  const trends = usePoll<TrendsPayload>(() => api('/api/trends'), 3 * 60_000)
-  const movers = usePoll<Mover[]>(loadMovers, 60_000)
+  const bot = usePoll<BotPayload>(() => api('/api/bot'), 60_000, true, 'bot')
+  const intel = usePoll<IntelPayload>(() => api('/api/intel'), 5 * 60_000, true, 'intel')
+  const trends = usePoll<TrendsPayload>(() => api('/api/trends'), 3 * 60_000, true, 'trends')
+  const movers = usePoll<Mover[]>(loadMovers, 60_000, true, 'movers')
 
   // Client-side safety net: if the scheduler has missed two cycles, ask the server to run one now.
   const kicked = useRef(0)
@@ -264,7 +305,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (stale && Date.now() - kicked.current > 5 * 60_000) kickBot()
   }, [bot.data, bot.at, kickBot])
 
-  const value = useMemo(() => ({ quotes, live, bot, intel, trends, movers, kickBot }), [quotes, live, bot, intel, trends, movers, kickBot])
+  const refreshAll = useCallback(async () => {
+    await Promise.all([bot.refresh(), intel.refresh(), trends.refresh(), movers.refresh()])
+  }, [bot.refresh, intel.refresh, trends.refresh, movers.refresh])
+
+  const value = useMemo(() => ({ quotes, live, bot, intel, trends, movers, kickBot, refreshAll }), [quotes, live, bot, intel, trends, movers, kickBot, refreshAll])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

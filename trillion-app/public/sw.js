@@ -1,6 +1,6 @@
 // App shell cache so Trillion opens instantly and survives a flaky connection.
 // Live data (prices, bot, news) is never cached here: stale numbers are worse than none.
-const CACHE = 'trillion-shell-v2'
+const CACHE = 'trillion-shell-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])).then(() => self.skipWaiting()))
@@ -52,13 +52,18 @@ self.addEventListener('push', (e) => {
     d = { title: 'Trillion', body: e.data ? e.data.text() : '' }
   }
   e.waitUntil(
-    self.registration.showNotification(d.title || 'Trillion', {
-      body: d.body || '',
-      tag: d.tag,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      data: { url: d.url || '/#bot' },
-    }),
+    self.registration
+      .showNotification(d.title || 'Trillion', {
+        body: d.body || '',
+        tag: d.tag,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        data: { url: d.url || '/#bot' },
+      })
+      // Unread alerts show as a number on the app icon (iPhone Home Screen app, installed desktop app).
+      .then(() => self.registration.getNotifications())
+      .then((list) => (self.navigator.setAppBadge ? self.navigator.setAppBadge(list.length) : undefined))
+      .catch(() => {}),
   )
 })
 

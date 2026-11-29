@@ -2,8 +2,11 @@
 
 A trading command centre: live markets, market intel, on-chain trends, a
 paper-trading bot for gold, bitcoin and oil, a backtester, and a private
-trading journal with a calendar. Installable as an
-app from the browser (Add to Home Screen). **Paper trading only: no real
+trading journal with a calendar. Installs as an app on
+phones (Add to Home Screen) and laptops (Chrome or Edge: Install; Safari on Mac:
+File → Add to Dock), with a Face ID / Touch ID / Windows Hello lock, offline
+mode, app-icon badge for alerts, swipe and pull-to-refresh on phones, and a
+Ctrl/Cmd+K command menu on laptops. **Paper trading only: no real
 orders are ever placed.**
 
 Design and exact strategy rules: [`../docs/superpowers/specs/2026-11-13-trillion-trading-design.md`](../docs/superpowers/specs/2026-11-13-trillion-trading-design.md)
