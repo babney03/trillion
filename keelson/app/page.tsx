@@ -178,7 +178,10 @@ export default function Home() {
               <div className="station">
                 <span className="balloon">3</span>
                 <h3>Keep</h3>
-                <p>Log drills, familiarization, checks and reports as they happen. Keelson shows what is due, and prints the lot for the binder or an inspector.</p>
+                <p>
+                  Log drills, crew sign-offs, checks and reports as they happen. Keelson reminds you of everything coming due, from drills to flares to
+                  insurance, and prints the lot for the binder or an inspector.
+                </p>
                 <div className="frag" aria-hidden="true">
                   <div className="steps12">
                     {["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => (
@@ -235,6 +238,13 @@ export default function Home() {
             </div>
             <dl className="spec">
               <div>
+                <dt>Nothing slips</dt>
+                <dd>
+                  Reminders for drills, crew certificates, flares, extinguishers, lifejackets, liferafts, insurance, registration and inspections, on screen
+                  and in your phone&rsquo;s calendar.
+                </dd>
+              </div>
+              <div>
                 <dt>No signal</dt>
                 <dd>Once opened, the app keeps working offline. Entries save on the device as you go.</dd>
               </div>
@@ -249,10 +259,6 @@ export default function Home() {
               <div>
                 <dt>Your data</dt>
                 <dd>Stays on your phone or computer. Export a backup file whenever you like.</dd>
-              </div>
-              <div>
-                <dt>Plain words</dt>
-                <dd>Written the way skippers talk, with the exact rule cited where it matters.</dd>
               </div>
               <div>
                 <dt>Your call</dt>
@@ -279,7 +285,7 @@ export default function Home() {
                 </tr>
                 <tr>
                   <td className="plan">Keeper, monthly</td>
-                  <td>Issue and print your manual, keep every record, and get reminders for drills, crew and reviews. Cancel any month.</td>
+                  <td>Issue and print your manual, keep every record, and get reminders for everything that expires or comes due. Cancel any month.</td>
                   <td className="amt">
                     $90<small>per vessel, per month</small>
                   </td>

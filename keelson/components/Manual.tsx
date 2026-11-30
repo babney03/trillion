@@ -1,20 +1,8 @@
 import { KeelsonState, Vessel, formatDate } from "@/lib/store";
 import { emergencyProcedures, operatingProcedures, forActivities, riskLevel, drillTypes, activities } from "@/lib/library";
-import { classify, FinderAnswers } from "@/lib/classify";
+import { classify, answersFor } from "@/lib/classify";
 
-export function answersFor(v: Vessel): FinderAnswers {
-  const gt = parseFloat(v.grossTonnage);
-  const len = parseFloat(v.lengthM);
-  const persons = parseInt(v.maxPersons, 10);
-  return {
-    use: v.type === "passenger" ? "passenger" : v.type === "tug" ? "tug" : "work",
-    tonnage: !isNaN(gt) && gt > 15 ? "large" : "small",
-    length: !isNaN(len) && len >= 24 ? "over24" : "under24",
-    pax: !isNaN(persons) && persons > 12 ? "over12" : "upTo12",
-    size7: !isNaN(len) && len <= 7 ? "upTo7" : "over7",
-    registeredBefore: true,
-  };
-}
+export { answersFor };
 
 export function vesselClass(v: Vessel) {
   return classify(answersFor(v));

@@ -156,3 +156,24 @@ export function daysUntil(iso: string, from: Date = new Date()): number {
   const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   return Math.round((target.getTime() - start.getTime()) / 86_400_000);
 }
+
+export interface VesselFacts {
+  type: "work" | "passenger" | "tug";
+  grossTonnage: string;
+  lengthM: string;
+  maxPersons: string;
+}
+
+export function answersFor(v: VesselFacts): FinderAnswers {
+  const gt = parseFloat(v.grossTonnage);
+  const len = parseFloat(v.lengthM);
+  const persons = parseInt(v.maxPersons, 10);
+  return {
+    use: v.type === "passenger" ? "passenger" : v.type === "tug" ? "tug" : "work",
+    tonnage: !isNaN(gt) && gt > 15 ? "large" : "small",
+    length: !isNaN(len) && len >= 24 ? "over24" : "under24",
+    pax: !isNaN(persons) && persons > 12 ? "over12" : "upTo12",
+    size7: !isNaN(len) && len <= 7 ? "upTo7" : "over7",
+    registeredBefore: true,
+  };
+}

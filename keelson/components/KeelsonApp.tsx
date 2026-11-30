@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Brand from "./Brand";
 import Manual, { vesselClass } from "./Manual";
+import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
+import { buildCalendar, downloadCalendar } from "@/lib/ics";
+import { coreItems } from "@/lib/upkeep";
 import {
   useKeelson,
   KeelsonState,
@@ -15,9 +18,13 @@ import {
   newVessel,
   sampleState,
   emptyState,
+  migrate,
   hazardsFor,
   dueItems,
   drillKeysFor,
+  calendarEvents,
+  manualHash,
+  upkeepContext,
   formatDate,
   today,
   uid,
@@ -138,6 +145,7 @@ export default function KeelsonApp() {
           <Today
             state={state}
             vessel={vessel}
+            update={update}
             onAction={(t, kind, preset) => {
               if (kind) setRecordIntent({ kind, preset });
               go(t as Tab);
@@ -163,7 +171,7 @@ function Setup({ state, update, replace }: { state: KeelsonState; update: Update
   const canSave = v.name.trim().length > 0 && company.shipManager.trim().length > 0;
 
   const create = () => {
-    const vessel = { ...v, hazards: hazardsFor(v.activities) };
+    const vessel = { ...v, hazards: hazardsFor(v.activities), upkeep: coreItems(upkeepContext(v), uid) };
     update((s) => ({ ...s, company, vessels: [...s.vessels, vessel], activeVesselId: vessel.id, sample: false }));
   };
 
@@ -293,7 +301,17 @@ function Activities({ value, onChange }: { value: ActivityKey[]; onChange: (a: A
 
 /* ── Today ─────────────────────────────────────────────────────────── */
 
-function Today({ state, vessel, onAction }: { state: KeelsonState; vessel: Vessel; onAction: (tab: string, kind?: RecordKind, preset?: string) => void }) {
+function Today({
+  state,
+  vessel,
+  update,
+  onAction,
+}: {
+  state: KeelsonState;
+  vessel: Vessel;
+  update: Update;
+  onAction: (tab: string, kind?: RecordKind, preset?: string) => void;
+}) {
   const items = useMemo(() => dueItems(state, vessel), [state, vessel]);
   const doneToday = state.records.filter((r) => r.vesselId === vessel.id && r.date === today());
   const cls = vesselClass(vessel);
@@ -347,6 +365,11 @@ function Today({ state, vessel, onAction }: { state: KeelsonState; vessel: Vesse
                   {i.due ? ` · ${formatDate(i.due)}` : ""}
                 </span>
               </div>
+              {i.upkeepId && i.level !== "ok" && (
+                <button className="btn btn--small" onClick={() => markUpkeepDone(update, vessel, i.upkeepId!, state.company.shipManager)}>
+                  Mark done
+                </button>
+              )}
               {i.action && i.level !== "ok" && (
                 <button className="btn btn--small" onClick={() => onAction(i.action!.tab, i.action!.kind, i.action!.preset)}>
                   {i.action.kind === "drill"
@@ -376,6 +399,27 @@ function Today({ state, vessel, onAction }: { state: KeelsonState; vessel: Vesse
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="block remind" aria-labelledby="remind-h">
+        <div>
+          <h2 id="remind-h" className="block__h2">
+            Reminders on your phone
+          </h2>
+          <p className="muted">
+            Add every due date to your phone&rsquo;s calendar, with alerts two weeks and one day ahead. Download it again after you change dates.
+          </p>
+        </div>
+        <button
+          className="btn"
+          onClick={() => {
+            const events = calendarEvents(state, vessel);
+            const slug = (vessel.name || "vessel").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            downloadCalendar(buildCalendar(events, `Keelson: ${vessel.name || "Vessel"}`), `keelson-${slug}-reminders.ics`);
+          }}
+        >
+          Add to my calendar
+        </button>
       </section>
 
       <section className="block" aria-labelledby="quick-h">
@@ -487,7 +531,7 @@ function Boat({ state, vessel, update, replace }: { state: KeelsonState; vessel:
       .then((t) => {
         const parsed = JSON.parse(t) as KeelsonState;
         if (parsed.version !== 1 || !Array.isArray(parsed.vessels)) throw new Error("bad");
-        replace({ ...emptyState(), ...parsed });
+        replace(migrate({ ...emptyState(), ...parsed }));
         setMsg("Backup restored.");
       })
       .catch(() => setMsg("That file is not a Keelson backup. Nothing was changed."));
@@ -578,6 +622,8 @@ function Boat({ state, vessel, update, replace }: { state: KeelsonState; vessel:
           </button>
         </div>
       </section>
+
+      <UpkeepPanel state={state} vessel={vessel} update={update} />
 
       <section className="panel">
         <h2>Ship manager and policy</h2>
@@ -868,7 +914,13 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
           onSubmit={(e) => {
             e.preventDefault();
             if (!by.trim()) return;
-            update((s) => ({ ...s, revisions: [...s.revisions, { rev: next, date: today(), by: by.trim(), note: note.trim() || (next === 1 ? "First issue" : "Revised") }] }));
+            update((s) => ({
+              ...s,
+              revisions: [
+                ...s.revisions,
+                { rev: next, date: today(), by: by.trim(), note: note.trim() || (next === 1 ? "First issue" : "Revised"), hash: manualHash(s, vessel) },
+              ],
+            }));
             setNote("");
           }}
         >

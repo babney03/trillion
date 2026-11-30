@@ -123,8 +123,8 @@ What they're like: working mariners, often older and paper-first, on phones at t
 | Screen | What it does |
 | --- | --- |
 | **Setup** | Vessel name, number, type, size, the work it does, the ship manager. A sample vessel lets anyone look around first. |
-| **Today** | What's overdue and due soon (drills, crew sign-offs, certificate expiries, open reports, yearly review, backups). Things logged today show struck through. Quick-log buttons and a built-in help guide. |
-| **Boat** | Vessel details, ship manager, safety policy, crew and their certificates, drill frequency, backups. |
+| **Today** | Everything overdue and due soon in one list: drills, crew sign-offs and certificate expiries, documents and equipment, open reports, the yearly review, an out-of-date manual, the Class 5 deadline, backups. Mark items done right there. "Add to my calendar" puts every due date in the phone's calendar with alerts two weeks and one day ahead. Quick-log buttons and a built-in help guide. |
+| **Boat** | Vessel details; **documents and equipment** (registration, insurance, inspections, permits, beacon registration, flares, extinguishers, lifejackets, liferaft, EPIRB, first aid, CO alarm, engine, steering, towing and lifting gear), each labelled as required by law, maker's interval, date on the document or good practice; ship manager, safety policy, crew and their certificates, drill frequency, backups. |
 | **Hazards** | A hazard register built from the work the boat does, each hazard rated for likelihood and severity, with controls you can edit. |
 | **Manual** | The full SMS manual, generated from all of the above, with revision control. Print it or save it as a PDF for the boat. |
 | **Records** | Drills (with a 12-month table), crew familiarization, pre-departure checks, incident and non-conformity reports, maintenance, yearly reviews. Print any list. |

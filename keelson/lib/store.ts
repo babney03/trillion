@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ActivityKey, hazardLibrary, forActivities } from "./library";
+import { UpkeepItem, coreItems, UpkeepContext } from "./upkeep";
+import { answersFor, classify, CLASS5_DEADLINE } from "./classify";
+import type { CalendarEvent } from "./ics";
 
 export type VesselType = "work" | "passenger" | "tug";
 
@@ -36,6 +39,7 @@ export interface Vessel {
   weatherLimits: string;
   activities: ActivityKey[];
   hazards: Hazard[];
+  upkeep: UpkeepItem[];
 }
 
 export type RecordKind = "drill" | "familiarization" | "check" | "incident" | "maintenance" | "review";
@@ -63,6 +67,7 @@ export interface Revision {
   date: string;
   by: string;
   note: string;
+  hash?: string; // fingerprint of the manual's inputs when issued
 }
 
 export interface KeelsonState {
@@ -123,6 +128,17 @@ export function emptyState(): KeelsonState {
   };
 }
 
+export function upkeepContext(v: Pick<Vessel, "type" | "grossTonnage" | "lengthM" | "maxPersons" | "activities">): UpkeepContext {
+  const cls = classify(answersFor(v));
+  const gt = parseFloat(v.grossTonnage);
+  const persons = parseInt(v.maxPersons, 10);
+  return {
+    activities: v.activities,
+    isClass4: cls.classLabel.startsWith("Class 4"),
+    inspected: (!isNaN(gt) && gt > 15) || (v.type === "passenger" && !isNaN(persons) && persons > 12),
+  };
+}
+
 export function newVessel(partial: Partial<Vessel> = {}): Vessel {
   const acts = partial.activities ?? [];
   return {
@@ -139,6 +155,7 @@ export function newVessel(partial: Partial<Vessel> = {}): Vessel {
     weatherLimits: "Return to shelter or do not depart when winds exceed 25 knots or seas exceed 1.5 m.",
     activities: acts,
     hazards: hazardsFor(acts),
+    upkeep: [],
     ...partial,
   };
 }
@@ -162,6 +179,7 @@ export function sampleState(): KeelsonState {
     return d.toISOString().slice(0, 10);
   };
   const inDays = (days: number) => new Date(t.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  v.upkeep = sampleUpkeep(v, ago, inDays);
   return {
     ...s,
     sample: true,
@@ -190,6 +208,43 @@ export function sampleState(): KeelsonState {
   };
 }
 
+function sampleUpkeep(v: Vessel, ago: (d: number) => string, inDays: (d: number) => string): UpkeepItem[] {
+  const items = coreItems(upkeepContext(v), uid);
+  const dates: Record<string, string> = {
+    registration: inDays(410),
+    insurance: inDays(21),
+    flares: ago(6),
+    extCheck: inDays(9),
+    extService: inDays(150),
+    pfd: inDays(64),
+    firstaid: inDays(33),
+    coAlarm: inDays(12),
+    engine: inDays(95),
+  };
+  return items.map((i) => ({ ...i, due: (i.key && dates[i.key]) || "" }));
+}
+
+export function migrate(s: KeelsonState): KeelsonState {
+  return {
+    ...s,
+    vessels: s.vessels.map((v) => (Array.isArray(v.upkeep) ? v : { ...v, upkeep: coreItems(upkeepContext(v), uid) })),
+  };
+}
+
+// A fingerprint of everything the manual is built from. When it changes after
+// a revision was issued, the manual on board is out of date.
+export function manualHash(s: KeelsonState, v: Vessel): string {
+  const input = JSON.stringify({
+    v: { ...v, upkeep: undefined },
+    c: s.company,
+    crew: s.crew.map((c) => [c.name, c.role]),
+    d: s.drillCycleMonths,
+  });
+  let h = 5381;
+  for (let i = 0; i < input.length; i++) h = ((h << 5) + h + input.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 function load(): KeelsonState {
   if (typeof window === "undefined") return emptyState();
   try {
@@ -197,7 +252,7 @@ function load(): KeelsonState {
     if (!raw) return emptyState();
     const parsed = JSON.parse(raw) as KeelsonState;
     if (parsed.version !== 1) return emptyState();
-    return { ...emptyState(), ...parsed };
+    return migrate({ ...emptyState(), ...parsed });
   } catch {
     return emptyState();
   }
@@ -252,6 +307,7 @@ export interface DueItem {
   detail: string;
   due?: string;
   action?: { tab: string; kind?: RecordKind; preset?: string };
+  upkeepId?: string;
 }
 
 export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new Date()): DueItem[] {
@@ -264,8 +320,21 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
   // Annual internal review
   const reviews = recs.filter((r) => r.kind === "review").sort((a, b) => b.date.localeCompare(a.date));
   const base = reviews[0]?.date ?? s.revisions[0]?.date;
+  const cls = classify(answersFor(vessel));
   if (!base) {
-    items.push({ id: "review-none", level: "soon", title: "Adopt your SMS", detail: "Review the draft manual and issue revision 1.", action: { tab: "manual" } });
+    const left = cls.status === "due" ? diff(CLASS5_DEADLINE) : null;
+    items.push({
+      id: "review-none",
+      level: left !== null && left < 0 ? "overdue" : "soon",
+      title: "Issue your SMS manual",
+      detail:
+        left === null
+          ? "Review the draft manual and issue revision 1."
+          : left >= 0
+            ? `Class 5 grace period ends July 2, 2027: ${left} days left`
+            : "The Class 5 grace period has ended",
+      action: { tab: "manual" },
+    });
   } else {
     const due = addMonths(base, 12);
     const d = diff(due);
@@ -276,6 +345,42 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
       detail: d < 0 ? `Overdue by ${-d} days` : `Due in ${d} days`,
       due,
       action: { tab: "records", kind: "review" },
+    });
+  }
+
+  // Manual out of date since the last revision
+  const lastRev = s.revisions[s.revisions.length - 1];
+  if (lastRev?.hash && lastRev.hash !== manualHash(s, vessel)) {
+    items.push({
+      id: "manual-stale",
+      level: "soon",
+      title: "Update your manual",
+      detail: `You changed the boat, crew or hazards since revision ${lastRev.rev}. Issue a new revision.`,
+      action: { tab: "manual" },
+    });
+  }
+
+  // Documents, safety equipment and machinery
+  const undated = vessel.upkeep.filter((u) => !u.due).length;
+  for (const u of vessel.upkeep) {
+    if (!u.due) continue;
+    const d = diff(u.due);
+    items.push({
+      id: `upkeep-${u.id}`,
+      level: d < 0 ? "overdue" : d <= 30 ? "soon" : "ok",
+      title: u.title,
+      detail: d < 0 ? `Overdue by ${-d} days` : d === 0 ? "Due today" : `Due in ${d} days`,
+      due: u.due,
+      upkeepId: u.id,
+    });
+  }
+  if (undated > 0) {
+    items.push({
+      id: "upkeep-undated",
+      level: "soon",
+      title: `Add ${undated} due date${undated === 1 ? "" : "s"}`,
+      detail: "Documents and equipment without dates can’t remind you",
+      action: { tab: "boat" },
     });
   }
 
@@ -341,4 +446,29 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
 
   const order = { overdue: 0, soon: 1, ok: 2 };
   return items.sort((a, b) => order[a.level] - order[b.level]);
+}
+
+export function calendarEvents(s: KeelsonState, vessel: Vessel): CalendarEvent[] {
+  const name = vessel.name || "Vessel";
+  const events: CalendarEvent[] = [];
+  for (const i of dueItems(s, vessel)) {
+    if (!i.due) continue;
+    const u = i.upkeepId ? vessel.upkeep.find((x) => x.id === i.upkeepId) : undefined;
+    events.push({
+      uid: `${vessel.id}-${i.id}@keelson`,
+      date: i.due,
+      title: `${i.title} (${name})`,
+      description: [u?.hint, "From Keelson. Open the app to log it when done."].filter(Boolean).join("\n"),
+    });
+  }
+  const cls = classify(answersFor(vessel));
+  if (cls.status === "due" && s.revisions.length === 0) {
+    events.push({
+      uid: `${vessel.id}-class5-deadline@keelson`,
+      date: CLASS5_DEADLINE,
+      title: `Class 5 SMS grace period ends (${name})`,
+      description: "Your documented SMS must be in place. Issue your manual in Keelson.",
+    });
+  }
+  return events;
 }
