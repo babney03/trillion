@@ -281,14 +281,14 @@ export default function Home() {
                   <td className="plan">Keeper, monthly</td>
                   <td>Issue and print your manual, keep every record, and get reminders for drills, crew and reviews. Cancel any month.</td>
                   <td className="amt">
-                    $100<small>per vessel, per month</small>
+                    $90<small>per vessel, per month</small>
                   </td>
                 </tr>
                 <tr className="feature">
                   <td className="plan">Keeper, yearly</td>
-                  <td>Everything in Keeper, paid once a year. Saves $300 against monthly.</td>
+                  <td>Everything in Keeper, paid once a year. Saves $280 against monthly.</td>
                   <td className="amt">
-                    $900<small>per vessel, per year</small>
+                    $800<small>per vessel, per year</small>
                   </td>
                 </tr>
               </tbody>
@@ -315,8 +315,8 @@ export default function Home() {
               <details>
                 <summary>I run a fishing boat. Do I need this?</summary>
                 <p>
-                  Fishing vessels up to 24.4 m and 150 GT are excluded from these regulations. If you take paying sport-fishing guests, the boat is a
-                  passenger vessel and is covered.
+                  Fishing vessels covered by the Fishing Vessel Safety Regulations (generally those up to 24.4 m and 150 GT) are excluded from these
+                  regulations. If you take paying sport-fishing guests, the boat is a passenger vessel and is covered.
                 </p>
               </details>
               <details>

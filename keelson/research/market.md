@@ -31,7 +31,7 @@ Note on dates: Class 5 relief lasts "until the third anniversary of the day on w
 
 **Where it applies:** everywhere in Canada. These are federal regulations under the Canada Shipping Act, 2001, and apply to Canadian vessels by class, not by region. Registered small commercial vessels by region: BC 5,570 · Ontario 4,104 · Quebec 3,274 · Atlantic 3,924 (NL 2,358 incl. "NF", NS 864, NB 454, PE 248) · Prairies 1,909 (AB 995, MB 731, SK 183) · North 294 (NT 160, YT 97, NU 37).
 
-**What Transport Canada thinks compliance costs** (regulatory impact statement, labour-time estimates): developing an SMS about $558 per Class 5 ship manager and $837 per Class 4; maintaining it about $977 per ship manager per year plus $279 per vessel. Keelson's $900/vessel/year sits around Transport Canada's own estimate of a one-boat operator's yearly cost, so the pitch is that Keelson does that work for them.
+**What Transport Canada thinks compliance costs** (regulatory impact statement, labour-time estimates): developing an SMS about $558 per Class 5 ship manager and $837 per Class 4; maintaining it about $977 per ship manager per year plus $279 per vessel. Keelson's $800/vessel/year sits below Transport Canada's own estimate of a one-boat operator's yearly cost (about $1,250 of their time), so the pitch is that Keelson does that work for them.
 
 ## Market size: Transport Canada's own register
 

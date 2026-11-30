@@ -35,7 +35,7 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 - Prototype capabilities: vessel class finder, guided vessel setup, hazard register, generated SMS manual (print/save as PDF), record logs, a due-items view, backup export/import.
 - Must work offline on a phone; data stays on the device until accounts and sync exist.
 - Everything generated is a draft for the operator to review; the operator remains responsible for compliance. Keelson is not Transport Canada and not legal advice.
-- Pricing (set by the owner, November 2026): Draft free; Keeper $100 per vessel per month or $900 per vessel per year. No set-up service from Keelson; hands-on help and audits come from independent marine consultants, billed by them.
+- Pricing (set by the owner, November 2026): Draft free; Keeper $90 per vessel per month or $800 per vessel per year. No set-up service and no bundled expert review yet; hands-on help and audits come from independent marine consultants, billed by them. An expert-review add-on comes later, once a partner is signed.
 - Undecided: accounts/sync backend, French language, payment provider.
 
 ## Brand Commitments
@@ -46,7 +46,7 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 ## Evidence on Hand
 
 - Transport Canada Small Commercial Vessel Registry (open data, updated Jan 2026): 19,076 vessels; BC 5,570, ON 4,104, QC 3,274, NL 2,289. Analysis in research/.
-- The founder is based out of Calgary, Alberta (confirmed by the founder, November 2026); the landing page says "based out of Calgary". The owner does not deal with operators directly: the product must be self-serve, with expertise supplied by a marine consultant partner. Do not promise calls, set-up sessions or dock visits from Keelson.
+- The founder is based out of Calgary, Alberta (confirmed by the founder, November 2026); the landing page says "based out of Calgary". The owner sells to the first customers himself, then wants marine schools and trainers to bring new customers; long term the owner does not deal with operators directly. The product must be self-serve, with expertise supplied by a marine consultant partner. Do not promise calls, set-up sessions or dock visits from Keelson.
 - No customers, testimonials, partners or endorsements exist yet. Do not invent any. Demo vessels and records must be labelled as samples.
 
 ## Product Principles

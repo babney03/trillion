@@ -14,7 +14,7 @@ What Keelson is, the law, and the market are in [`OWNER-BRIEF.md`](OWNER-BRIEF.m
 | Safety content accuracy | **Marine partner** | A paid review before launch, then a yearly check when the rules or guidance change. |
 | Technical questions from operators ("Is my boat Class 4?", "Is this procedure right for my boat?") | **Marine partner** | Support passes them on; the partner answers or bills the operator for real work. |
 | Hands-on set-up and audits | **Marine partner** | Booked and paid by the operator directly. |
-| Finding customers | **Partners and channels** | Consultants, training schools, associations, insurance brokers, website content; later a commission-only rep. |
+| Finding customers | **You first, then schools and trainers** | You sell to the first customers by phone and email. After that, marine schools and trainers become the main source, with consultants, associations, insurance brokers and website content alongside. |
 | Sign-up, onboarding, billing, cancellations | **The product** | Self-serve app, built-in help, Stripe checkout and customer portal. |
 | Product and billing questions | **Support inbox** | Saved replies at first (about 15 minutes a day at most), later a part-time assistant. |
 | Contracts, money, final decisions | **You** | A monthly routine (section 8). |
@@ -31,15 +31,17 @@ What Keelson is, the law, and the market are in [`OWNER-BRIEF.md`](OWNER-BRIEF.m
 | Plan | What they get | Price (CAD, + tax) |
 | --- | --- | --- |
 | **Draft** | Class finder and full draft manual, preview only | Free |
-| **Keeper, monthly** | Issue and print the manual, all records, reminders | **$100 / vessel / month** |
-| **Keeper, yearly** | The same, paid once a year | **$900 / vessel / year** (saves $300) |
+| **Keeper, monthly** | Issue and print the manual, all records, reminders | **$90 / vessel / month** |
+| **Keeper, yearly** | The same, paid once a year | **$800 / vessel / year** (saves $280) |
 
-Keelson sells software only. Set-up help and audits come from the marine partner, who bills operators directly.
+Keelson sells software only. Set-up help and audits come from independent consultants, who bill operators directly. An expert-review add-on comes later, once a marine partner is signed and there's someone to send customers to.
 
-**Founding offer (optional):** the first 25 vessels get the yearly plan at $450 for the first year, in exchange for feedback and permission to quote them. It's an easy way to get early users without discounting forever.
+**Founding offer (optional):** the first 25 vessels get the yearly plan at $400 for the first year, in exchange for feedback and permission to quote them. It's an easy way to win your first customers without discounting forever.
+
+**Watch for pushback** from one-boat Class 5 operators (light legal duties, may only want a one-time manual) and from fleets (per-boat pricing adds up). Fleet pricing, for example a lower price for each extra boat, is the first change to make if they push back.
 
 ### Partner money
-- **The partner sends you a customer:** pay a referral fee of 20% of that customer's first year (for example, $180 on a $900 yearly plan).
+- **A school, trainer or partner sends you a customer:** pay a referral fee of 20% of that customer's first year (for example, $160 on an $800 yearly plan).
 - **You send the partner work:** the partner keeps their full fee for set-up and audits. It's their reward for answering escalated questions quickly. If you'd rather, take a 10–15% referral fee instead.
 - **The content review:** a fixed fee agreed upfront (budget $1,000–2,500), then a small yearly fee for updates.
 
@@ -54,15 +56,15 @@ Keelson sells software only. Set-up help and audits come from the marine partner
 | Lawyer for terms and privacy | about $500–1,500 once |
 | Liability insurance (E&O) | about $1,000–2,000/year, get quotes |
 
-### Revenue at $900 per vessel per year
+### Revenue at $800 per vessel per year
 | Paying vessels | Revenue / year |
 | --- | --- |
-| 100 | $90,000 |
-| 500 | $450,000 |
-| 1,000 | $900,000 |
-| 2,500 | $2,250,000 |
+| 100 | $80,000 |
+| 500 | $400,000 |
+| 1,000 | $800,000 |
+| 2,500 | $2,000,000 |
 
-Monthly payers bring in more ($1,200 a year); referral fees come out of these figures.
+Monthly payers bring in more ($1,080 a year); referral fees come out of these figures.
 
 ---
 
@@ -126,17 +128,46 @@ The partner is the person who knows boats so you don't have to. Jason Caple (Bro
 
 ---
 
-## 6. Getting customers without talking to skippers yourself
+## 6. Getting customers
 
-In the order to try them:
+Two phases: **you sell to the first customers**, then **marine schools and trainers become the engine** that brings new operators in without you.
 
-1. **Partner referrals.** Jason already has more enquiries than he can handle. Every consultant on Transport Canada's list is a possible referral partner on the same terms.
-2. **Marine training schools.** Every new commercial operator takes courses (SVOP, MED). Offer schools a free draft for every student and a referral fee on sign-ups. One partnership reaches every new operator in a region.
-3. **Associations.** Groups for tugs and towing, aquaculture, tourism, sport fishing and whale watching. Offer a member discount and a short article for their newsletter. The partner can give talks if any are wanted.
-4. **Marine insurance brokers.** Insurers want safer clients. Ask brokers to mention Keelson to small commercial policyholders, for a referral fee.
-5. **Website content.** Claude can write plain answers to what operators search for ("Do I need an SMS for my water taxi?", "What is a Class 5 vessel?", "MSMSR deadline July 2027"). The free class finder turns readers into sign-ups.
-6. **Light email outreach.** Send short, CASL-compliant emails from the support address to operators' published business emails, with the class finder link. Replies go to the support inbox.
-7. **A commission-only sales rep (later).** Ideally someone from the marine world, paid 20–25% of each customer's first year. They do the calls and dock visits you don't want to do.
+### Phase 1: you, for the first 25 or so vessels
+
+The point of selling yourself at the start isn't volume. It's to learn what operators say, what they object to, and what makes them pay, so the schools and trainers later have a proven offer to pass on.
+
+- **Who to contact:** small operators whose business phone and email are listed on Google Maps or their websites. Water taxis, tour and fishing-charter boats, small tug companies and aquaculture services in BC; lake tour and work boats in Alberta.
+- **How:** a short call or email with the class finder link, then the founding offer ($400 for the first year) to close. No set-up calls: if they want hands-on help, point them to an independent consultant.
+- **What to write down after each conversation:** boat type and class, whether they've started, who's helping them, their reaction to the price, and why they said yes or no.
+- **When to stop:** after about 25 paying vessels, or once the same objections keep coming up and you know the answers. Then hand the offer to the channels below.
+
+**Phone opener:**
+
+> "Hi, is this [business]? My name's Braxton, I'm calling from Keelson in Calgary about the new safety management system rules for small commercial boats. Have you sorted that out for your boats yet? … I built a tool that works out your class and deadline in about thirty seconds, free. Can I text you the link?"
+
+Text the link, stay on the line while they try it, and let the class finder do the talking. Common objections and answers are at the end of this section.
+
+### Phase 2: schools and trainers bring new customers
+
+Every new commercial operator has to take courses: Small Vessel Operator Proficiency (SVOP), Marine Emergency Duties (MED), first aid, and in some schools a course on writing an SMS. That puts training schools in front of every new operator, right when they're setting up a business. Transport Canada publishes a list of recognized training institutions; that list is your pipeline.
+
+**The offer to schools and trainers:**
+- Every student gets a free Keelson draft and a discount code (for example, the founding price for the first year).
+- The school earns 20% of each student's first year when they sign up (about $160 on a yearly plan), paid quarterly.
+- Keelson supplies a one-page handout and a 5-minute slide for instructors: "What the SMS rules mean for your boat, and a free way to start."
+- Instructors teaching SMS development can use Keelson as a hands-on tool in class.
+
+**Where to start:** schools close to your first customers. In BC, Western Maritime Institute (Ladysmith and Surrey, which already teaches an SMS development course) and Safer Ocean Systems (Nanaimo and North Vancouver). Then schools in Atlantic Canada, Ontario and Quebec as the product grows (Quebec needs French first).
+
+**What makes it work:** a school only promotes something its students thank it for. Keep the student experience excellent: a free draft that's genuinely useful, clear pricing, and no pressure.
+
+### Alongside, all the way through
+
+1. **Marine consultants.** Jason already has more enquiries than he can handle. Every consultant on Transport Canada's list is a possible referral partner on the same 20% terms.
+2. **Associations.** Groups for tugs and towing, aquaculture, tourism, sport fishing and whale watching. Offer a member discount and a short newsletter article.
+3. **Marine insurance brokers.** Insurers want safer clients. Ask brokers to mention Keelson to small commercial policyholders, for a referral fee.
+4. **Website content.** Claude can write plain answers to what operators search for ("Do I need an SMS for my water taxi?", "What is a Class 5 vessel?", "MSMSR deadline July 2027"). The free class finder turns readers into sign-ups.
+5. **A commission-only sales rep (later),** ideally from the marine world, paid 20–25% of each customer's first year, if you want someone else making calls once Phase 1 ends.
 
 **Not yet:** paid ads, until you know which message converts.
 
@@ -154,6 +185,20 @@ In the order to try them:
 >
 > Keelson · Calgary, Alberta · [mailing address]
 > Reply "no thanks" and we won't email again.
+
+### Objections and answers
+
+| They say | You say |
+| --- | --- |
+| "I'll just use Transport Canada's guide myself." | "You can. The guide tells you what to include; Keelson writes it for your boat and keeps the records. Try the free draft and compare." |
+| "I already paid a consultant." | "Keep the manual. Keelson keeps the drills, sign-offs and reviews that prove it's in use, and reminds you when they're due." |
+| "I'm too small for this." | "Class 5 is exactly the small boats: 15 tonnes or less. That's who the 2027 deadline is for." |
+| "Is this approved by Transport Canada?" | "No software is. Transport Canada doesn't approve SMS tools or consultants. Keelson is built on its guide and the regulation, and you review and sign it." |
+| "I run a fishing boat." | "Fishing vessels under the Fishing Vessel Safety Regulations are excluded. If you take paying guests, though, it's a passenger vessel and it's covered." |
+| "I'm not good with phones." | "It works like filling in a form, prints everything for the binder, and the help guide walks you through it. If you'd rather have someone sit with you, an independent consultant can." |
+| "$800 is a lot." | "A consultant charges about $1,950 to set it up and $900 a year to maintain it, and Transport Canada estimates the work at about $1,250 a year of your own time. Keelson does it for $800, or $90 a month if you'd rather not commit." |
+
+**Never exaggerate** inspections, fines or deadlines. In a small industry, trust is the whole business.
 
 ---
 
@@ -197,7 +242,7 @@ Promise replies within two business days. When the inbox needs more than 15 minu
 | Content is wrong and someone relies on it | Expert review before selling, "draft, you're responsible" wording, terms of service, liability insurance |
 | You own a safety business you don't know | A written partner agreement and the support routing in section 7, so you never answer technical questions |
 | The partner becomes a competitor or walks away | You own the content and accounts; keep a second partner; no exclusivity |
-| $900 a year feels high next to a consultant | Show it saves the work, carry the partner's endorsement, offer the yearly saving and the founding offer |
+| $800 a year feels high for a one-boat operator | Show it saves the work, carry the partner's endorsement, offer the yearly saving and the founding offer; add fleet pricing if fleets push back |
 | Transport Canada publishes free templates | The product is the records, reminders and inspection-ready printouts, not the template |
 | The rush ends after July 2027 | Yearly plans, 1,300–1,800 new vessels a year, Class 4 operators already late, and expansion to fleets and French |
 | Lost phone, lost records | Backup reminders now; cloud accounts next |
@@ -250,3 +295,4 @@ Promise replies within two business days. When the inbox needs more than 15 minu
 - [ ] Register the business name and open a business bank account.
 - [ ] Open a Stripe account and set up a support email address.
 - [ ] Ask Claude to build accounts, payments and automatic emails.
+- [ ] Start a list of 30 operators to call for the founding offer once payments work (section 6, Phase 1).

@@ -13,10 +13,10 @@ Live site: **https://keelson-sms.netlify.app**
 - **What it is:** software that builds and keeps the safety management system (SMS) Canadian law now requires on small commercial boats: workboats, aquaculture boats, water taxis, tour and fishing-charter boats, small tugs.
 - **Why anyone pays:** it's the law. The smallest boats (Class 5) must have a documented SMS when their grace period ends on **July 2, 2027**. Penalties for companies reach $250,000 for the most serious violations.
 - **How it works:** the operator answers plain questions about the boat and the work. Keelson drafts a tailored SMS manual, then keeps the records that prove the system is used: drills, crew sign-offs, checks, incident reports, maintenance and the yearly review. It works on a phone with no signal.
-- **Price:** free to draft. $100 per vessel per month, or $900 per vessel per year.
+- **Price:** free to draft. $90 per vessel per month, or $800 per vessel per year.
 - **Market:** Transport Canada counts 16,143 vessels in scope, owned by 6,137 businesses and governments. That covers the whole country, not just BC.
 - **Competition:** consultants who charge by the job, a $1,099 PDF manual, and an app built for New Zealand and Australia. No Canadian software.
-- **Your role:** owner. You maintain and improve the product with Claude, and partners supply the marine expertise and handle the operators who want a human.
+- **Your role:** owner. You sell to the first customers yourself; after that, marine schools and trainers bring new customers in. You maintain and improve the product with Claude, and a marine partner supplies the expertise.
 
 ---
 
@@ -94,7 +94,7 @@ Transport Canada's own impact statement estimates, in labour time:
 - **Developing an SMS:** about $558 for a Class 5 ship manager, $837 for Class 4.
 - **Maintaining it:** about $977 per ship manager per year, plus $279 per vessel.
 
-So a one-boat operator spends roughly $1,250 a year of their own time keeping it going. Keelson's $900 a year is pitched as doing that work for them.
+So a one-boat operator spends roughly $1,250 a year of their own time keeping it going. Keelson's $800 a year is pitched as doing that work for them, for less.
 
 ---
 
@@ -171,24 +171,24 @@ Items 2, 3, 4, 6 and the help centre are build work for you and Claude. Items 1 
 | Plan | Price |
 | --- | --- |
 | Draft | Free |
-| Keeper, monthly | $100 per vessel per month |
-| Keeper, yearly | $900 per vessel per year (saves $300) |
+| Keeper, monthly | $90 per vessel per month |
+| Keeper, yearly | $800 per vessel per year (saves $280) |
 
-Hands-on help and audits come from independent consultants, who bill operators directly.
+Hands-on help and audits come from independent consultants, who bill operators directly. An expert-review add-on comes later, once there's a partner to send people to.
 
-**One honest note on price:** $900 a year matches a consultant's yearly maintenance package and Transport Canada's own cost estimate for a one-boat operator. That's fine if the product clearly saves them the work and pairs with an expert. It's a hard sell if the content looks generic. That's why the expert review matters so much.
+**One honest note on price:** $800 a year is a little under a consultant's yearly maintenance package ($900) and under Transport Canada's own cost estimate for a one-boat operator (about $1,250 of their time). It holds up if the product clearly saves them the work and the content is expert-checked. Watch two groups: one-boat Class 5 operators, whose legal duties are light and who may only want a one-time manual, and fleets, where per-boat pricing adds up fast. Fleet pricing is the first change to consider if those groups push back.
 
 ### Revenue scenarios
-At $900 per vessel per year (monthly payers bring in more):
+At $800 per vessel per year (monthly payers bring in $1,080):
 
 | Paying vessels | Share of Transport Canada's 16,143 | Revenue per year |
 | --- | --- | --- |
-| 100 | 0.6% | $90,000 |
-| 500 | 3% | $450,000 |
-| 1,000 | 6% | $900,000 |
-| 2,500 | 15% | $2,250,000 |
+| 100 | 0.6% | $80,000 |
+| 500 | 3% | $400,000 |
+| 1,000 | 6% | $800,000 |
+| 2,500 | 15% | $2,000,000 |
 
-Partner referral fees (say 20% of the first year on customers they send) come out of this.
+Referral fees to schools, trainers and partners (say 20% of the first year on customers they send) come out of this.
 
 ### Costs
 - **Running the product:** hosting near $0 to start; a database and email later, about $50–100/month; Stripe about 2.9% + 30¢ per payment.
@@ -209,7 +209,7 @@ You want to own Keelson, not spend your days with skippers. Here's how that work
 | Safety content accuracy | Marine partner (paid review, then yearly updates) |
 | "Is my boat Class 4?", "Is this procedure right for my boat?" | Marine partner, or Transport Canada |
 | Hands-on set-up and audits | Marine partner, paid by the operator |
-| Finding customers | Partners, training schools, associations, insurance brokers, website content; later a commission-only sales rep |
+| Finding customers | You at the start (calls and emails), then marine schools and trainers as the main source, plus consultants, associations, insurance brokers and website content |
 | Sign-up, onboarding, billing, cancellations | The app and Stripe, automatically |
 | Product and billing questions | Help guide in the app, then a support inbox with saved replies (later a part-time assistant) |
 | Contracts, money, final decisions | You |
@@ -233,7 +233,7 @@ Nobody can make it zero, but this keeps it small.
 | Content is wrong and someone relies on it | Expert review before selling; "draft, you're responsible" wording; terms of service; liability insurance |
 | Owning a safety-compliance business you don't know | A trusted marine partner, plus the built-in help, so you're never the one answering a skipper's technical question |
 | The partner becomes a competitor | Written agreement: Keelson owns the content and the customers' accounts; no exclusivity at first; keep a second consultant in reserve |
-| Price feels high | Clear proof it saves the work; partner endorsement; yearly plan saves $300 |
+| Price feels high | Clear proof it saves the work; partner endorsement; yearly plan saves $280; fleet pricing if fleets push back |
 | Transport Canada publishes free templates | Templates aren't the product; the records, reminders and inspection-ready printouts are |
 | The rush ends after July 2027 | Yearly subscriptions, about 1,300–1,800 new vessels a year, and Class 4 operators who are already late |
 | Lost phone, lost records | Backup reminder now; cloud accounts next |
