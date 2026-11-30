@@ -37,10 +37,11 @@ function InstallCard() {
   if (isIOS())
     return <p className="small muted prose">On iPhone: open this page in Safari, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open Trillion from the new icon.</p>
   return (
-    <div className="prose small muted" style={{ display: 'grid', gap: 6 }}>
-      <p><strong>Laptop, Chrome or Edge:</strong> click the install icon at the right end of the address bar (a screen with a down arrow), or open the browser menu and choose <strong>Install Trillion</strong> (Edge: Apps, then Install this site as an app).</p>
+    <div className="prose small muted" style={{ display: 'grid', gap: 8 }}>
+      <p><strong>Chrome:</strong> click the three dots at the top right, then <strong>Cast, save and share → Install page as app…</strong> (on older Chrome: <strong>Save and share → Create shortcut</strong>, tick <strong>Open as window</strong>).</p>
+      <p><strong>Edge:</strong> click the three dots, then <strong>Apps → Install this site as an app</strong>.</p>
       <p><strong>Mac, Safari:</strong> in the menu bar choose <strong>File → Add to Dock</strong>.</p>
-      <p>Trillion then opens in its own window with a dock or taskbar icon, and can send notifications.</p>
+      <p>Trillion then opens in its own window with a dock or taskbar icon. If the site is private behind the Netlify login, the install button in the address bar may not appear, but these menu options still work.</p>
     </div>
   )
 }
