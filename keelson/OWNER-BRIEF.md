@@ -129,7 +129,9 @@ What they're like: working mariners, often older and paper-first, on phones at t
 | **Manual** | The full SMS manual, generated from all of the above, with revision control. Print it or save it as a PDF for the boat. |
 | **Records** | Drills (with a 12-month table), crew familiarization, pre-departure checks, incident and non-conformity reports, maintenance, yearly reviews. Print any list. |
 
-**How it's built:** a Next.js web app that works offline after the first visit. Data is saved only on the operator's device, so there's no server and no hosting cost. It runs on your Netlify account.
+**How it's built:** a Next.js web app that works offline after the first visit, hosted on your Netlify account.
+
+**Accounts and reminders:** operators can create a free account (email and password). Their records then save to the account automatically, sync across phones and computers, and survive a lost phone; edits made with no signal sync when the connection returns. A daily job emails reminders (two weeks before, the day before, the day of, and a Monday round-up) once email is switched on. Accounts, records and sessions are stored in Netlify Blobs (United States); passwords are hashed with scrypt; sign-ins lock for 15 minutes after 10 wrong passwords. Without an account, data stays on the device.
 
 **Design:** modelled on the fire-and-safety plan posted on a vessel, readable in sunlight, with a low-glare night mode.
 
@@ -140,9 +142,9 @@ What they're like: working mariners, often older and paper-first, on phones at t
 Be clear-eyed about these. They're the gap between a strong prototype and a product people pay for.
 
 1. **The safety content hasn't been reviewed by a marine professional yet.** That's the job for Jason or another consultant, and it comes before any sale.
-2. **No accounts or cloud sync.** Data lives on one device; a lost phone means lost records unless the operator saved a backup.
+2. **Email isn't switched on yet.** Accounts and sync work, but reminder emails, email confirmation and password reset need an email service (Resend) and your own domain. See "Switching on email" in the README.
 3. **No payments.** The prices are shown but there's no checkout.
-4. **No email reminders or receipts.**
+4. **No receipts yet** (they come with payments).
 5. **No French.** Needed before selling in Quebec.
 6. **No multi-user fleets.** A ship manager can't share one boat's records with crew on their own phones yet.
 7. **No terms of service or privacy policy reviewed by a lawyer.**

@@ -1,0 +1,37 @@
+import type { Config } from "@netlify/functions";
+import { guard, json, fail, currentUser, readJson, users, data, misc, publicAccount, sendVerification, checkPassword, clearCookie, sha256 } from "../lib/server.mts";
+
+export default async (req: Request) => {
+  const bad = guard(req, ["PATCH", "POST", "DELETE"]);
+  if (bad) return bad;
+  const cur = await currentUser(req);
+  if (!cur) return fail("Please sign in again.", 401);
+  const user = cur.user;
+
+  // Change settings
+  if (req.method === "PATCH") {
+    const body = await readJson<{ reminders?: boolean }>(req);
+    if (typeof body?.reminders === "boolean") user.reminders = body.reminders;
+    await users().setJSON(`user/${user.id}`, user);
+    return json({ account: publicAccount(user) });
+  }
+
+  // Resend the confirmation email
+  if (req.method === "POST") {
+    if (user.verified) return json({ account: publicAccount(user) });
+    const sent = await sendVerification(user).catch(() => false);
+    if (!sent) return fail("Email isn't switched on yet, so the confirmation can't be sent.", 503);
+    return json({ ok: true });
+  }
+
+  // Delete the account and everything in it
+  const body = await readJson<{ password?: string }>(req);
+  if (!body?.password || !(await checkPassword(body.password, user))) return fail("That password isn't right.", 401);
+  for (const h of user.sessions) await misc().delete(`session/${h}`);
+  await data().delete(`state/${user.id}`);
+  await users().delete(`email/${sha256(user.email)}`);
+  await users().delete(`user/${user.id}`);
+  return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
+};
+
+export const config: Config = { path: "/api/account" };

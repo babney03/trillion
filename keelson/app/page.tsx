@@ -257,8 +257,8 @@ export default function Home() {
                 <dd>Print or save the manual and the records as a PDF for the binder on board.</dd>
               </div>
               <div>
-                <dt>Your data</dt>
-                <dd>Stays on your phone or computer. Export a backup file whenever you like.</dd>
+                <dt>Your records, safe</dt>
+                <dd>Saved on your phone and, with a free account, to your account too. Lose the phone, sign in on another.</dd>
               </div>
               <div>
                 <dt>Your call</dt>
@@ -285,7 +285,7 @@ export default function Home() {
                 </tr>
                 <tr>
                   <td className="plan">Keeper, monthly</td>
-                  <td>Issue and print your manual, keep every record, and get reminders for everything that expires or comes due. Cancel any month.</td>
+                  <td>Issue and print your manual, keep every record, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
                   <td className="amt">
                     $90<small>per vessel, per month</small>
                   </td>
@@ -338,7 +338,11 @@ export default function Home() {
               </details>
               <details>
                 <summary>Where is my information kept?</summary>
-                <p>On your phone or computer. Nothing is sent to us in this version. Export a backup file from the app and keep it somewhere safe.</p>
+                <p>
+                  Always on your phone or computer, so it works with no signal. If you create a free account, your records are also saved to your
+                  account (stored with our hosting provider, Netlify, in the United States) so they survive a lost phone and you can sign in anywhere.
+                  We never sell your information. Without an account, nothing leaves your device.
+                </p>
               </details>
               <details>
                 <summary>Does this apply outside BC?</summary>

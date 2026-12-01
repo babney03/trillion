@@ -1,7 +1,7 @@
 // Keelson offline cache. Pages are fetched network-first so updates arrive
 // when there is signal; static assets are cache-first. Everything fetched is
 // kept, so a page opened once keeps working with no signal.
-const CACHE = "keelson-v1";
+const CACHE = "keelson-v2";
 const CORE = ["/", "/app/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (e) => {
@@ -16,7 +16,10 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  // Account data must always come from the server, never the cache.
+  if (url.pathname.startsWith("/api/")) return;
   const isPage = req.mode === "navigate";
   if (isPage) {
     e.respondWith(

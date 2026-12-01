@@ -35,6 +35,36 @@ npm run build
 
 Any static host can serve `out/`.
 
+## Accounts and email reminders
+
+Server code lives in `netlify/functions` (one file per API route) and `netlify/lib`. Data is stored in Netlify Blobs: `keelson-users` (accounts), `keelson-data` (each account's records) and `keelson-misc` (sessions, reset links, sign-in attempts).
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/signup`, `/api/login`, `/api/logout` | Accounts (email + password, scrypt-hashed, 60-day session cookie) |
+| `GET /api/me` | Who's signed in |
+| `GET/PUT /api/state` | Load and save an account's records |
+| `PATCH/POST/DELETE /api/account` | Reminder setting, resend confirmation, delete account |
+| `POST /api/forgot`, `/api/reset` | Password reset by email |
+| `GET /api/verify`, `/api/unsubscribe` | Links in emails |
+| `reminders` (scheduled, 15:30 UTC daily) | Sends reminder emails |
+
+Environment variables on the Netlify site:
+
+| Variable | Status |
+| --- | --- |
+| `KEELSON_SECRET` | Set (random; signs email links) |
+| `RESEND_API_KEY` | **Not set.** Needed to send any email |
+| `KEELSON_FROM_EMAIL` | **Not set.** e.g. `Keelson <reminders@yourdomain.ca>` |
+
+### Switching on email
+
+1. Buy a domain (e.g. `keelson.ca`).
+2. Create a free account at resend.com, add the domain, and add the DNS records it gives you.
+3. In Netlify → Site configuration → Environment variables, add `RESEND_API_KEY` and `KEELSON_FROM_EMAIL`, then redeploy.
+
+Until then, accounts and sync work; reminder emails, email confirmation and password reset stay off, and the app says so.
+
 ## Live site
 
 **https://keelson-sms.netlify.app** (Netlify site `keelson-sms`, free version, no accounts or payments yet).
@@ -46,7 +76,7 @@ npm run build
 ```
 
 ```bash
-npx netlify-cli deploy --dir=out --prod --site=keelson-sms
+npx netlify-cli deploy --no-build --dir out --functions netlify/functions --prod
 ```
 
 Or drag the `out` folder onto the site's Deploys page in Netlify. `netlify.toml` holds the build settings if the site is later linked to this repo (base directory `keelson`).

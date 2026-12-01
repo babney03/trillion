@@ -1,6 +1,3 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
 import { ActivityKey, hazardLibrary, forActivities } from "./library";
 import { UpkeepItem, coreItems, UpkeepContext } from "./upkeep";
 import { answersFor, classify, CLASS5_DEADLINE } from "./classify";
@@ -91,7 +88,7 @@ export interface KeelsonState {
   lastBackup?: string; // ISO date of the last saved backup file
 }
 
-const KEY = "keelson:v1";
+export const KEY = "keelson:v1";
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const today = () => {
@@ -245,7 +242,7 @@ export function manualHash(s: KeelsonState, v: Vessel): string {
   return (h >>> 0).toString(36);
 }
 
-function load(): KeelsonState {
+export function loadLocal(): KeelsonState {
   if (typeof window === "undefined") return emptyState();
   try {
     const raw = window.localStorage.getItem(KEY);
@@ -256,30 +253,6 @@ function load(): KeelsonState {
   } catch {
     return emptyState();
   }
-}
-
-export function useKeelson() {
-  const [state, setState] = useState<KeelsonState>(emptyState);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    setState(load());
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      /* storage full or blocked: keep working in memory */
-    }
-  }, [state, ready]);
-
-  const update = useCallback((fn: (s: KeelsonState) => KeelsonState) => setState((s) => fn(s)), []);
-  const replace = useCallback((s: KeelsonState) => setState(s), []);
-
-  return { state, ready, update, replace };
 }
 
 export function addMonths(iso: string, months: number): string {
@@ -310,7 +283,7 @@ export interface DueItem {
   upkeepId?: string;
 }
 
-export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new Date()): DueItem[] {
+export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new Date(), opts: { cloud?: boolean } = {}): DueItem[] {
   if (!vessel) return [];
   const items: DueItem[] = [];
   const t = now.toISOString().slice(0, 10);
@@ -425,8 +398,8 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
     }
   }
 
-  // Backups: records live only on this device until accounts exist
-  if (!s.sample) {
+  // Backups: only nag when records live on this device alone
+  if (!s.sample && !opts.cloud) {
     const age = s.lastBackup ? -diff(s.lastBackup) : null;
     if (age === null || age > 30) {
       items.push({

@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Brand from "./Brand";
 import Manual, { vesselClass } from "./Manual";
+import AccountPanel, { SetupSignIn, SyncBadge } from "./AccountPanel";
+import { useKeelson, SyncStatus } from "@/lib/useKeelson";
+import type { Account } from "@/lib/account";
 import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
 import { buildCalendar, downloadCalendar } from "@/lib/ics";
 import { coreItems } from "@/lib/upkeep";
 import {
-  useKeelson,
   KeelsonState,
   Vessel,
   VesselType,
@@ -61,7 +63,7 @@ const kindLabels: Record<RecordKind, string> = {
 };
 
 export default function KeelsonApp() {
-  const { state, ready, update, replace } = useKeelson();
+  const { state, ready, update, replace, account, setAccount, sync, signedIn, signedOut } = useKeelson();
   const [tab, setTab] = useState<Tab>("today");
   const [recordIntent, setRecordIntent] = useState<{ kind: RecordKind; preset?: string } | null>(null);
 
@@ -92,7 +94,7 @@ export default function KeelsonApp() {
   }
 
   if (!vessel) {
-    return <Setup state={state} update={update} replace={replace} />;
+    return <Setup state={state} update={update} replace={replace} account={account} sync={sync} signedIn={signedIn} signedOut={signedOut} setAccount={setAccount} />;
   }
 
   const cls = vesselClass(vessel);
@@ -118,6 +120,7 @@ export default function KeelsonApp() {
             <b>{vessel.name || "Unnamed vessel"}</b>
           )}
           <span className="bar__class">{cls.classLabel}</span>
+          <SyncBadge account={account} sync={sync} />
         </div>
         <nav className="tabs" aria-label="App sections">
           {tabs.map((t) => (
@@ -146,13 +149,19 @@ export default function KeelsonApp() {
             state={state}
             vessel={vessel}
             update={update}
+            account={account}
+            sync={sync}
             onAction={(t, kind, preset) => {
               if (kind) setRecordIntent({ kind, preset });
               go(t as Tab);
             }}
           />
         )}
-        {tab === "boat" && <Boat state={state} vessel={vessel} update={update} replace={replace} />}
+        {tab === "boat" && (
+          <Boat state={state} vessel={vessel} update={update} replace={replace}>
+            <AccountPanel account={account} sync={sync} onSignedIn={signedIn} onSignedOut={signedOut} setAccount={setAccount} />
+          </Boat>
+        )}
         {tab === "hazards" && <Hazards vessel={vessel} update={update} />}
         {tab === "manual" && <ManualScreen state={state} vessel={vessel} update={update} />}
         {tab === "records" && (
@@ -165,7 +174,26 @@ export default function KeelsonApp() {
 
 /* ── Setup ─────────────────────────────────────────────────────────── */
 
-function Setup({ state, update, replace }: { state: KeelsonState; update: Update; replace: (s: KeelsonState) => void }) {
+function Setup({
+  state,
+  update,
+  replace,
+  account,
+  sync,
+  signedIn,
+  signedOut,
+  setAccount,
+}: {
+  state: KeelsonState;
+  update: Update;
+  replace: (s: KeelsonState) => void;
+  account: Account | null;
+  sync: SyncStatus;
+  signedIn: (a: Account) => void;
+  signedOut: () => void;
+  setAccount: (a: Account) => void;
+}) {
+  const [hasReset] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("reset"));
   const [v, setV] = useState<Vessel>(() => newVessel());
   const [company, setCompany] = useState(state.company);
   const canSave = v.name.trim().length > 0 && company.shipManager.trim().length > 0;
@@ -187,7 +215,11 @@ function Setup({ state, update, replace }: { state: KeelsonState; update: Update
           <button className="btn btn--quiet" onClick={() => replace(sampleState())}>
             Or look around with a sample vessel
           </button>
+          {!account && !hasReset && <SetupSignIn onDone={signedIn} />}
+          {account && <p className="muted small">Signed in as {account.email}. {sync === "syncing" ? "Loading your records…" : "No vessel saved to this account yet."}</p>}
         </div>
+
+        {hasReset && <AccountPanel account={account} sync={sync} onSignedIn={signedIn} onSignedOut={signedOut} setAccount={setAccount} />}
 
         <form
           className="panel"
@@ -305,14 +337,18 @@ function Today({
   state,
   vessel,
   update,
+  account,
+  sync,
   onAction,
 }: {
   state: KeelsonState;
   vessel: Vessel;
   update: Update;
+  account: Account | null;
+  sync: SyncStatus;
   onAction: (tab: string, kind?: RecordKind, preset?: string) => void;
 }) {
-  const items = useMemo(() => dueItems(state, vessel), [state, vessel]);
+  const items = useMemo(() => dueItems(state, vessel, new Date(), { cloud: !!account && sync === "synced" }), [state, vessel, account, sync]);
   const doneToday = state.records.filter((r) => r.vesselId === vessel.id && r.date === today());
   const cls = vesselClass(vessel);
   const rev = state.revisions[state.revisions.length - 1];
@@ -484,8 +520,9 @@ function Help() {
         <details>
           <summary>Where is my data, and what if I lose my phone?</summary>
           <p>
-            In this version everything is saved only on this device. Save a backup file from Boat at least once a month and keep it somewhere off the
-            boat, such as email or cloud storage. Restore it on any phone or computer from the same screen.
+            Everything is saved on this device, and works with no signal. With a free Keelson account (Boat, then Account and reminders) your records
+            are also saved to your account, so they&rsquo;re safe if you lose your phone and you can sign in on any phone or computer. Without an
+            account, save a backup file from Boat at least once a month and keep it somewhere off the boat.
           </p>
         </details>
         <details>
@@ -507,7 +544,19 @@ function Help() {
 
 /* ── Boat ──────────────────────────────────────────────────────────── */
 
-function Boat({ state, vessel, update, replace }: { state: KeelsonState; vessel: Vessel; update: Update; replace: (s: KeelsonState) => void }) {
+function Boat({
+  state,
+  vessel,
+  update,
+  replace,
+  children,
+}: {
+  state: KeelsonState;
+  vessel: Vessel;
+  update: Update;
+  replace: (s: KeelsonState) => void;
+  children?: React.ReactNode;
+}) {
   const setVessel = (patch: Partial<Vessel>) =>
     update((s) => ({ ...s, vessels: s.vessels.map((v) => (v.id === vessel.id ? { ...v, ...patch } : v)) }));
   const setCompany = (patch: Partial<KeelsonState["company"]>) => update((s) => ({ ...s, company: { ...s.company, ...patch } }));
@@ -552,6 +601,8 @@ function Boat({ state, vessel, update, replace }: { state: KeelsonState; vessel:
           {msg}
         </p>
       )}
+
+      {children}
 
       <section className="panel">
         <h2>Vessel</h2>
