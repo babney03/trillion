@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cfgFor, ensureTracks, initState, isValidState, runTick, type Deps } from '../src/bot/core'
+import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, runTick, syncCandidates, type Deps } from '../src/bot/core'
 import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
 import type { BotMarket, JournalEntry, SourceId } from '../src/bot/types'
@@ -10,7 +10,7 @@ import { M5, randomWalk, T0 } from './helpers'
 
 const N = 4200
 const START = 1800
-const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80) }
+const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80), SP500: randomWalk(N, 41, 6_000), NAS100: randomWalk(N, 43, 21_000) }
 
 interface World {
   now: number
@@ -125,6 +125,33 @@ describe('upgrades', () => {
     expect(ensureTracks(state, T0)).toEqual(['GOLD:tap'])
     expect(state.tracks['GOLD:tap']).toMatchObject({ status: 'benched', trial: true })
     expect(JSON.stringify(state.tracks['GOLD:liquidity'])).toBe(before)
+  })
+  it('index markets start in shadow, even the owner strategy', () => {
+    const t = initState(T0).tracks
+    expect(t['NAS100:liquidity'].status).toBe('benched')
+    expect(t['SP500:liquidity'].statusWhy).toMatch(/new market/)
+    expect(t['GOLD:liquidity'].status).toBe('active')
+  })
+  it('lab candidates run in shadow beside the plain track, are validated, and retire when unlisted', async () => {
+    const w = world()
+    const state = initState(w.now)
+    expect(candidateProblem({ key: 'nq-pb-v1', market: 'NAS100', strategy: 'pb', params: { minRR: 2 } })).toBeNull()
+    expect(candidateProblem({ key: 'x', market: 'NAS100', strategy: 'pb', params: {} })).toMatch(/key/)
+    expect(candidateProblem({ key: 'ok-key', market: 'NAS100', strategy: 'pb', params: { evil: 1 } })).toMatch(/unknown setting/)
+    expect(candidateProblem({ key: 'ok-key', market: 'MOON', strategy: 'pb', params: {} })).toMatch(/market/)
+    const list = [{ key: 'nq-pb-v1', market: 'NAS100', strategy: 'pb', params: { minRR: 2 }, label: 'PB tuned on war regimes', note: 'from lab' }, { key: 'bad', market: 'NAS100', strategy: 'pb', params: { minRR: 'x' } }]
+    const added = syncCandidates(state, list, w.now)
+    expect(added).toHaveLength(1)
+    const c = state.tracks['NAS100:pb@nq-pb-v1']
+    expect(c).toMatchObject({ status: 'benched', trial: true, market: 'NAS100', strategy: 'pb' })
+    expect(c.params.minRR).toBe(2)
+    expect(c.candidate?.base).toBe('NAS100:pb')
+    expect(isValidState(state)).toBe(true)
+    await runTick(state, [], w.deps) // candidates tick like any other track
+    expect(syncCandidates(state, list, w.now)).toHaveLength(0) // idempotent
+    const gone = syncCandidates(state, [], w.now)
+    expect(gone[0].msg).toMatch(/retired/)
+    expect(state.tracks['NAS100:pb@nq-pb-v1']).toBeUndefined()
   })
   it('a trial track is never restored to paper money, however well it does', () => {
     const track = initState(T0).tracks['BTC:tap']

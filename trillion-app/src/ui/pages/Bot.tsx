@@ -9,6 +9,7 @@ import { useData, useNow } from '../data'
 import { ago, fmtPct, fmtPx, fmtR, fmtSigned, fmtUsd, stamp, tone } from '../format'
 import { IconCheck } from '../icons'
 import { AlertsPanel } from '../Alerts'
+import { ResearchPanel } from '../Research'
 
 export function Bot() {
   const d = useData()
@@ -99,7 +100,7 @@ export function Bot() {
                   return (
                     <tr key={t.id}>
                       <td style={{ fontWeight: 560 }}>{t.market}</td>
-                      <td>{STRATEGIES[t.strategy].name}</td>
+                      <td>{STRATEGIES[t.strategy].name}{t.candidate && <span className="tiny faint" style={{ display: 'block' }}>lab version: {t.candidate.label}</span>}</td>
                       <td>
                         <span className={`tag ${o.taken ? 'ok' : ''}`}>{o.taken ? 'paper' : 'shadow'}</span>{' '}
                         <span className={o.side === 'long' ? 'up' : 'down'}>{o.side}</span> {p ? '' : <span className="muted">resting order</span>}
@@ -135,7 +136,7 @@ export function Bot() {
                 return (
                   <tr key={t.id}>
                     <td style={{ fontWeight: 560 }}>{t.market}</td>
-                    <td>{STRATEGIES[t.strategy].name}</td>
+                    <td>{STRATEGIES[t.strategy].name}{t.candidate && <span className="tiny faint" style={{ display: 'block' }}>lab version: {t.candidate.label}</span>}</td>
                     <td className="wrap">
                       <span className={`tag ${t.status === 'active' ? 'ok' : ''}`}>{t.status === 'active' ? 'Active' : 'Benched'}</span>
                       <span className="tiny faint" style={{ display: 'block', marginTop: 3 }}>{t.statusWhy}</span>
@@ -208,7 +209,7 @@ export function Bot() {
                   <tr key={j.id}>
                     <td className="num small">{stamp(j.exitT + 300_000)}</td>
                     <td style={{ fontWeight: 560 }}>{j.market}</td>
-                    <td>{STRATEGIES[j.strategy].name}</td>
+                    <td>{STRATEGIES[j.strategy].name}{j.track.includes('@') && <span className="tiny faint"> (lab)</span>}</td>
                     <td className={j.side === 'long' ? 'up' : 'down'}>{j.side}</td>
                     <td className="num r">{fmtPx(j.entry, MARKETS[j.market].decimals)}</td>
                     <td className="num r">{fmtPx(j.exit, MARKETS[j.market].decimals)}</td>
@@ -224,6 +225,11 @@ export function Bot() {
         ) : (
           <div className="empty panel"><strong>No {filter === 'all' ? '' : filter + ' '}trades closed yet.</strong>Every closed trade lands here with its result in R, its exit and the session it was taken in.</div>
         )}
+      </section>
+
+      <section className="section">
+        <div className="section-head"><h2>Research and backtest lab</h2></div>
+        <ResearchPanel />
       </section>
 
       <section className="section">

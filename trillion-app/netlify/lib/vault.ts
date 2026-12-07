@@ -31,6 +31,9 @@ export const NOTES_PREFIX = 'vault/notes/'
 const NEWS_PREFIX = 'vault/archive/news/'
 const TRENDS_PREFIX = 'vault/archive/trends/'
 const MARKETS_KEY = 'vault/archive/markets'
+/** The bot keeps its last 1,500 trades and 60 lessons; these archives keep everything. */
+const TRADES_PREFIX = 'vault/archive/bot-trades/'
+const LESSONS_KEY = 'vault/archive/bot-lessons'
 const INBOX_PREFIX = 'vault/inbox/'
 const STATE_KEY = 'vault/state'
 const STATUS_KEY = 'vault/status'
@@ -63,6 +66,28 @@ export async function archiveNow(now = Date.now()): Promise<string[]> {
   const s = store()
   const done: string[] = []
   const date = nyDate(now)
+
+  // Bot trades by month and every lesson, so nothing the bot did ever drops out of the vault.
+  const [journal, state] = await Promise.all([readJson<JournalEntry[]>('bot/journal'), readJson<BotState>('bot/state')])
+  if (Array.isArray(journal) && journal.length) {
+    const byMonth = new Map<string, JournalEntry[]>()
+    for (const j of journal) {
+      const m = nyDate(j.entryT).slice(0, 7)
+      byMonth.set(m, [...(byMonth.get(m) ?? []), j])
+    }
+    for (const [m, es] of byMonth) {
+      const prev = (await readJson<JournalEntry[]>(TRADES_PREFIX + m)) ?? []
+      const merged = mergeBy(prev, es, (j) => j.id, 20_000)
+      if (merged.length !== prev.length) await s.setJSON(TRADES_PREFIX + m, merged)
+    }
+    done.push('bot trades')
+  }
+  if (state?.lessons?.length) {
+    const prev = (await readJson<BotState['lessons']>(LESSONS_KEY)) ?? []
+    const merged = mergeBy(prev, state.lessons, (l) => `${l.t}|${l.msg}`, 20_000)
+    if (merged.length !== prev.length) await s.setJSON(LESSONS_KEY, merged)
+    done.push('lessons')
+  }
 
   const [intel, trends] = await Promise.all([
     getIntel().catch(() => null),
@@ -143,20 +168,26 @@ export interface Collected {
 
 export async function collectNotes(pushed: Record<string, string>, now = Date.now()): Promise<Collected> {
   const s = store()
-  const [state, journal, personal, markets, inboxList] = await Promise.all([
+  const [state, journalNow, personal, markets, inboxList, lessonArchive, tradeKeys] = await Promise.all([
     readJson<BotState>('bot/state'),
     readJson<JournalEntry[]>('bot/journal'),
     readJson<JournalData>('journal/v1'),
     readJson<Record<string, DayBar[]>>(MARKETS_KEY),
     s.list({ prefix: INBOX_PREFIX }).then((r) => r.blobs.map((b) => b.key.slice(INBOX_PREFIX.length))).catch(() => [] as string[]),
+    readJson<BotState['lessons']>(LESSONS_KEY),
+    s.list({ prefix: TRADES_PREFIX }).then((r) => r.blobs.map((b) => b.key)).catch(() => [] as string[]),
   ])
+  // Full history: archived months plus anything newer than the last archive run.
+  const archived = (await Promise.all(tradeKeys.map((k) => readJson<JournalEntry[]>(k)))).flatMap((x) => x ?? [])
+  const journal = mergeBy(archived, Array.isArray(journalNow) ? journalNow : [], (j) => j.id, 1_000_000)
+  if (state && Array.isArray(state.lessons)) state.lessons = mergeBy(lessonArchive ?? [], state.lessons, (l) => `${l.t}|${l.msg}`, 1_000_000).sort((a, b) => a.t - b.t)
   const notes: Record<string, string> = {}
   const marks: Record<string, string> = {}
 
   // Generated from current data: compared by content.
   const gen = buildNotes({
     state: state && state.tracks ? state : null,
-    journal: Array.isArray(journal) ? journal : [],
+    journal,
     personal: personal && Array.isArray(personal.trades) && personal.days ? personal : null,
     extra: {},
     inbox: inboxList,

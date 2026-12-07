@@ -1270,3 +1270,15 @@ body {
     display: none;
   }
 }
+
+/* Agent notes rendered in the app */
+.md { display: grid; gap: 8px; }
+.md p { margin: 0; }
+.md .md-h1 { font-size: 15px; margin: 0; }
+.md .md-h { font-size: 13px; margin: 6px 0 0; color: var(--text-2); }
+.md .md-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.md .md-pre { margin: 0; padding: 10px; border-radius: 8px; background: var(--surface-2); font-size: 12px; overflow-x: auto; white-space: pre-wrap; }
+.md .md-table table { font-size: 12px; }
+.md .wikilink { color: var(--accent); }
+.md-session summary { cursor: pointer; padding: 6px 0; font-weight: 560; }
+.md-session[open] summary { margin-bottom: 6px; }

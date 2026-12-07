@@ -1,7 +1,7 @@
 # Trillion
 
 A trading command centre: live markets, market intel, on-chain trends, a
-paper-trading bot for gold, bitcoin and oil, a backtester, and a private
+paper-trading bot for gold, bitcoin and oil (S&P 500 and Nasdaq in shadow), a backtester, and a private
 trading journal with a calendar. Installs as an app on
 phones (Add to Home Screen) and laptops (Chrome or Edge: Install; Safari on Mac:
 File → Add to Dock), with a Face ID / Touch ID / Windows Hello lock, offline
@@ -18,10 +18,12 @@ Design and exact strategy rules: [`../docs/superpowers/specs/2026-11-13-trillion
 | `src/engine/` | The trading engine: indicators, swing / break-of-structure / fair-value-gap / liquidity-sweep detection, strategies, bar simulator, metrics, walk-forward. Pure TypeScript, no I/O. |
 | `src/bot/` | The paper bot: state, the 5-minute cycle, evidence rules for benching and restoring, weekly re-tune. `seed.json` is each track's starting evidence. |
 | `src/data/` | Candle fetchers (Hyperliquid, Binance public archive) and the live websocket. |
+| `src/vault/` | Turns Trillion's data into Obsidian notes, each kind of data in its own folder. |
 | `src/journal/` | The journal's data model: trades you log yourself, daily notes, summaries. |
 | `src/ui/` | The React interface: Command, Markets, Intel, Trends, Bot, My trades, Backtest. |
-| `netlify/functions/` | `bot-tick` (scheduled every 5 min), `api-bot`, `api-intel`, `api-trends`, `api-journal` (PIN-protected), `api-history` (oil history from MEXC), `api-alerts` (phone alert sign-up, PIN-protected), `fomo-track` (scheduled, off without a key). |
-| `tests/` | Engine, bot and assistant tests. |
+| `netlify/functions/` | `bot-tick` (scheduled every 5 min), `api-bot`, `api-intel`, `api-trends`, `api-journal` (PIN-protected), `api-history` (oil history from MEXC), `api-alerts` (phone alert sign-up, PIN-protected), `fomo-track` (scheduled, off without a key), `vault-archive` (hourly: keeps every day's news, calendar, IPOs, trends, prices, bot trades and lessons), `vault-sync` (hourly: pushes changed notes to the private Obsidian vault and pulls its Inbox), `api-vault` (sync status and Sync now, PIN-protected). |
+| `tests/` | Engine, bot, vault, journal, alerts and assistant tests. |
+| `../research/` | The research lab the agents use: an experimental copy of the engine, ES/NQ history loaders, the regime backtester and the testing protocol. |
 | `scripts/` | `backtest.ts`, `diagnose.ts`, `seed.ts`, `replay.ts`. |
 
 The backtester and the bot run the same engine, and a test asserts that the
@@ -72,6 +74,19 @@ Environment variables on the Netlify site:
 | `TRILLION_PIN` | Unlocks the My trades journal and Pause / Resume on the Bot screen. Without it both are locked. |
 | `BITQUERY_TOKEN` | Switches on the fomo wallet tracker. Optional. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Signing keys for phone alerts (web push). The private key is a production-only secret. |
+| `GITHUB_VAULT_TOKEN` | Fine-grained GitHub token for the private vault repository only (Contents: read and write). Secret. Without it notes are kept until it is set. |
+| `VAULT_REPO` | The private vault repository, `owner/name`. Trillion refuses to sync to a public repository. |
+
+## Obsidian brain and agents
+
+Every hour Trillion writes notes about everything it does (bot, markets, news, trends, your
+journal) and pushes the changed ones to a private GitHub repository; Obsidian, with the
+Obsidian Git plugin, pulls them. Agent notes are saved as blobs under `vault/notes/`; notes you
+put in the vault's `Inbox` folder are copied to `vault/inbox/` for the research agent.
+
+Scheduled agent sessions (Pacific time, Sunday to Thursday): research at 2:36 pm, backtest lab at
+7:40 pm, plus the Sunday review. They never change the bot. The lab may write `bot/candidates`:
+improved strategy versions the bot checks and runs in shadow next to the plain versions.
 
 New sites on this Netlify account are private by default: visitors are sent
 to a Netlify login until the owner presses **Make public** in the Netlify

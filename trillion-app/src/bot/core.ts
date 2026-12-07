@@ -1,4 +1,4 @@
-import { sanitize } from '../data/candles'
+import { MARKETS, sanitize } from '../data/candles'
 import { contextFn } from '../engine/context'
 import { emptyTrack, stepBar, type StepHooks } from '../engine/sim'
 import { STRATEGIES, STRATEGY_IDS, type StrategyId } from '../engine/strategies'
@@ -10,7 +10,10 @@ import {
   BOT,
   BOT_COSTS,
   BOT_MARKETS,
+  MAX_CANDIDATES,
+  SHADOW_START,
   SOURCES,
+  type Candidate,
   type BotMarket,
   type BotState,
   type Incident,
@@ -41,7 +44,8 @@ export function makeTrack(market: BotMarket, strategy: StrategyId, now: number, 
   // The owner's strategy starts on paper money on every market they asked for; the evidence
   // decides only for the others, which otherwise earn their place in shadow.
   const owner = strategy === 'liquidity'
-  const active = !def.trial && (owner || (s.n > 0 && s.expR > 0))
+  const fresh = SHADOW_START.includes(market)
+  const active = !def.trial && !fresh && (owner || (s.n > 0 && s.expR > 0))
   const evidence = s.n
     ? `one-year backtest: ${s.expR >= 0 ? '+' : ''}${s.expR.toFixed(2)}R per trade over ${s.n} trades after costs`
     : 'no backtest evidence yet'
@@ -52,7 +56,11 @@ export function makeTrack(market: BotMarket, strategy: StrategyId, now: number, 
     status: active ? 'active' : 'benched',
     trial: def.trial || undefined,
     statusSince: now,
-    statusWhy: def.trial ? `on trial, shadow only; ${evidence}` : owner && s.n > 0 && s.expR <= 0 ? `on paper at your request; ${evidence}` : evidence,
+    statusWhy: def.trial
+      ? `on trial, shadow only; ${evidence}`
+      : fresh
+        ? 'new market, learning in shadow; moves onto paper money when its live results earn it'
+        : owner && s.n > 0 && s.expR <= 0 ? `on paper at your request; ${evidence}` : evidence,
     seed: s,
     params: { ...def.defaults },
     sim: emptyTrack(),
@@ -85,6 +93,58 @@ export function ensureTracks(state: BotState, now: number, seed: Seed = {}): str
   return added
 }
 
+/** Every numeric setting any strategy knows about; a candidate may only use these. */
+const KNOWN_PARAMS = new Set(Object.values(STRATEGIES).flatMap((d) => Object.keys(d.defaults)))
+
+/** Check a candidate from the lab. Returns a reason it was refused, or null if it is usable. */
+export function candidateProblem(c: any): string | null {
+  if (!c || typeof c !== 'object') return 'not an object'
+  if (typeof c.key !== 'string' || !/^[a-z0-9][a-z0-9-]{1,30}$/.test(c.key)) return 'key must be 2-31 lower-case letters, digits or dashes'
+  if (!BOT_MARKETS.includes(c.market)) return `unknown market ${c.market}`
+  if (!STRATEGY_IDS.includes(c.strategy)) return `unknown strategy ${c.strategy}`
+  if (!c.params || typeof c.params !== 'object') return 'params missing'
+  for (const [k, v] of Object.entries(c.params)) {
+    if (!KNOWN_PARAMS.has(k)) return `unknown setting ${k}`
+    if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e6) return `setting ${k} is not a sensible number`
+  }
+  return null
+}
+
+/**
+ * Keep the lab's candidate tracks in step with the list the research agent saved: add new ones, retire
+ * ones no longer listed (unless a position is open). Candidates are always shadow only. Returns lessons.
+ */
+export function syncCandidates(state: BotState, list: unknown, now: number): Lesson[] {
+  const out: Lesson[] = []
+  const items = Array.isArray(list) ? list.slice(0, MAX_CANDIDATES) : []
+  const wanted = new Map<string, Candidate>()
+  for (const c of items) {
+    const bad = candidateProblem(c)
+    if (bad) continue
+    const cand = c as Candidate
+    wanted.set(`${cand.market}:${cand.strategy}@${cand.key}`, cand)
+  }
+  for (const [id, c] of wanted) {
+    if (state.tracks[id]) continue
+    const def = STRATEGIES[c.strategy]
+    const t = makeTrack(c.market, c.strategy, now)
+    t.id = id
+    t.status = 'benched'
+    t.trial = true
+    t.params = { ...def.defaults, ...c.params }
+    t.statusWhy = `lab-improved version of ${c.market} ${def.name}, shadow only, compared against the plain track`
+    t.candidate = { key: c.key, label: String(c.label ?? c.key).slice(0, 80), note: String(c.note ?? '').slice(0, 500), base: `${c.market}:${c.strategy}`, addedAt: now }
+    state.tracks[id] = t
+    out.push({ t: now, track: id, kind: 'guard', msg: `Lab candidate "${t.candidate.label}" started in shadow next to ${c.market} ${def.name}.` })
+  }
+  for (const t of Object.values(state.tracks)) {
+    if (!t.candidate || wanted.has(t.id) || t.sim.position) continue
+    delete state.tracks[t.id]
+    out.push({ t: now, track: t.id, kind: 'guard', msg: `Lab candidate "${t.candidate.label}" retired after ${t.n} trades at ${t.n ? (t.sumR / t.n).toFixed(2) : '0.00'}R average.` })
+  }
+  return out
+}
+
 export function initState(now: number, seed: Seed = {}): BotState {
   const tracks: Record<string, Track> = {}
   for (const market of BOT_MARKETS) for (const strategy of STRATEGY_IDS) tracks[`${market}:${strategy}`] = makeTrack(market, strategy, now, seed)
@@ -97,7 +157,7 @@ export function initState(now: number, seed: Seed = {}): BotState {
     paused: false,
     day: { key: Math.floor(now / DAY), startEquity: BOT.startEquity, halted: false },
     tracks,
-    markets: { BTC: feed(), GOLD: feed(), OIL: feed() },
+    markets: Object.fromEntries(BOT_MARKETS.map((m) => [m, feed()])) as BotState['markets'],
     lastTickAt: 0,
     lastTickMs: 0,
     ticks: 0,
@@ -303,8 +363,9 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
 export async function maybeRetune(state: BotState, deps: Deps): Promise<boolean> {
   if (!deps.history) return false
   const now = deps.now()
+  // Lab candidates keep the settings the lab gave them; markets with no deep history cannot be re-tuned.
   const due = Object.values(state.tracks)
-    .filter((t) => now - t.lastRetuneAt >= BOT.retuneEveryMs)
+    .filter((t) => !t.candidate && (MARKETS[t.market].binance || MARKETS[t.market].mexc) && now - t.lastRetuneAt >= BOT.retuneEveryMs)
     .sort((a, b) => a.lastRetuneAt - b.lastRetuneAt)[0]
   if (!due) return false
   due.lastRetuneAt = now

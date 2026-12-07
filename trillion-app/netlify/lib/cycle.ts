@@ -1,5 +1,5 @@
 import { getStore } from '@netlify/blobs'
-import { ensureTracks, initState, isValidState, logIncident, maybeRetune, runTick, type Deps, type Seed } from '../../src/bot/core'
+import { ensureTracks, initState, isValidState, logIncident, maybeRetune, runTick, syncCandidates, type Deps, type Seed } from '../../src/bot/core'
 import seed from '../../src/bot/seed.json'
 import { BOT, type BotMarket, type BotState, type JournalEntry, type SourceId } from '../../src/bot/types'
 import { binanceCandles, deepHistory, hlCandles, MARKETS, mexcCandles } from '../../src/data/candles'
@@ -10,6 +10,8 @@ type Store = ReturnType<typeof store>
 const STATE = 'bot/state'
 const BACKUP = 'bot/state.bak'
 const JOURNAL = 'bot/journal'
+/** Lab-improved strategy versions to shadow, written by the research agent. */
+const CANDIDATES = 'bot/candidates'
 
 async function readJson<T>(s: Store, key: string): Promise<T | null> {
   try {
@@ -28,13 +30,15 @@ export interface Loaded {
 
 /** Load the bot, repairing itself from the backup or the journal if the state is unreadable. */
 export async function loadBot(s: Store, now = Date.now()): Promise<Loaded> {
-  const [raw, journalRaw] = await Promise.all([readJson<BotState>(s, STATE), readJson<JournalEntry[]>(s, JOURNAL)])
+  const [raw, journalRaw, candidates] = await Promise.all([readJson<BotState>(s, STATE), readJson<JournalEntry[]>(s, JOURNAL), readJson<unknown>(s, CANDIDATES)])
   const journal = Array.isArray(journalRaw) ? journalRaw : []
   if (isValidState(raw)) {
     const good = structuredClone(raw)
     for (const id of ensureTracks(raw, now, (seed as { tracks: Seed }).tracks)) {
       raw.lessons.push({ t: now, track: id, kind: 'guard', msg: `Added ${id.replace(':', ' ')} as a new strategy track.` })
     }
+    // Lab candidates (written by the research agent) run in shadow only.
+    raw.lessons.push(...syncCandidates(raw, candidates, now))
     return { state: raw, journal, good }
   }
 

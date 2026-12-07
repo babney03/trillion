@@ -29,7 +29,7 @@ describe('alerts', () => {
   })
   it('the bot raises events only for fresh bars, so catching up never floods the phone', async () => {
     const N = 4200
-    const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80) }
+    const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80), SP500: randomWalk(N, 41, 6_000), NAS100: randomWalk(N, 43, 21_000) }
     let now = T0 + 1800 * M5 + 1000
     const deps: Deps = { now: () => now, candles: async (m) => series[m].filter((b) => b.t + M5 <= now) }
     const state = initState(now)

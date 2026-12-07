@@ -96,6 +96,26 @@ site's storage, and Trillion copies it into the vault on its next sync (every fe
 netlify blobs:set trillion "vault/notes/Research/2026-12-08 Idea name.md" --input note.md
 ```
 
-Run it from `trillion-app/` with `NODE_OPTIONS=` cleared and the site linked. Paths under
+Run it from `trillion-app/` (the site is linked there) with
+`export NODE_OPTIONS= NODE_USE_ENV_PROXY=1 NETLIFY_AUTH_TOKEN=nfp_placeholder000000000000000000000000000000`
+(the network proxy supplies the real login). Paths under
 `vault/notes/` become paths in the vault. Keep the owner's journal and P&L out of this
 public repository.
+
+Lab candidates (improved versions for the bot to shadow) go in one JSON list:
+
+```bash
+netlify blobs:set trillion bot/candidates --input candidates.json
+```
+
+```json
+[{ "key": "nq-pbopen-v1", "market": "NAS100", "strategy": "pbopen", "params": { "rr": 2.5 }, "label": "PB opens, 2.5R, tuned on shock regimes", "note": "Why and the evidence in one or two sentences." }]
+```
+
+Markets: BTC, GOLD, OIL, SP500, NAS100. Strategies: liquidity, tap, pb, pbopen, ict, scalper (the live
+engine's). Use the live engine's setting names: the lab's `dBias` is `dailyBias` live; the PB and
+target settings (`ifvg`, `ifvgWithin`, `ifvgLeg`, `ifvgKz`, `kzLen`, `liqTarget`, `minRR`, `maxRR`,
+`tgtFront`, `tgtPivot`, `tgtMaxAge`) and the core ones (`rr`, `sweepLookback`, `fvgEntry`,
+`minStopAtr`, `maxStopAtr`, `stopBufAtr`, `expiryBars`, pivots) are the same. Lab-only switches (ICC,
+SMT, displacement, zones) do not exist live and are refused. At most 6. A new version needs a new key; a key
+dropped from the list is retired. The bot checks every entry and runs accepted ones in shadow only.

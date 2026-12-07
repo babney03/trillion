@@ -35,7 +35,9 @@ const STRAT: Record<string, string> = {
   ict: 'ICT session model',
   scalper: 'VWAP + EMA scalper',
 }
-const MKT: Record<string, string> = { BTC: 'Bitcoin', GOLD: 'Gold', OIL: 'Oil' }
+const MKT: Record<string, string> = { BTC: 'Bitcoin', GOLD: 'Gold', OIL: 'Oil', SP500: 'S&P 500', NAS100: 'Nasdaq 100' }
+/** Note file name for a track. */
+export const trackFile = (t: Track) => `Bot/Tracks/${MKT[t.market] ?? t.market} - ${STRAT[t.strategy] ?? t.strategy}${t.candidate ? ` (lab ${t.candidate.key})` : ''}.md`
 
 const pad = (n: number) => String(n).padStart(2, '0')
 /** New York local date and time, e.g. 2026-12-07 09:35. */
@@ -46,7 +48,7 @@ export function nyStamp(t: number): string {
 const nyDate = (t: number) => nyStamp(t).slice(0, 10)
 const signed = (x: number, dp = 2) => (x >= 0 ? '+' : '') + x.toFixed(dp)
 const money = (x: number) => (x < 0 ? '-$' : '$') + Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const cellText = (s: string) => s.replace(/\|/g, '/').replace(/\r?\n+/g, ' ').trim()
+const cellText = (s: string) => s.replace(/\|/g, '\\|').replace(/\r?\n+/g, ' ').trim()
 const table = (head: string[], rows: (string | number)[][]) =>
   [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.map((c) => cellText(String(c))).join(' | ')} |`)].join('\n')
 const fm = (fields: Record<string, string | number>) => `---\n${Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n`
@@ -55,7 +57,7 @@ function trackRow(t: Track): (string | number)[] {
   const wr = t.n ? `${Math.round((100 * t.wins) / t.n)}%` : '-'
   const avg = t.n ? signed(t.sumR / t.n) : '-'
   const mode = t.status === 'active' ? 'paper money' : t.trial ? 'shadow trial' : 'benched (shadow)'
-  return [MKT[t.market] ?? t.market, STRAT[t.strategy] ?? t.strategy, mode, t.n, wr, avg, signed(t.sumR, 1), t.takenN, money(t.takenPnl), t.statusWhy]
+  return [MKT[t.market] ?? t.market, t.candidate ? `[[${trackFile(t).slice(0, -3)}|${STRAT[t.strategy] ?? t.strategy}, lab ${t.candidate.key}]]` : `[[${trackFile(t).slice(0, -3)}|${STRAT[t.strategy] ?? t.strategy}]]`, mode, t.n, wr, avg, signed(t.sumR, 1), t.takenN, money(t.takenPnl), t.statusWhy]
 }
 
 function botOverview(s: BotState, journal: JournalEntry[]): string {
@@ -65,7 +67,7 @@ function botOverview(s: BotState, journal: JournalEntry[]): string {
   const tracks = Object.values(s.tracks).sort((a, b) => a.market.localeCompare(b.market) || a.strategy.localeCompare(b.strategy))
   const open = tracks.filter((t) => t.sim?.position).map((t) => {
     const p = t.sim.position!
-    return [MKT[t.market], STRAT[t.strategy] ?? t.strategy, p.side, p.entry, p.stop, p.target, p.taken ? 'paper money' : 'shadow']
+    return [MKT[t.market], `${STRAT[t.strategy] ?? t.strategy}${t.candidate ? ' (lab)' : ''}`, p.side, p.entry, p.stop, p.target, p.taken ? 'paper money' : 'shadow']
   })
   const unresolved = s.incidents.filter((i) => !i.healed).slice(-10)
   const lines = [
@@ -79,6 +81,22 @@ function botOverview(s: BotState, journal: JournalEntry[]): string {
     'Average R is per trade after costs, live and shadow together. "Paper" columns count only trades taken with paper money.',
     '',
     table(['Market', 'Strategy', 'Mode', 'Trades', 'Win rate', 'Avg R', 'Sum R', 'Paper trades', 'Paper P&L', 'Why'], tracks.map(trackRow)),
+    '',
+    '## Lab versions against the plain versions',
+    '',
+    'The backtest lab improves a strategy on past data, then the bot runs that version in shadow next to the plain one on live prices. A lab version has to beat its plain twin here, over enough trades, before anyone trusts it.',
+    '',
+    (() => {
+      const cands = tracks.filter((t) => t.candidate)
+      if (!cands.length) return 'None running yet.'
+      return table(['Lab version', 'Since', 'Lab trades', 'Lab avg R', 'Plain trades (same period)', 'Plain avg R (same period)'], cands.map((c) => {
+        const since = c.candidate!.addedAt
+        const mine = journal.filter((j) => j.track === c.id)
+        const twin = journal.filter((j) => j.track === c.candidate!.base && j.entryT >= since)
+        const avg = (xs: JournalEntry[]) => (xs.length ? signed(xs.reduce((a, j) => a + j.r, 0) / xs.length) : '-')
+        return [`[[${trackFile(c).slice(0, -3)}|${c.candidate!.label}]]`, nyStamp(since).slice(0, 10), mine.length, avg(mine), twin.length, avg(twin)]
+      }))
+    })(),
     '',
     '## Open positions',
     '',
@@ -231,7 +249,7 @@ export function buildNotes(i: VaultInput): Record<string, string> {
   if (i.state) {
     out['Bot/Overview.md'] = botOverview(i.state, i.journal)
     out['Bot/Lessons.md'] = botLessons(i.state)
-    for (const t of Object.values(i.state.tracks)) out[`Bot/Tracks/${MKT[t.market] ?? t.market} - ${STRAT[t.strategy] ?? t.strategy}.md`] = trackNote(t, i.state.lessons)
+    for (const t of Object.values(i.state.tracks)) out[trackFile(t)] = trackNote(t, i.state.lessons)
   }
   const byMonth = new Map<string, JournalEntry[]>()
   for (const j of i.journal) {
@@ -364,8 +382,9 @@ export function trackNote(t: Track, lessons: { t: number; track?: string; msg: s
   const mine = lessons.filter((l) => l.track === t.id).slice(-15).reverse()
   return [
     fm({ type: 'bot-track', market: t.market, strategy: t.strategy, status: t.status, tags: '[trillion, bot]' }),
-    `# ${MKT[t.market] ?? t.market}: ${STRAT[t.strategy] ?? t.strategy}`,
+    `# ${MKT[t.market] ?? t.market}: ${STRAT[t.strategy] ?? t.strategy}${t.candidate ? ` (lab version ${t.candidate.key})` : ''}`,
     '',
+    ...(t.candidate ? [`Lab version: **${t.candidate.label}**. ${t.candidate.note} Compared against [[${trackFile({ ...t, candidate: undefined }).slice(0, -3)}|the plain version]].`, ''] : []),
     `**${t.status === 'active' ? 'Trading paper money' : t.trial ? 'Shadow trial (no money at risk, never promoted automatically)' : 'Benched, trading in shadow'}** since ${nyStamp(t.statusSince).slice(0, 10)}. ${t.statusWhy}`,
     '',
     `Results since launch: ${t.n} trades, ${t.n ? Math.round((100 * t.wins) / t.n) : 0}% winners, ${t.n ? signed(t.sumR / t.n) : '-'}R average, ${signed(t.sumR, 1)}R total. Paper money: ${t.takenN} trades, ${money(t.takenPnl)}. Starting evidence (one-year backtest): ${t.seed.n} trades at ${signed(t.seed.expR)}R.`,
