@@ -70,4 +70,9 @@ describe('assistant: oil', () => {
     const s = { ...withOil, intel: { now, sections: { energy: { t: now, data: [{ title: 'OPEC+ extends cuts', link: 'https://x', t: now, source: 'x' }] } } } }
     expect(answer('oil news', s).text).toBe('Latest oil and energy headlines. OPEC+ extends cuts.')
   })
+  it('points to the research agents and their notes', () => {
+    const r = answer('what is the research agent working on', snap)
+    expect(r.go).toBe('bot')
+    expect(r.text).toMatch(/2:36 pm/)
+  })
 })

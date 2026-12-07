@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, runTick, syncCandidates, type Deps } from '../src/bot/core'
 import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
-import type { BotMarket, JournalEntry, SourceId } from '../src/bot/types'
+import { BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
 import { simulate } from '../src/engine/sim'
 import { STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
 import type { Candle, Trade } from '../src/engine/types'
@@ -214,7 +214,7 @@ describe('self-healing', () => {
     await run(w, 4, 1, state, journal)
     expect(state.markets.GOLD.failures).toBe(4)
     expect(state.markets.GOLD.lastBarT).toBe(lastBar)
-    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(3) // one per market, repeats collapsed
+    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(BOT_MARKETS.length) // one per market, repeats collapsed
     w.down.clear()
     await run(w, 1, 1, state, journal)
     expect(state.markets.GOLD.failures).toBe(0)

@@ -146,4 +146,19 @@ describe('vault sync', () => {
     await syncVault()
     expect(calls.find((c) => c.url.endsWith('/git/trees'))!.body.tree.map((x: any) => x.path)).toEqual(['Research/Log.md'])
   })
+
+  it('can be connected from the app: checks the token with GitHub, refuses public repositories, then syncs', async () => {
+    delete process.env.GITHUB_VAULT_TOKEN
+    delete process.env.VAULT_REPO
+    const { connectVault, vaultConfig } = await import('../netlify/lib/vault')
+    repoPrivate = false
+    expect((await connectVault('github_pat_' + 'x'.repeat(30), 'me/brain')).msg).toMatch(/public/)
+    expect((await vaultConfig()).from).toBe('none')
+    repoPrivate = true
+    expect((await connectVault('short', 'me/brain')).ok).toBe(false)
+    const r = await connectVault('github_pat_' + 'x'.repeat(30), 'https://github.com/me/brain.git')
+    expect(r.ok).toBe(true)
+    expect(await vaultConfig()).toMatchObject({ from: 'app', repo: 'me/brain' })
+    expect(calls.some((c) => c.url.endsWith('/git/trees'))).toBe(true)
+  })
 })

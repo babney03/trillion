@@ -76,6 +76,12 @@ export function answer(input: string, s: Snapshot): Reply {
   if (/\b(help|what can you do|commands)\b/.test(q)) {
     return { text: 'Ask me for a market brief, the price of gold, oil, bitcoin, the S and P or the Nasdaq, oil news, how the bot is doing, what it has learned, the next news event, upcoming IPOs, top movers, or trending coins. I can also open any tab.' }
   }
+  if (/\b(research(ing)?|researcher|agents?|backtest(ing)? lab|lab versions?|candidates?|obsidian|brain|vault)\b/.test(q)) {
+    return {
+      text: 'The research agent works Sunday to Thursday from 2:36 pm Pacific, before the Nasdaq night session opens, and the backtest lab from 7:40 pm on the S&P 500 and Nasdaq. Their agenda and latest findings are at the bottom of the Bot screen, and everything goes into your Obsidian vault.',
+      go: 'bot',
+    }
+  }
   if (/\b(learn|learned|learnt|lesson|mistake|benched?)\b/.test(q)) {
     const l = s.bot?.state.lessons ?? []
     if (!s.bot) return { text: "I can't reach the bot right now.", go: 'bot' }

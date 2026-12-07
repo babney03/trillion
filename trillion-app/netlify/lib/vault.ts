@@ -276,8 +276,7 @@ async function setStatus(st: VaultStatus) {
 
 /** Push changed notes. `force` pushes every note even if it looks unchanged. */
 export async function syncVault(opts: { force?: boolean } = {}): Promise<VaultStatus> {
-  const token = process.env.GITHUB_VAULT_TOKEN
-  const repo = process.env.VAULT_REPO?.trim()
+  const { token, repo } = await vaultConfig()
   const prev = await readJson<VaultStatus>(STATUS_KEY)
   const base = { at: Date.now(), pushed: 0, total: prev?.total ?? 0, lastPushAt: prev?.lastPushAt, repo }
   if (!token || !repo) return setStatus({ ...base, ok: false, msg: 'Not connected yet: add GITHUB_VAULT_TOKEN and VAULT_REPO to the site settings. Everything is being kept until then.' })
@@ -336,3 +335,36 @@ export async function syncVault(opts: { force?: boolean } = {}): Promise<VaultSt
 }
 
 export const vaultStatus = () => readJson<VaultStatus>(STATUS_KEY)
+
+/** Where the vault connection was set up from the app (Settings). Never sent back to the browser. */
+const CONFIG_KEY = 'secrets/vault'
+
+/** Connection settings: the site's environment variables win; otherwise what was entered in Settings. */
+export async function vaultConfig(): Promise<{ token?: string; repo?: string; from: 'env' | 'app' | 'none' }> {
+  if (process.env.GITHUB_VAULT_TOKEN && process.env.VAULT_REPO) return { token: process.env.GITHUB_VAULT_TOKEN, repo: process.env.VAULT_REPO.trim(), from: 'env' }
+  const c = await readJson<{ token?: string; repo?: string }>(CONFIG_KEY)
+  return c?.token && c?.repo ? { token: c.token, repo: c.repo, from: 'app' } : { from: 'none' }
+}
+
+/** Check a token and repository with GitHub, then keep them and sync. Returns a plain message on failure. */
+export async function connectVault(token: string, repo: string): Promise<{ ok: boolean; msg: string; status?: VaultStatus }> {
+  token = token.trim()
+  repo = repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '')
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return { ok: false, msg: 'The repository should look like yourname/trillion-brain.' }
+  if (token.length < 20 || /\s/.test(token)) return { ok: false, msg: 'That does not look like a GitHub token.' }
+  const gh = new GitHub(token, repo)
+  const info = await gh.call('GET', '')
+  if (info.status === 401) return { ok: false, msg: 'GitHub did not accept that token. Check it was copied in full and has not expired.' }
+  if (info.status === 404) return { ok: false, msg: `GitHub says ${repo} does not exist, or the token was not given access to it.` }
+  if (info.status >= 300) return { ok: false, msg: `GitHub answered ${info.status}. Try again in a minute.` }
+  if (!info.data.private) return { ok: false, msg: `${repo} is public. Make it private first: the vault holds your journal.` }
+  if (info.data.permissions && !info.data.permissions.push) return { ok: false, msg: 'The token can read the repository but not write to it. Give it Contents: Read and write.' }
+  await store().setJSON(CONFIG_KEY, { token, repo, at: Date.now() })
+  await store().delete(STATE_KEY).catch(() => {}) // a new vault gets everything
+  const status = await syncVault()
+  return { ok: status.ok, msg: status.ok ? `Connected to ${repo}. ${status.msg}` : status.msg, status }
+}
+
+export async function disconnectVault() {
+  await store().delete(CONFIG_KEY).catch(() => {})
+}

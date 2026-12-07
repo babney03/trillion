@@ -118,38 +118,81 @@ function DataCard() {
   )
 }
 
+const VAULT_STEPS = [
+  'On GitHub, create a new repository named trillion-brain and set it to Private.',
+  'Create a fine-grained token (GitHub → Settings → Developer settings → Fine-grained tokens): repository access "Only select repositories" → trillion-brain; permission Contents → Read and write.',
+  'Paste the repository name and the token below and press Connect. Trillion checks them with GitHub and sends everything it has kept so far.',
+  'In Obsidian, install the Obsidian Git community plugin, clone the repository as a vault, and turn on auto pull every 10 minutes.',
+]
+
+async function vaultPost(body: object): Promise<{ ok: boolean; msg: string }> {
+  const pin = localStorage.getItem('trillion.pin') ?? prompt('Your Trillion PIN') ?? ''
+  if (!pin) return { ok: false, msg: 'Cancelled.' }
+  try {
+    const r = await fetch('/api/vault', { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const d = await r.json().catch(() => ({}))
+    if (r.status === 401) {
+      localStorage.removeItem('trillion.pin')
+      return { ok: false, msg: d.error ?? 'Wrong PIN.' }
+    }
+    localStorage.setItem('trillion.pin', pin)
+    if (d.error) return { ok: false, msg: d.error }
+    if (d.status) return { ok: !!d.status.ok, msg: d.status.msg }
+    return { ok: !!d.ok, msg: d.msg ?? 'Done.' }
+  } catch {
+    return { ok: false, msg: 'Could not reach Trillion.' }
+  }
+}
+
 function VaultCard() {
-  const [info, setInfo] = useState<{ connected: boolean; status: VaultStatus | null } | null>(null)
+  const [info, setInfo] = useState<{ connected: boolean; via?: 'env' | 'app' | 'none'; repo?: string | null; status: VaultStatus | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const [repo, setRepo] = useState('')
+  const [token, setToken] = useState('')
   const load = () => fetch('/api/vault').then((r) => r.json()).then(setInfo).catch(() => setInfo({ connected: false, status: null }))
   useEffect(() => { load() }, [])
   if (!info) return <div className="skeleton" style={{ height: 60 }} />
   const st = info.status
-  const sync = async () => {
-    const pin = localStorage.getItem('trillion.pin') ?? prompt('Your Trillion PIN') ?? ''
-    if (!pin) return
+  const run = async (body: object, after?: () => void) => {
     setBusy(true)
     setMsg(null)
-    try {
-      const r = await fetch('/api/vault', { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: '{}' })
-      const d = await r.json()
-      if (r.status === 401) { localStorage.removeItem('trillion.pin'); setMsg({ text: d.error ?? 'Wrong PIN.', bad: true }) }
-      else { localStorage.setItem('trillion.pin', pin); setMsg({ text: d.status?.msg ?? 'Done.', bad: !d.status?.ok }); load() }
-    } catch {
-      setMsg({ text: 'Could not reach Trillion.', bad: true })
-    }
+    const r = await vaultPost(body)
+    setMsg({ text: r.msg, bad: !r.ok })
+    if (r.ok) after?.()
+    await load()
     setBusy(false)
   }
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <div className="cluster">
-        <span className={`tag ${info.connected && st?.ok ? 'ok' : ''}`}><i className="dot" />{!info.connected ? 'Not connected' : st?.ok ? 'Syncing' : 'Needs attention'}</span>
+        <span className={`tag ${info.connected && st?.ok ? 'ok' : ''}`}><i className="dot" />{!info.connected ? 'Not connected' : st?.ok ? `Syncing to ${info.repo}` : 'Needs attention'}</span>
         {st?.lastPushAt && <span className="small muted">Last update sent {new Date(st.lastPushAt).toLocaleString()}</span>}
-        {info.connected && <button className="btn ghost small" type="button" disabled={busy} onClick={sync}>{busy ? 'Syncing…' : 'Sync now'}</button>}
+        {info.connected && <button className="btn ghost small" type="button" disabled={busy} onClick={() => run({})}>{busy ? 'Working…' : 'Sync now'}</button>}
+        {info.connected && info.via === 'app' && <button className="btn ghost small" type="button" disabled={busy} onClick={() => confirm('Stop sending notes to Obsidian? Nothing already in the vault is deleted.') && run({ action: 'disconnect' })}>Disconnect</button>}
       </div>
-      {st?.msg && <p className="small muted">{st.msg}</p>}
-      <p className="tiny faint prose">Every hour Trillion writes the bot's results, your journal and the research agents' findings into your Obsidian vault, through a private GitHub repository. Your journal is only ever sent to a private repository.</p>
+      {st?.msg && info.connected && <p className="small muted">{st.msg}</p>}
+      {!info.connected && (
+        <>
+          <ol className="prose small muted" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{VAULT_STEPS.map((x) => <li key={x}>{x}</li>)}</ol>
+          <form
+            className="cluster"
+            style={{ alignItems: 'flex-end' }}
+            onSubmit={(e) => { e.preventDefault(); run({ action: 'connect', repo, token }, () => setToken('')) }}
+          >
+            <label className="field" style={{ minWidth: 220 }}>
+              Repository
+              <input value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="yourname/trillion-brain" autoComplete="off" spellCheck={false} required />
+            </label>
+            <label className="field" style={{ minWidth: 260 }}>
+              GitHub token
+              <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…" autoComplete="off" required />
+            </label>
+            <button className="btn primary small" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Connect'}</button>
+          </form>
+        </>
+      )}
+      <p className="tiny faint prose">Every hour Trillion writes the bot's results, markets, news, trends, your journal and the research agents' findings into your Obsidian vault, through a private GitHub repository. Notes you put in the vault's Inbox folder reach the research agent. Trillion refuses public repositories, and the token is kept on your Trillion site, never shown again.</p>
       {msg && (msg.bad ? <Notice bad>{msg.text}</Notice> : <p className="small muted" role="status">{msg.text}</p>)}
     </div>
   )
