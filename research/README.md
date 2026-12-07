@@ -36,6 +36,24 @@ Other scripts:
   financing costs (use 11 and 22).
 - `confluence.ts`: liquidity-draw rules and a walk-forward logistic model.
 
+### S&P 500 and Nasdaq (ES/NQ) by market regime
+
+```bash
+NODE_USE_ENV_PROXY=1 npx tsx ../research/lab/scripts/fetch-index.ts <cacheDir> ES yahoo
+NODE_USE_ENV_PROXY=1 npx tsx ../research/lab/scripts/fetch-index.ts <cacheDir> NQ yahoo
+npx tsx ../research/lab/scripts/regimes.ts <cacheDir> "ES-1h-yahoo,NQ-1h-yahoo" '<variants JSON>' [tags]
+```
+
+- Yahoo gives about two years of hourly bars (`ES-1h-yahoo`) and 60 days of 5-minute bars
+  (`ES-5m-yahoo`). Hourly bars suit the higher-timeframe strategies (SCI ICC); the 5-minute
+  strategies need 5-minute bars.
+- `fetch-index.ts <cacheDir> ES duka 2020-01-01 2026-12-01` pulls years of 5-minute bars from
+  Dukascopy (`ES-5m-duka`). The server throttles hard; the script paces itself, keeps every
+  finished day and resumes where it stopped. If it keeps failing, note it and move on.
+- `regimes.json` lists past periods by kind (war, shock, crash, IPO boom, new tech, rates,
+  politics). `regimes.ts` shows each variant per window plus the last 90 days. Add windows
+  as events happen, and decide from the news which tags the present resembles.
+
 ### Recipes (these reproduce the logged results)
 
 | Strategy | Params |

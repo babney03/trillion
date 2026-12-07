@@ -1,0 +1,18 @@
+{
+  "_note": "Past periods that resemble kinds of market conditions. Dates are UTC, inclusive. The research agent adds windows as new events happen and tags the present with whatever it matches. Only windows inside the data you have can be tested (Yahoo hourly starts mid-2024; Dukascopy, when it answers, goes back years).",
+  "windows": [
+    { "id": "covid-crash", "from": "2020-02-19", "to": "2020-04-30", "tags": ["shock", "crash", "pandemic"] },
+    { "id": "ipo-spac-boom", "from": "2020-09-01", "to": "2021-03-31", "tags": ["ipo-boom", "speculation"] },
+    { "id": "ukraine-invasion", "from": "2022-02-10", "to": "2022-04-15", "tags": ["war", "oil-spike"] },
+    { "id": "fed-hiking-bear", "from": "2022-05-01", "to": "2022-10-31", "tags": ["rates", "bear"] },
+    { "id": "ai-boom-1", "from": "2023-01-01", "to": "2023-07-31", "tags": ["new-tech", "ai", "bull"] },
+    { "id": "israel-hamas-war", "from": "2023-10-07", "to": "2023-11-15", "tags": ["war"] },
+    { "id": "ai-melt-up", "from": "2024-01-01", "to": "2024-07-15", "tags": ["new-tech", "ai", "bull"] },
+    { "id": "yen-carry-unwind", "from": "2024-07-24", "to": "2024-08-20", "tags": ["shock", "crash"] },
+    { "id": "us-election-rally", "from": "2024-11-01", "to": "2024-12-15", "tags": ["politics", "bull"] },
+    { "id": "deepseek-shock", "from": "2025-01-24", "to": "2025-02-07", "tags": ["new-tech", "ai", "shock"] },
+    { "id": "tariff-crash", "from": "2025-03-28", "to": "2025-05-02", "tags": ["policy", "shock", "crash"] },
+    { "id": "ipo-revival-2025", "from": "2025-03-25", "to": "2025-08-31", "tags": ["ipo-boom", "new-tech"] },
+    { "id": "israel-iran-war", "from": "2025-06-12", "to": "2025-06-30", "tags": ["war", "oil-spike"] }
+  ]
+}
