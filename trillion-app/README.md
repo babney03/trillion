@@ -74,8 +74,7 @@ Environment variables on the Netlify site:
 | `TRILLION_PIN` | Unlocks the My trades journal and Pause / Resume on the Bot screen. Without it both are locked. |
 | `BITQUERY_TOKEN` | Switches on the fomo wallet tracker. Optional. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Signing keys for phone alerts (web push). The private key is a production-only secret. |
-| `GITHUB_VAULT_TOKEN` | Fine-grained GitHub token for the private vault repository only (Contents: read and write). Secret. Without it notes are kept until it is set. |
-| `VAULT_REPO` | The private vault repository, `owner/name`. Trillion refuses to sync to a public repository. |
+| `GITHUB_VAULT_TOKEN`, `VAULT_REPO` | Optional: the private Obsidian vault repository (`owner/name`) and a fine-grained token for it alone (Contents: read and write). The easier way is Settings → Obsidian brain in the app, which checks the token with GitHub and keeps it on the site (PIN-protected, never shown again). Environment variables win if both are set. Trillion refuses public repositories. |
 
 ## Obsidian brain and agents
 
