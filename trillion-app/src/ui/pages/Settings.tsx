@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertsPanel } from '../Alerts'
 import { Notice } from '../bits'
+import type { VaultStatus } from '../../vault/notes'
 import {
   biometricAvailable,
   biometricName,
@@ -117,18 +118,56 @@ function DataCard() {
   )
 }
 
+function VaultCard() {
+  const [info, setInfo] = useState<{ connected: boolean; status: VaultStatus | null } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
+  const load = () => fetch('/api/vault').then((r) => r.json()).then(setInfo).catch(() => setInfo({ connected: false, status: null }))
+  useEffect(() => { load() }, [])
+  if (!info) return <div className="skeleton" style={{ height: 60 }} />
+  const st = info.status
+  const sync = async () => {
+    const pin = localStorage.getItem('trillion.pin') ?? prompt('Your Trillion PIN') ?? ''
+    if (!pin) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      const r = await fetch('/api/vault', { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: '{}' })
+      const d = await r.json()
+      if (r.status === 401) { localStorage.removeItem('trillion.pin'); setMsg({ text: d.error ?? 'Wrong PIN.', bad: true }) }
+      else { localStorage.setItem('trillion.pin', pin); setMsg({ text: d.status?.msg ?? 'Done.', bad: !d.status?.ok }); load() }
+    } catch {
+      setMsg({ text: 'Could not reach Trillion.', bad: true })
+    }
+    setBusy(false)
+  }
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div className="cluster">
+        <span className={`tag ${info.connected && st?.ok ? 'ok' : ''}`}><i className="dot" />{!info.connected ? 'Not connected' : st?.ok ? 'Syncing' : 'Needs attention'}</span>
+        {st?.lastPushAt && <span className="small muted">Last update sent {new Date(st.lastPushAt).toLocaleString()}</span>}
+        {info.connected && <button className="btn ghost small" type="button" disabled={busy} onClick={sync}>{busy ? 'Syncing…' : 'Sync now'}</button>}
+      </div>
+      {st?.msg && <p className="small muted">{st.msg}</p>}
+      <p className="tiny faint prose">Every hour Trillion writes the bot's results, your journal and the research agents' findings into your Obsidian vault, through a private GitHub repository. Your journal is only ever sent to a private repository.</p>
+      {msg && (msg.bad ? <Notice bad>{msg.text}</Notice> : <p className="small muted" role="status">{msg.text}</p>)}
+    </div>
+  )
+}
+
 export function Settings() {
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Install Trillion as an app, lock it, and choose your alerts.</p>
+          <p>Install Trillion as an app, lock it, choose your alerts and connect Obsidian.</p>
         </div>
       </div>
       <section className="section"><h2>Install the app</h2><div className="panel panel-body"><InstallCard /></div></section>
       <section className="section"><h2>App lock</h2><div className="panel panel-body"><LockCard /></div></section>
       <section className="section"><h2>Phone and desktop alerts</h2><AlertsPanel /></section>
+      <section className="section"><h2>Obsidian brain</h2><div className="panel panel-body"><VaultCard /></div></section>
       <section className="section"><h2>Offline data</h2><div className="panel panel-body"><DataCard /><p className="tiny faint" style={{ marginTop: 10 }}>Trillion keeps the last prices, news and bot state it loaded so it opens instantly and still shows something with no connection.</p></div></section>
       <section className="section">
         <h2>Shortcuts</h2>

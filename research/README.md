@@ -1,0 +1,83 @@
+# Trillion research lab
+
+Where strategy ideas get tested before anything reaches the bot. The daily research
+agent works here; so can a person. Nothing in this folder changes the live bot: the
+bot only runs code in `trillion-app/src/engine`, and a change there needs the owner's
+go-ahead.
+
+`lab/` is a copy of the trading engine with extra experiment switches (daily bias,
+inversion entries, liquidity targets, SCI ICC, SMT, displacement, and more). It uses the
+same simulator, costs and no-lookahead rules as the bot.
+
+## Run an experiment
+
+From `trillion-app/` (it has the installed packages):
+
+```bash
+npx tsx ../research/lab/scripts/explore.ts <cacheDir> variants "<markets>" '<variants JSON>'
+```
+
+- `<cacheDir>`: any folder; two years of 5-minute candles per market are downloaded from
+  the Binance public archive on first use (about 60 MB per market) and reused.
+- `<markets>`: `SYMBOL:costs` pairs. The standard set is
+  `BTCUSDT:perp,PAXGUSDT:futures,ETHUSDT:perp,SOLUSDT:perp,BNBUSDT:perp,XRPUSDT:perp`.
+  PAXG is tokenised gold. Oil has no two-year archive.
+- `<variants JSON>`: a list of `[label, strategyParams, simOverrides]`. The first row is
+  the baseline the others are compared against.
+
+Output: trades and average R per market for year 1 and year 2, the total, the sum of R,
+the worst drawdown in R, and how many of the market-year cells beat the baseline.
+
+Other scripts:
+
+- `features` mode of `explore.ts`: breaks the baseline's trades down by session, side,
+  volatility, stop size, exit type and hold time.
+- `icc_detail.ts <cacheDir> <annual funding %>`: SCI ICC on the daily/4h chart, with
+  financing costs (use 11 and 22).
+- `confluence.ts`: liquidity-draw rules and a walk-forward logistic model.
+
+### Recipes (these reproduce the logged results)
+
+| Strategy | Params |
+| --- | --- |
+| Owner's liquidity (old baseline) | `{}` |
+| + daily bias (live) | `{"dBias":1}` |
+| PB inversion (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"liqTarget":1,"minRR":1.5,"maxRR":8,"tgtFront":0.1,"tgtPivot":3,"tgtMaxAge":2016}` |
+| PB session opens (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"ifvgKz":6,"kzLen":90,"rr":2}` |
+| SCI ICC daily/4h (taught, not traded) | `{"icc":1,"iccTarget":1,"minRR":1,"iccHi":86400000,"iccLo":14400000}` with sim `{"maxHoldBars":8640,"maxCostR":0.25}` |
+
+Example:
+
+```bash
+npx tsx ../research/lab/scripts/explore.ts /tmp/cache variants "BTCUSDT:perp,PAXGUSDT:futures" '[["base",{},{}],["daily bias",{"dBias":1},{}]]'
+```
+
+## The protocol (every test follows it)
+
+1. **Write the idea down first**: the rule, why it might work, and what result would
+   count as a pass. Decide this before running anything.
+2. **Two years, six markets**, real costs (fees, slippage; funding for multi-day holds).
+3. **A pass needs all of:** average R above the baseline in at least 9 of the 12
+   market-year cells; year 2 positive on its own; at least 100 trades; the result still
+   positive after removing the best 5 trades; drawdown no worse than the baseline.
+4. **Count every variant tried** (the research log keeps a running total). The more
+   ideas tested, the more likely one passes by luck, so a pass after many tries needs a
+   larger margin. Tuning the same idea several ways counts as several tests.
+5. **One small change at a time.** Never stack untested changes.
+6. **A pass is a proposal, not a change.** It goes to the owner and then, if approved, to
+   the bot as a shadow trial (no money at risk). Only weeks of live shadow results can
+   promote it. Nothing is promoted automatically.
+7. **Log failures too.** A failed idea saves the next person from testing it again.
+
+## Notes and the Obsidian vault
+
+Findings go into the owner's Obsidian vault as markdown notes. Agents save a note to the
+site's storage, and Trillion copies it into the vault on its next sync (every few hours):
+
+```bash
+netlify blobs:set trillion "vault/notes/Research/2026-12-08 Idea name.md" --input note.md
+```
+
+Run it from `trillion-app/` with `NODE_OPTIONS=` cleared and the site linked. Paths under
+`vault/notes/` become paths in the vault. Keep the owner's journal and P&L out of this
+public repository.
