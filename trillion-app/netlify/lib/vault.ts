@@ -279,7 +279,7 @@ export async function syncVault(opts: { force?: boolean } = {}): Promise<VaultSt
   const { token, repo } = await vaultConfig()
   const prev = await readJson<VaultStatus>(STATUS_KEY)
   const base = { at: Date.now(), pushed: 0, total: prev?.total ?? 0, lastPushAt: prev?.lastPushAt, repo }
-  if (!token || !repo) return setStatus({ ...base, ok: false, msg: 'Not connected yet: add GITHUB_VAULT_TOKEN and VAULT_REPO to the site settings. Everything is being kept until then.' })
+  if (!token || !repo) return setStatus({ ...base, ok: false, msg: 'Not connected yet: connect it in Trillion, Settings, Obsidian brain. Everything is being kept until then.' })
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return setStatus({ ...base, ok: false, msg: 'VAULT_REPO should look like owner/name.' })
 
   try {
