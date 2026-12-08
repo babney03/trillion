@@ -305,6 +305,8 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
   let trades = 0
 
   ensureTracks(state, started)
+  // Keys added to a strategy after a track was created take the strategy's current default.
+  for (const t of Object.values(state.tracks)) t.params = { ...STRATEGIES[t.strategy].defaults, ...t.params }
   const loaded = await Promise.all(
     BOT_MARKETS.map(async (m) => {
       const five = await loadMarket(state, m, deps)
@@ -318,8 +320,6 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
     if (!tracks.length || from >= c.length) return
     bars += c.length - from
     const ctx = contextFn(c)
-    // Keys added to a strategy after a track was created take the strategy's current default.
-    for (const t of tracks) t.params = { ...STRATEGIES[t.strategy].defaults, ...t.params }
     const cfgs = tracks.map((t) => cfgFor(market, t.strategy, tf))
     const signals = tracks.map((t) => STRATEGIES[t.strategy].prepare(c, t.params, tf))
     for (let i = from; i < c.length; i++) {
