@@ -146,6 +146,31 @@
       "netPct": -69.219,
       "oosExpR": -0.109,
       "oosN": 39
+    },
+    "BTC:icc": {
+      "expR": 0.99,
+      "n": 9,
+      "winRate": 0.444,
+      "netPct": 8.881,
+      "oosExpR": 1.165,
+      "oosN": 5
+    },
+    "GOLD:icc": {
+      "expR": 0.794,
+      "n": 7,
+      "winRate": 0.714,
+      "netPct": 5.622,
+      "oosExpR": 0.427,
+      "oosN": 4
+    },
+    "OIL:icc": {
+      "expR": -0.68,
+      "n": 7,
+      "winRate": 0.143,
+      "netPct": -4.687,
+      "oosExpR": -0.421,
+      "oosN": 4
     }
-  }
+  },
+  "iccNote": "SCI ICC seeds: one year of 1-hour bars to 2026-12-08 (Binance BTCUSDT, PAXGUSDT; MEXC USOIL from its start), the bar size the bot runs it on."
 }

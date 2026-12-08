@@ -15,7 +15,7 @@ import {
 } from './structure'
 import { nyClock } from './time'
 
-export type StrategyId = 'liquidity' | 'tap' | 'pb' | 'pbopen' | 'ict' | 'scalper'
+export type StrategyId = 'liquidity' | 'tap' | 'pb' | 'pbopen' | 'icc' | 'ict' | 'scalper'
 
 export interface StrategyDef {
   id: StrategyId
@@ -28,6 +28,10 @@ export interface StrategyDef {
   warmup: number
   /** Trial strategies trade in shadow only: the bot never puts paper money on them automatically. */
   trial?: boolean
+  /** Bar size the bot runs this strategy on, when not 5 minutes (it gets its own longer price feed). */
+  tfMs?: number
+  /** Longest a trade may stay open, when longer than the default hold limit. */
+  holdMs?: number
   prepare(c: Candle[], p: Params, tfMs?: number): SignalFn
 }
 
@@ -147,6 +151,101 @@ function ifvgEntry(k: SweepCore, i: number, dir: 1 | -1, p: Params): OrderIntent
     target = t
   }
   return { side: dir === 1 ? 'long' : 'short', type: 'market', entry, stop, target, expiryBars: 1, setup: `ifvg:${sw.src}` }
+}
+
+/**
+ * SCI ICC (indication, correction, continuation), as taught by the owner:
+ *   indication   a break of structure on the high timeframe (daily by default)
+ *   correction   the low timeframe (4h) turns against it
+ *   continuation the low timeframe breaks back in the high-timeframe direction, past the indication level
+ * Entry at the close of that break; stop beyond the correction's extreme; target the nearest untouched
+ * high-timeframe swing at least minRR away (or rr × risk). Works on any base chart: the bot runs it on 1h bars.
+ * Bar counts (iccMaxBars) are in 5-minute bars and ATR limits in 5-minute terms, so one set of settings
+ * means the same thing whichever chart it runs on.
+ */
+function prepareICC(c: Candle[], p: Params, tfMs = M5): SignalFn {
+  const hiMs = p.iccHi ?? 86_400_000
+  const loMs = p.iccLo ?? 14_400_000
+  const scale = Math.sqrt(M5 / tfMs)
+  const a = Float64Array.from(atr(c), (x) => x * scale)
+  const maxBars = Math.max(1, Math.round(((p.iccMaxBars ?? 2016) * M5) / tfMs))
+  const H = aggregate(c, hiMs, tfMs)
+  const L = aggregate(c, loMs, tfMs)
+  const swH = findSwings(H.candles, p.iccPivotHi ?? 2)
+  const stH = buildStructure(H.candles, swH)
+  const stL = buildStructure(L.candles, findSwings(L.candles, p.iccPivotLo ?? 2))
+  const n = c.length
+  // Sparse tables for range max/min over base bars, for "untouched" checks.
+  const LOG = Math.max(1, Math.ceil(Math.log2(n + 1)))
+  const mx: Float64Array[] = [Float64Array.from(c, (b) => b.h)]
+  const mn: Float64Array[] = [Float64Array.from(c, (b) => b.l)]
+  for (let j = 1; j < LOG; j++) {
+    const w = 1 << j, pm = mx[j - 1], pn = mn[j - 1]
+    const am = new Float64Array(n), an = new Float64Array(n)
+    for (let i = 0; i + w <= n; i++) { am[i] = Math.max(pm[i], pm[i + (w >> 1)]); an[i] = Math.min(pn[i], pn[i + (w >> 1)]) }
+    mx.push(am); mn.push(an)
+  }
+  const rmax = (x: number, y: number) => { if (y < x) return -Infinity; const j = 31 - Math.clz32(y - x + 1); return Math.max(mx[j][x], mx[j][y - (1 << j) + 1]) }
+  const rmin = (x: number, y: number) => { if (y < x) return Infinity; const j = 31 - Math.clz32(y - x + 1); return Math.min(mn[j][x], mn[j][y - (1 << j) + 1]) }
+  const swAt = swH.map((sw) => ({ ...sw, from: sw.confirmedAt < H.closeIdx.length ? H.closeIdx[sw.confirmedAt] : -1, baseI: H.closeIdx[sw.i] ?? -1 }))
+  const out: (OrderIntent | null)[] = new Array(n).fill(null)
+  type Setup = { dir: 1 | -1; level: number; protect: number; ext: number; corrected: boolean; start: number }
+  let setup: Setup | null = null
+  let prevK = -1, prevKL = -1
+  for (let i = 0; i < n; i++) {
+    const k = H.lastComplete[i]
+    const kl = L.lastComplete[i]
+    if (k >= 0 && k !== prevK) {
+      const ev = stH.eventAt.get(k)
+      if (ev) {
+        // Protective swing: the latest confirmed opposite swing before the break.
+        let protect = NaN
+        for (const sw of swH) {
+          if (sw.confirmedAt > k) break
+          if (sw.kind === (ev.dir === 1 ? 'low' : 'high')) protect = sw.price
+        }
+        setup = Number.isFinite(protect) ? { dir: ev.dir, level: ev.level, protect, ext: ev.dir === 1 ? c[i].l : c[i].h, corrected: false, start: i } : null
+      }
+    }
+    if (setup) {
+      const d = setup.dir
+      setup.ext = d === 1 ? Math.min(setup.ext, c[i].l) : Math.max(setup.ext, c[i].h)
+      if ((c[i].c - setup.protect) * d < 0 || i - setup.start > maxBars) setup = null
+    }
+    if (setup && kl >= 0 && kl !== prevKL) {
+      const d = setup.dir
+      if (stL.trend[kl] === -d) setup.corrected = true
+      const ev = stL.eventAt.get(kl)
+      const inSession = !p.iccNy || (() => { const m = nyClock(c[i].t).min; return m >= 570 && m < 960 })()
+      if (setup.corrected && ev && ev.dir === d && (c[i].c - setup.level) * d > 0 && stH.trend[k] === d && inSession) {
+        const entry = c[i].c
+        const stop = setup.ext - d * (p.stopBufAtr ?? 0.1) * a[i]
+        const risk = (entry - stop) * d
+        if (risk > 0 && risk <= (p.iccMaxStopAtr ?? 30) * a[i]) {
+          let target = entry + d * (p.rr ?? 2) * risk
+          if (p.iccTarget) {
+            // Nearest untouched high-timeframe swing beyond entry, at least minRR away.
+            let best = NaN
+            for (const sw of swAt) {
+              if (sw.from < 0 || sw.from > i || sw.kind !== (d === 1 ? 'high' : 'low')) continue
+              const dist = (sw.price - entry) * d
+              if (dist < (p.minRR ?? 1) * risk) continue
+              const touched = d === 1 ? rmax(sw.baseI + 1, i) >= sw.price : rmin(sw.baseI + 1, i) <= sw.price
+              if (touched) continue
+              if (!Number.isFinite(best) || (sw.price - best) * d < 0) best = sw.price
+            }
+            if (Number.isFinite(best)) target = best
+            else if (p.iccTarget === 2) target = NaN
+          }
+          if (Number.isFinite(target)) out[i] = { side: d === 1 ? 'long' : 'short', type: 'market', entry, stop, target, expiryBars: 1, setup: 'icc' }
+        }
+        setup = null
+      }
+    }
+    prevK = k
+    prevKL = kl
+  }
+  return (i) => out[i] ?? null
 }
 
 /** Owner's strategy: 1h bias, 15m confirmation, 5m sweep -> BOS -> FVG, 2.5R. */
@@ -464,6 +563,30 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
     warmup: 1500,
     trial: true,
     prepare: prepareLiquidity,
+  },
+  icc: {
+    id: 'icc',
+    name: 'SCI ICC (trial)',
+    blurb: 'Indication, correction, continuation: a daily break of structure, a 4-hour pullback against it, then a 4-hour break back in the daily direction. Stop beyond the pullback, target the nearest untouched daily swing at least 1R away (2.5R if there is none). Runs on 1-hour bars and can hold for days. On trial: shadow only.',
+    defaults: {
+      iccHi: 86_400_000,
+      iccLo: 14_400_000,
+      iccPivotHi: 2,
+      iccPivotLo: 2,
+      iccTarget: 1,
+      minRR: 1,
+      rr: 2.5,
+      stopBufAtr: 0.1,
+      iccMaxStopAtr: 30,
+      iccMaxBars: 2016,
+      iccNy: 0,
+    },
+    grid: { minRR: [1, 1.5, 2], iccPivotLo: [2, 3] },
+    warmup: 2000,
+    trial: true,
+    tfMs: 3_600_000,
+    holdMs: 30 * 86_400_000,
+    prepare: prepareICC,
   },
   ict: {
     id: 'ict',

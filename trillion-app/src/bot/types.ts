@@ -31,6 +31,8 @@ export const BOT = {
   bucketMinN: 12,
   retuneEveryMs: 7 * 86_400_000,
   retuneDays: 60,
+  /** Feed for strategies that read the daily and 4-hour chart (SCI ICC): 1-hour bars, about 200 days. */
+  hourly: { tfMs: 3_600_000, window: 4800, minBars: 1200 },
 } as const
 
 export interface Incident {
@@ -95,6 +97,8 @@ export interface BotState {
   day: { key: number; startEquity: number; halted: boolean }
   tracks: Record<string, Track>
   markets: Record<BotMarket, MarketFeed>
+  /** The 1-hour feed per market, fetched once an hour for strategies that run on hourly bars. */
+  hourly?: Partial<Record<BotMarket, MarketFeed>>
   lastTickAt: number
   lastTickMs: number
   ticks: number

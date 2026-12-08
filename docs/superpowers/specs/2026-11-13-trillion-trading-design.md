@@ -87,6 +87,15 @@ The PB inversion entry, taken only in the 90 minutes after the 9:30 New York ope
 8pm New York Asia open (PB Blake's Judas-swing and Asia-session timing), with a 2R target.
 Shadow only. Two years, six markets: 178 trades, +0.11R per trade, worst drawdown 8R.
 
+### 2e. SCI ICC (trial, added 2026-12-08)
+Indication, correction, continuation, as the owner trades it: a daily break of structure,
+the 4-hour trend turning against it, then a 4-hour break back in the daily direction past
+the indication level while the daily trend agrees. Market entry at that close, stop beyond
+the correction's extreme, target the nearest untouched daily swing at least 1R away (2.5R
+when there is none). The bot runs it on its own 1-hour feed (about 200 days, fetched once an
+hour from the market's current source) with a 30-day hold; perpetual funding is not modelled.
+Shadow only, not re-tuned. Lab, two years, six markets: 101 trades, +0.44R per trade.
+
 ### 3. ICT (session model)
 1. Only during the London (02:00–05:00 New York) and New York AM
    (08:30–11:00 New York) windows.

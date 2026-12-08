@@ -62,7 +62,7 @@ npx tsx ../research/lab/scripts/regimes.ts <cacheDir> "ES-1h-yahoo,NQ-1h-yahoo" 
 | + daily bias (live) | `{"dBias":1}` |
 | PB inversion (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"liqTarget":1,"minRR":1.5,"maxRR":8,"tgtFront":0.1,"tgtPivot":3,"tgtMaxAge":2016}` |
 | PB session opens (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"ifvgKz":6,"kzLen":90,"rr":2}` |
-| SCI ICC daily/4h (taught, not traded) | `{"icc":1,"iccTarget":1,"minRR":1,"iccHi":86400000,"iccLo":14400000}` with sim `{"maxHoldBars":8640,"maxCostR":0.25}` |
+| SCI ICC daily/4h (shadow; live it runs on 1-hour bars) | `{"icc":1,"iccTarget":1,"minRR":1,"iccHi":86400000,"iccLo":14400000}` with sim `{"maxHoldBars":8640,"maxCostR":0.25}` |
 
 Example:
 
@@ -112,10 +112,17 @@ netlify blobs:set trillion bot/candidates --input candidates.json
 [{ "key": "nq-pbopen-v1", "market": "NAS100", "strategy": "pbopen", "params": { "rr": 2.5 }, "label": "PB opens, 2.5R, tuned on shock regimes", "note": "Why and the evidence in one or two sentences." }]
 ```
 
-Markets: BTC, GOLD, OIL, SP500, NAS100. Strategies: liquidity, tap, pb, pbopen, ict, scalper (the live
-engine's). Use the live engine's setting names: the lab's `dBias` is `dailyBias` live; the PB and
+Markets: BTC, GOLD, OIL, SP500, NAS100. Strategies: liquidity, tap, pb, pbopen, icc, ict, scalper (the
+live engine's). Use the live engine's setting names: the lab's `dBias` is `dailyBias` live; the PB and
 target settings (`ifvg`, `ifvgWithin`, `ifvgLeg`, `ifvgKz`, `kzLen`, `liqTarget`, `minRR`, `maxRR`,
 `tgtFront`, `tgtPivot`, `tgtMaxAge`) and the core ones (`rr`, `sweepLookback`, `fvgEntry`,
-`minStopAtr`, `maxStopAtr`, `stopBufAtr`, `expiryBars`, pivots) are the same. Lab-only switches (ICC,
-SMT, displacement, zones) do not exist live and are refused. At most 6. A new version needs a new key; a key
-dropped from the list is retired. The bot checks every entry and runs accepted ones in shadow only.
+`minStopAtr`, `maxStopAtr`, `stopBufAtr`, `expiryBars`, pivots) are the same.
+
+SCI ICC is its own live strategy, `icc`: give its settings without the lab's `icc` switch (`iccHi`,
+`iccLo`, `iccPivotHi`, `iccPivotLo`, `iccTarget`, `minRR`, `rr`, `stopBufAtr`, `iccMaxStopAtr`,
+`iccMaxBars`, `iccNy`), and only with `"strategy": "icc"`. Live it runs on 1-hour bars with about 200
+days of history and a 30-day hold. `iccMaxBars` still counts 5-minute bars and the ATR limits are in
+5-minute terms, so lab values carry over unchanged; the live defaults equal the lab recipe above
+(fallback target 2.5R). Lab-only switches (SMT, displacement, zones, and the `icc` switch itself) do
+not exist live and are refused. At most 6. A new version needs a new key; a key dropped from the list
+is retired. The bot checks every entry and runs accepted ones in shadow only.

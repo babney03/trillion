@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, runTick, syncCandidates, type Deps } from '../src/bot/core'
+import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, maybeRetune, runTick, syncCandidates, type Deps } from '../src/bot/core'
 import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
-import { BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
+import { BOT, BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
 import { simulate } from '../src/engine/sim'
 import { STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
 import type { Candle, Trade } from '../src/engine/types'
@@ -60,7 +60,8 @@ describe('bot cycle', () => {
 
     await run(w, N - START, 1, state, journal)
     for (const market of ['GOLD', 'BTC', 'OIL'] as const) {
-      for (const id of STRATEGY_IDS) {
+      // Strategies on hourly bars have their own feed and their own test below.
+      for (const id of STRATEGY_IDS.filter((x) => !STRATEGIES[x].tfMs)) {
         const def = STRATEGIES[id]
         const bt = simulate(series[market], def.prepare(series[market], def.defaults, M5), cfgFor(market), { from: START, to: N })
         const expected = bt.trades.filter((t) => t.reason !== 'end').map(key)
@@ -164,6 +165,85 @@ describe('upgrades', () => {
     delete (state.tracks['GOLD:liquidity'].params as Record<string, number>).dailyBias
     await runTick(state, [], w.deps)
     expect(state.tracks['GOLD:liquidity'].params.dailyBias).toBe(1)
+  })
+})
+
+describe('hourly strategies (SCI ICC)', () => {
+  const H = 3_600_000
+  const NH = 3000
+  const hourly = Object.fromEntries(BOT_MARKETS.map((m, k) => [m, randomWalk(NH, 101 + k * 7, series[m][0].o).map((b, i) => ({ ...b, t: T0 + i * H }))])) as Record<BotMarket, Candle[]>
+  /** 5-minute bars ending at `now` (the tail of the 5m fixture moved in time), plus a real hourly feed. */
+  function hourlyWorld(startHour: number) {
+    const calls: string[] = []
+    const w: { now: number; calls: string[]; deps: Deps } = {
+      now: T0 + startHour * H + 1_000,
+      calls,
+      deps: {
+        now: () => w.now,
+        candles: async (market: BotMarket) => {
+          const end = Math.floor(w.now / M5) * M5 - M5
+          const tail = series[market].slice(-2000)
+          return tail.map((b, i) => ({ ...b, t: end - (tail.length - 1 - i) * M5 }))
+        },
+        hourly: async (market: BotMarket, source: SourceId) => {
+          calls.push(`${market}:${source}`)
+          return hourly[market].filter((b) => b.t + H <= w.now)
+        },
+      },
+    }
+    return w
+  }
+
+  it('every market gets a shadow-only ICC track on 1-hour bars with a 30-day hold', () => {
+    const t = initState(T0).tracks
+    for (const m of BOT_MARKETS) expect(t[`${m}:icc`]).toMatchObject({ status: 'benched', trial: true, strategy: 'icc' })
+    expect(cfgFor('BTC', 'icc')).toMatchObject({ tfMs: H, maxHoldBars: 720 })
+    expect(cfgFor('BTC')).toMatchObject({ tfMs: M5, maxHoldBars: 96 })
+  })
+
+  it('trades on its own hourly feed exactly what a backtest on hourly bars trades', async () => {
+    const start = 1300
+    const w = hourlyWorld(start)
+    const state = initState(w.now)
+    const journal: JournalEntry[] = []
+    let hour = start
+    for (; hour <= NH - 20; hour += 24) {
+      w.now = T0 + hour * H + 1_000
+      await runTick(state, journal, w.deps)
+    }
+    const last = hour - 24
+    let total = 0
+    for (const market of BOT_MARKETS) {
+      expect(state.hourly?.[market]?.lastBarT).toBe(hourly[market][last - 1].t)
+      const def = STRATEGIES.icc
+      const bt = simulate(hourly[market], def.prepare(hourly[market], def.defaults, H), cfgFor(market, 'icc'), { from: start, to: last })
+      const expected = bt.trades.filter((t) => t.reason !== 'end').map(key)
+      const got = journal.filter((j) => j.track === `${market}:icc`).map(key)
+      expect(got).toEqual(expected)
+      expect(journal.filter((j) => j.track === `${market}:icc`).every((j) => !j.taken)).toBe(true)
+      total += got.length
+    }
+    expect(total).toBeGreaterThan(0)
+  })
+
+  it('fetches hourly prices once per closed hour, from the source the 5-minute feed used', async () => {
+    const w = hourlyWorld(1300)
+    const state = initState(w.now)
+    for (let k = 0; k < 13; k++) {
+      await runTick(state, [], w.deps)
+      w.now += M5
+    }
+    expect(w.calls.filter((c) => c.startsWith('BTC:'))).toEqual(['BTC:hyperliquid', 'BTC:hyperliquid'])
+    expect(w.calls).toHaveLength(2 * BOT_MARKETS.length)
+  })
+
+  it('is left out of the weekly re-tune, which works on 5-minute history', async () => {
+    const w = hourlyWorld(1300)
+    const state = initState(w.now)
+    for (const t of Object.values(state.tracks)) t.lastRetuneAt = t.strategy === 'icc' ? 0 : w.now
+    const deps = { ...w.deps, history: async () => series.BTC }
+    expect(await maybeRetune(state, deps)).toBe(false)
+    expect(BOT.hourly.window).toBeGreaterThan(BOT.hourly.minBars)
   })
 })
 

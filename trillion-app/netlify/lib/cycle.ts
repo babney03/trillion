@@ -3,6 +3,7 @@ import { ensureTracks, initState, isValidState, logIncident, maybeRetune, runTic
 import seed from '../../src/bot/seed.json'
 import { BOT, type BotMarket, type BotState, type JournalEntry, type SourceId } from '../../src/bot/types'
 import { binanceCandles, deepHistory, hlCandles, MARKETS, mexcCandles } from '../../src/data/candles'
+import { STRATEGIES } from '../../src/engine/strategies'
 
 export const store = () => getStore({ name: 'trillion', consistency: 'strong' })
 type Store = ReturnType<typeof store>
@@ -35,7 +36,8 @@ export async function loadBot(s: Store, now = Date.now()): Promise<Loaded> {
   if (isValidState(raw)) {
     const good = structuredClone(raw)
     for (const id of ensureTracks(raw, now, (seed as { tracks: Seed }).tracks)) {
-      raw.lessons.push({ t: now, track: id, kind: 'guard', msg: `Added ${id.replace(':', ' ')} as a new strategy track.` })
+      const t = raw.tracks[id]
+      raw.lessons.push({ t: now, track: id, kind: 'guard', msg: `Added ${STRATEGIES[t.strategy].name} on ${t.market} as a new strategy track${t.trial ? ', in shadow' : ''}.` })
     }
     // Lab candidates (written by the research agent) run in shadow only.
     raw.lessons.push(...syncCandidates(raw, candidates, now))
@@ -75,6 +77,15 @@ const liveDeps = (): Deps => {
         : source === 'mexc'
           ? mexcCandles(MARKETS[market].mexc!, '5m', from(bars))
           : binanceCandles(MARKETS[market].binance!, '5m', from(bars)),
+    hourly: (market: BotMarket, source: SourceId, bars: number) => {
+      const h = BOT.hourly.tfMs
+      const start = Math.floor(Date.now() / h) * h - (bars + 1) * h
+      return source === 'hyperliquid'
+        ? hlCandles(MARKETS[market].hl, '1h', start)
+        : source === 'mexc'
+          ? mexcCandles(MARKETS[market].mexc!, '1h', start)
+          : binanceCandles(MARKETS[market].binance!, '1h', start)
+    },
     history: (market: BotMarket, days: number) => deepHistory(MARKETS[market], Date.now() - days * 86_400_000),
   }
 }

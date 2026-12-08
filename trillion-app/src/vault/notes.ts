@@ -1,4 +1,5 @@
 import type { BotState, JournalEntry, Track } from '../bot/types'
+import type { StrategyId } from '../engine/strategies'
 import { nyOffsetMs } from '../engine/time'
 import { plannedRR, rMultiple, summarize, type JournalData, type JTrade } from '../journal/model'
 
@@ -27,11 +28,12 @@ export interface VaultStatus {
   repo?: string
 }
 
-const STRAT: Record<string, string> = {
+const STRAT: Record<StrategyId, string> = {
   liquidity: 'Trillion Liquidity',
   tap: 'Liquidity tap entry',
   pb: 'PB inversion',
   pbopen: 'PB session opens',
+  icc: 'SCI ICC',
   ict: 'ICT session model',
   scalper: 'VWAP + EMA scalper',
 }
@@ -389,6 +391,7 @@ export function trackNote(t: Track, lessons: { t: number; track?: string; msg: s
     '',
     `Results since launch: ${t.n} trades, ${t.n ? Math.round((100 * t.wins) / t.n) : 0}% winners, ${t.n ? signed(t.sumR / t.n) : '-'}R average, ${signed(t.sumR, 1)}R total. Paper money: ${t.takenN} trades, ${money(t.takenPnl)}. Starting evidence (one-year backtest): ${t.seed.n} trades at ${signed(t.seed.expR)}R.`,
     '',
+    ...(t.strategy === 'icc' ? ['Runs on 1-hour bars with about 200 days of history, so it sees the daily and 4-hour structure. Trades can stay open for days (up to 30); perpetual funding is not counted in its results. See [[Strategies/SCI ICC]].', ''] : []),
     `Last ${recent.length} results (R): ${recent.map((r) => signed(r, 1)).join(', ') || 'none yet'}`,
     '',
     '## By context',
