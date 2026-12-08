@@ -118,7 +118,8 @@ target settings (`ifvg`, `ifvgWithin`, `ifvgLeg`, `ifvgKz`, `kzLen`, `liqTarget`
 `tgtFront`, `tgtPivot`, `tgtMaxAge`) and the core ones (`rr`, `sweepLookback`, `fvgEntry`,
 `minStopAtr`, `maxStopAtr`, `stopBufAtr`, `expiryBars`, pivots) are the same.
 
-SCI ICC is its own live strategy, `icc`: give its settings without the lab's `icc` switch (`iccHi`,
+SCI ICC is its own live strategy, `icc` (live once `bot/state` has `MARKET:icc` tracks; on 8 Dec 2026
+its deploy was waiting for Netlify credits, and until then the bot ignores ICC candidates): give its settings without the lab's `icc` switch (`iccHi`,
 `iccLo`, `iccPivotHi`, `iccPivotLo`, `iccTarget`, `minRR`, `rr`, `stopBufAtr`, `iccMaxStopAtr`,
 `iccMaxBars`, `iccNy`), and only with `"strategy": "icc"`. Live it runs on 1-hour bars with about 200
 days of history and a 30-day hold. `iccMaxBars` still counts 5-minute bars and the ATR limits are in
