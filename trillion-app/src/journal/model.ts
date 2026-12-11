@@ -22,9 +22,16 @@ export interface JTrade {
   levelSwept?: string
   drawTo?: string
   notes?: string
+  /** For imported trades: the account they came from, e.g. "Tradovate prop eval" or "TradeLocker demo 1234". */
+  account?: string
+  /** For imported trades: where they came from. Typed-in trades have none. */
+  source?: TradeSource
   createdAt: number
   updatedAt: number
 }
+
+export const TRADE_SOURCES = ['tradelocker', 'tradovate', 'csv'] as const
+export type TradeSource = (typeof TRADE_SOURCES)[number]
 
 export interface JDay {
   notes: string
@@ -68,6 +75,8 @@ export function cleanTrade(x: any, now: number): JTrade | null {
     levelSwept: text(x.levelSwept, 120),
     drawTo: text(x.drawTo, 120),
     notes: text(x.notes, 4000),
+    account: text(x.account, 60),
+    source: TRADE_SOURCES.includes(x.source) ? x.source : undefined,
     createdAt: num(x.createdAt) ?? now,
     updatedAt: now,
   }

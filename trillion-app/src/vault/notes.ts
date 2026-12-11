@@ -136,6 +136,7 @@ function tradeLine(t: JTrade): string {
     t.pnl !== undefined ? money(t.pnl) : null,
     r !== undefined ? `${signed(r)}R` : null,
     rr !== undefined ? `planned ${rr.toFixed(1)}R` : null,
+    t.account ? `(${cellText(t.account)})` : null,
     t.tags.length ? t.tags.map((x) => `#${x.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}`).join(' ') : null,
   ].filter(Boolean)
   const detail = [t.levelSwept ? `Swept: ${t.levelSwept}` : '', t.drawTo ? `Drawing to: ${t.drawTo}` : '', t.notes ?? ''].filter(Boolean).join('. ')

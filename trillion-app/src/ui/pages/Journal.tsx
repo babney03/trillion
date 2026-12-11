@@ -13,6 +13,7 @@ import {
   type JournalData,
   type JTrade,
 } from '../../journal/model'
+import { ImportPanel } from '../Brokers'
 import { Notice, Seg, Skeleton } from '../bits'
 import { fmtPct, fmtR, fmtSigned, tone } from '../format'
 import { IconChevron } from '../icons'
@@ -227,11 +228,15 @@ function Breakdown({ trades }: { trades: JTrade[] }) {
     </section>
   )
   if (!trades.length) return null
+  const accounts = new Set(trades.map((t) => t.account ?? ''))
   return (
-    <div className="cols">
-      {table('By market', rows((t) => [t.market]))}
-      {table('By setup', rows((t) => (t.tags.length ? t.tags : ['No setup tagged'])))}
-    </div>
+    <>
+      <div className="cols">
+        {table('By market', rows((t) => [t.market]))}
+        {table('By setup', rows((t) => (t.tags.length ? t.tags : ['No setup tagged'])))}
+      </div>
+      {accounts.size > 1 && table('By account', rows((t) => [t.account ?? 'Typed in']))}
+    </>
   )
 }
 
@@ -251,6 +256,7 @@ export function Journal() {
   const [selected, setSelected] = useState(today)
   const [editing, setEditing] = useState<JTrade | 'new' | null>(null)
   const [scope, setScope] = useState<'month' | 'all'>('month')
+  const [importing, setImporting] = useState(false)
 
   const keep = (d: JournalData) => {
     setData(d)
@@ -324,8 +330,12 @@ export function Journal() {
           <h1>My trades</h1>
           <p>Your own trades and a journal for every day. Synced to every device you unlock with your PIN.</p>
         </div>
-        <button className="btn ghost small" type="button" onClick={() => { localStorage.removeItem(PIN_KEY); localStorage.removeItem(CACHE_KEY); setPin(''); setData(null) }}>Lock on this device</button>
+        <div className="cluster">
+          {data && <button className="btn ghost small" type="button" aria-expanded={importing} onClick={() => setImporting((x) => !x)}>Import</button>}
+          <button className="btn ghost small" type="button" onClick={() => { localStorage.removeItem(PIN_KEY); localStorage.removeItem(CACHE_KEY); setPin(''); setData(null) }}>Lock on this device</button>
+        </div>
       </div>
+      {importing && data && <ImportPanel pin={pin} data={data} onData={keep} onClose={() => setImporting(false)} />}
       {error && <Notice bad>{error}{data ? ' Showing the copy saved on this device.' : ''}</Notice>}
       {!data ? (
         <Skeleton rows={6} height={60} />
@@ -419,10 +429,9 @@ export function Journal() {
                         <span className="grow" style={{ textAlign: 'left' }}>
                           <span style={{ fontWeight: 580 }}>{t.market}</span>
                           {t.time && <span className="small faint"> · {t.time}</span>}
-                          {(t.tags.length > 0 || t.drawTo) && (
+                          {(t.tags.length > 0 || t.drawTo || t.account) && (
                             <span className="tiny faint" style={{ display: 'block' }}>
-                              {t.tags.join(' · ')}
-                              {t.drawTo ? `${t.tags.length ? ' · ' : ''}to ${t.drawTo}` : ''}
+                              {[t.account, ...t.tags, t.drawTo ? `to ${t.drawTo}` : ''].filter(Boolean).join(' · ')}
                             </span>
                           )}
                         </span>

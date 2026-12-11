@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertsPanel } from '../Alerts'
+import { BrokerCard } from '../Brokers'
 import { Notice } from '../bits'
 import type { VaultStatus } from '../../vault/notes'
 import {
@@ -204,12 +205,13 @@ export function Settings() {
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Install Trillion as an app, lock it, choose your alerts and connect Obsidian.</p>
+          <p>Install Trillion as an app, lock it, choose your alerts, and connect Obsidian and your brokers.</p>
         </div>
       </div>
       <section className="section"><h2>Install the app</h2><div className="panel panel-body"><InstallCard /></div></section>
       <section className="section"><h2>App lock</h2><div className="panel panel-body"><LockCard /></div></section>
       <section className="section"><h2>Phone and desktop alerts</h2><AlertsPanel /></section>
+      <section className="section"><h2>Broker connections</h2><div className="panel panel-body"><BrokerCard /></div></section>
       <section className="section"><h2>Obsidian brain</h2><div className="panel panel-body"><VaultCard /></div></section>
       <section className="section"><h2>Offline data</h2><div className="panel panel-body"><DataCard /><p className="tiny faint" style={{ marginTop: 10 }}>Trillion keeps the last prices, news and bot state it loaded so it opens instantly and still shows something with no connection.</p></div></section>
       <section className="section">

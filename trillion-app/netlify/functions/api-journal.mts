@@ -1,4 +1,5 @@
 import type { Config } from '@netlify/functions'
+import { mergeImported } from '../../src/journal/imports'
 import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '../../src/journal/model'
 import { store } from '../lib/cycle'
 
@@ -23,7 +24,19 @@ export default async (req: Request) => {
   const body = (await req.json().catch(() => null)) as any
   const now = Date.now()
   let saved: JTrade | JDay | null = null
+  let imported: { added: number; updated: number; unchanged: number; full: number } | undefined
   switch (body?.action) {
+    case 'import': {
+      // Trades read from a broker's CSV file in the browser. Matching ids update; your tags and notes are kept.
+      if (!Array.isArray(body.trades) || body.trades.length > 3000) return json({ error: 'Send up to 3,000 trades at a time.' }, 400)
+      const clean = body.trades.map((t: unknown) => cleanTrade(t, now)).filter((t: JTrade | null): t is JTrade => !!t && !!t.source)
+      if (!clean.length) return json({ error: 'None of those trades could be read.' }, 400)
+      const r = mergeImported(data, clean, now)
+      data.trades = r.data.trades
+      imported = { added: r.added, updated: r.updated, unchanged: r.unchanged, full: r.full }
+      if (!r.added && !r.updated) return json({ ok: true, imported, data })
+      break
+    }
     case 'saveTrade': {
       const t = cleanTrade(body.trade, now)
       if (!t) return json({ error: 'That trade is missing its date, market or side.' }, 400)
@@ -32,6 +45,14 @@ export default async (req: Request) => {
       else if (data.trades.length >= 5000) return json({ error: 'The journal is full (5,000 trades).' }, 400)
       else data.trades.push(t)
       saved = i >= 0 ? data.trades[i] : t
+      break
+    }
+    case 'deleteImported': {
+      // Undo an import: removes the trades that came from one account. Trades you typed in are never touched.
+      if (typeof body.account !== 'string' || !body.account) return json({ error: 'Which account?' }, 400)
+      const before = data.trades.length
+      data.trades = data.trades.filter((x) => !(x.source && x.account === body.account))
+      if (data.trades.length === before) return json({ error: 'No imported trades from that account.' }, 404)
       break
     }
     case 'deleteTrade': {
@@ -52,7 +73,7 @@ export default async (req: Request) => {
   }
   if (raw) await s.setJSON(BACKUP, raw)
   await s.setJSON(KEY, data)
-  return json({ ok: true, saved, data })
+  return json({ ok: true, saved, imported, data })
 }
 
 export const config: Config = { path: '/api/journal' }

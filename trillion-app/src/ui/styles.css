@@ -423,6 +423,21 @@ select {
 .field input:hover {
   border-color: var(--text-3);
 }
+.field input[type='file'] {
+  padding: 5px 6px;
+  font-size: 0.875rem;
+}
+.field input[type='file']::file-selector-button {
+  margin-right: 10px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
 .tag {
   display: inline-flex;
   align-items: center;

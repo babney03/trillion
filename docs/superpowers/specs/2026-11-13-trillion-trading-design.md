@@ -145,6 +145,30 @@ check that tunes on one window and scores on the next.
   Once a week each track re-tunes a small parameter grid on recent data and
   adopts a change only if it also wins on bars it was not tuned on.
 
+## Broker imports into the journal (added 2026-12-11)
+
+- **TradeLocker** (paper/demo, or live read-only): connected in Settings with
+  email, password and server. The password is used once to sign in; only the
+  session tokens are kept, in a private blob. Every hour (`broker-sync`) each
+  account's order history is read, filled orders are grouped by position, and
+  each closed position becomes a journal trade tagged with its account. P&L is
+  gross, worked out from fills × lot size when the instrument's quote (or base)
+  currency is the account currency. The first sync reads 90 days; later syncs
+  read from two days before the last one, or from when the oldest open
+  position opened. Trillion never places, changes or closes an order.
+- **Tradovate** prop and evaluation accounts have no API access, so they come
+  in as CSV files on the My trades page: the Performance report (Tradovate's
+  own P&L per trade) or the Orders report (fills paired first in, first out;
+  P&L from contract point values). Any other CSV with date, symbol and side
+  columns also works.
+- Imports match trades by id, so re-importing or re-syncing never duplicates.
+  The broker's numbers are refreshed; tags, notes, swept level and draw stay
+  as the owner wrote them, and a typed stop or target is never overwritten.
+  Imported trades from one account can be removed in one step; typed-in
+  trades are never touched by imports.
+- Liquid (LiquidJournal) has no public API, so Trillion cannot sync with it
+  directly. Liquid can sync the same Tradovate and TradeLocker accounts itself.
+
 ## Not in this version
 
 Real-money execution. A conversational LLM behind the voice (the voice answers
