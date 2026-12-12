@@ -62,15 +62,33 @@ export function parseMoney(x: string | undefined): number | undefined {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** Your time zone: minutes ahead of UTC (Vancouver -420), or a function giving that for a moment. */
+export type TzSpec = number | ((utcMs: number) => number)
+const offsetAt = (tz: TzSpec, ms: number) => (typeof tz === 'function' ? tz(ms) : tz)
+
+/** Minutes ahead of UTC in an IANA time zone at a moment, e.g. America/Chicago is -360 in winter. */
+export function zoneOffset(zone: string, utcMs: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(utcMs))
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  const wall = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
+  return Math.round((wall - Math.floor(utcMs / 1000) * 1000) / 60_000)
+}
+
+/** A wall-clock time in `zone` (given as if it were UTC) to the real moment, ms. */
+export function zonedToUtc(wallMs: number, zone: string): number {
+  const first = wallMs - zoneOffset(zone, wallMs) * 60_000
+  return wallMs - zoneOffset(zone, first) * 60_000
+}
+
 /**
- * A timestamp as a local date and time. Plain stamps ("12/10/2026 09:31:05", "2026-12-10 09:31") are
- * taken as already local. Stamps with a zone ("...Z", "+00:00") or epoch milliseconds are moved to local
- * time with `tzOffsetMin` (minutes ahead of UTC, e.g. -420 for Vancouver).
+ * A timestamp as a date and time in your zone. Plain stamps ("12/10/2026 09:31:05", "2026-12-10 09:31")
+ * are taken as already yours, unless `fromZone` says which zone they were written in (Tradovate writes
+ * Chicago time). Stamps with a zone ("...Z", "+00:00") and epoch milliseconds are always converted.
  */
-export function parseStamp(x: string | number | undefined, tzOffsetMin = 0): { date: string; time?: string; ms: number } | null {
+export function parseStamp(x: string | number | undefined, tz: TzSpec = 0, fromZone?: string): { date: string; time?: string; ms: number } | null {
   if (x === undefined || x === '') return null
   const fromUtc = (ms: number) => {
-    const d = new Date(ms + tzOffsetMin * 60_000)
+    const d = new Date(ms + offsetAt(tz, ms) * 60_000)
     return { date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`, ms }
   }
   if (typeof x === 'number' || /^\d{12,14}$/.test(String(x).trim())) {
@@ -93,6 +111,7 @@ export function parseStamp(x: string | number | undefined, tzOffsetMin = 0): { d
   const mm = t ? +t[2] : 0
   const ss = t?.[3] ? +t[3] : 0
   if (t?.[4]) hh = (hh % 12) + (t[4].toUpperCase() === 'PM' ? 12 : 0)
+  if (fromZone && t) return fromUtc(zonedToUtc(Date.UTC(y, mo - 1, d, hh, mm, ss), fromZone))
   return { date: `${y}-${pad(mo)}-${pad(d)}`, time: t ? `${pad(hh)}:${pad(mm)}` : undefined, ms: Date.UTC(y, mo - 1, d, hh, mm, ss) }
 }
 
@@ -145,8 +164,12 @@ export interface ImportOpts {
   /** Label for the account the trades belong to; falls back to the file's own account column. */
   account?: string
   now: number
-  tzOffsetMin?: number
+  /** Your time zone, for converting the file's times. */
+  tzOffsetMin?: TzSpec
+  /** The zone Tradovate writes its times in. Checked against market prices: Chicago (exchange) time. */
+  tradovateZone?: string
 }
+const TRADOVATE_ZONE = 'America/Chicago'
 
 type Row = Record<string, string>
 function table(rows: string[][]): { head: string[]; rows: Row[] } {
@@ -174,8 +197,9 @@ function tradovatePerformance(rows: Row[], o: ImportOpts, out: ImportResult) {
     const qty = parseMoney(pick(r, 'qty', 'quantity'))
     const buy = parseMoney(pick(r, 'buyprice'))
     const sell = parseMoney(pick(r, 'sellprice'))
-    const bought = parseStamp(pick(r, 'boughttimestamp', 'buytimestamp', 'boughttime'), o.tzOffsetMin)
-    const sold = parseStamp(pick(r, 'soldtimestamp', 'selltimestamp', 'soldtime'), o.tzOffsetMin)
+    const zone = o.tradovateZone ?? TRADOVATE_ZONE
+    const bought = parseStamp(pick(r, 'boughttimestamp', 'buytimestamp', 'boughttime'), o.tzOffsetMin, zone)
+    const sold = parseStamp(pick(r, 'soldtimestamp', 'selltimestamp', 'soldtime'), o.tzOffsetMin, zone)
     if (!sym || !qty || buy === undefined || sell === undefined || !bought || !sold) {
       out.skipped++
       if (out.problems.length < 3) out.problems.push(`A row is missing its symbol, quantity, prices or times (${Object.values(r).slice(0, 4).join(', ')}).`)
@@ -264,18 +288,34 @@ export function roundTrips<F extends { key: string; t: number; side: 1 | -1; qty
   return out
 }
 
-/** Tradovate Orders report: one row per order; filled ones become round trips. */
+/**
+ * Tradovate Orders report: one row per order; filled ones become round trips. The bracket orders sent
+ * with an entry (cancelled or not) give the trade its stop and target.
+ */
 function tradovateOrders(rows: Row[], o: ImportOpts, out: ImportResult) {
-  type Fill = { key: string; t: number; side: 1 | -1; qty: number; px: number; ref: string; sym: string; acct: string; stamp: NonNullable<ReturnType<typeof parseStamp>> }
+  const zone = o.tradovateZone ?? TRADOVATE_ZONE
+  type Fill = { key: string; t: number; created: number; side: 1 | -1; qty: number; px: number; ref: string; sym: string; acct: string; stamp: NonNullable<ReturnType<typeof parseStamp>> }
+  type Order = { key: string; side: 1 | -1; created: number; type: string; stop?: number; limit?: number }
   const fills: Fill[] = []
+  const orders: Order[] = []
   for (const r of rows) {
-    const status = (pick(r, 'status') ?? '').toLowerCase()
-    if (status && !status.includes('fill')) continue
     const sym = pick(r, 'contract', 'symbol')
     const bs = (pick(r, 'bs', 'side', 'buysell', 'action') ?? '').toLowerCase()
+    const created = parseStamp(pick(r, 'timestamp'), 0, zone)?.ms
+    if (sym && bs && created !== undefined)
+      orders.push({
+        key: `${pick(r, 'account') ?? ''}|${sym}`,
+        side: bs.startsWith('b') ? 1 : -1,
+        created,
+        type: (pick(r, 'type', 'ordertype') ?? '').toLowerCase(),
+        stop: parseMoney(pick(r, 'stopprice', 'decimalstop')),
+        limit: parseMoney(pick(r, 'limitprice', 'decimallimit')),
+      })
+    const status = (pick(r, 'status') ?? '').toLowerCase()
+    if (status && !status.includes('fill')) continue
     const qty = parseMoney(pick(r, 'filledqty', 'filledquantity', 'quantity', 'qty'))
     const px = parseMoney(pick(r, 'avgfillprice', 'avgprice', 'fillprice', 'price'))
-    const stamp = parseStamp(pick(r, 'filltime', 'timestamp', 'date'), o.tzOffsetMin)
+    const stamp = parseStamp(pick(r, 'filltime', 'timestamp', 'date'), o.tzOffsetMin, zone)
     if (!sym || !bs || !qty || !px || !stamp) {
       out.skipped++
       if (out.problems.length < 3) out.problems.push(`A filled order is missing its contract, side, quantity, price or time.`)
@@ -283,10 +323,14 @@ function tradovateOrders(rows: Row[], o: ImportOpts, out: ImportResult) {
     }
     const acct = pick(r, 'account') ?? ''
     if (acct && !out.fileAccount) out.fileAccount = acct
-    fills.push({ key: `${acct}|${sym}`, t: stamp.ms, side: bs.startsWith('b') ? 1 : -1, qty, px, ref: pick(r, 'orderid', 'id') ?? `${sym}|${stamp.ms}`, sym, acct, stamp })
+    fills.push({ key: `${acct}|${sym}`, t: stamp.ms, created: created ?? stamp.ms, side: bs.startsWith('b') ? 1 : -1, qty, px, ref: pick(r, 'orderid', 'id') ?? `${sym}|${stamp.ms}`, sym, acct, stamp })
   }
   for (const rt of roundTrips(fills)) {
     const pv = POINT_VALUE[futuresRoot(rt.start.sym)]
+    // Exit orders placed with the entry: from when the entry was sent until a few seconds after it filled.
+    const bracket = orders.filter((x) => x.key === rt.key && x.side === -rt.side && x.created >= Math.min(rt.start.created, rt.start.t) - 2000 && x.created <= Math.min(rt.start.t + 5000, rt.end.t))
+    const stop = bracket.find((x) => x.type.includes('stop') && x.stop !== undefined && (x.stop - rt.entry) * rt.side < 0)?.stop
+    const target = bracket.find((x) => x.type.includes('limit') && !x.type.includes('stop') && x.limit !== undefined && (x.limit - rt.entry) * rt.side > 0)?.limit
     const t = make(
       {
         id: safeId('tvo', rt.start.ref),
@@ -296,6 +340,8 @@ function tradovateOrders(rows: Row[], o: ImportOpts, out: ImportResult) {
         side: rt.side === 1 ? 'long' : 'short',
         entry: tidy(rt.entry),
         exit: tidy(rt.exit),
+        stop,
+        target,
         size: rt.qty,
         pnl: pv ? round((rt.exit - rt.entry) * rt.side * rt.qty * pv) : undefined,
         account: o.account || (rt.start.acct ? `Tradovate ${rt.start.acct}` : 'Tradovate'),

@@ -11,7 +11,7 @@ export const tzOffsetMin = () => -new Date().getTimezoneOffset()
 
 const KIND: Record<ImportKind, string> = {
   'tradovate-performance': "Tradovate's Performance report. P&L is Tradovate's own figure for each trade.",
-  'tradovate-orders': "Tradovate's Orders report. Trillion pairs the fills into trades and works out P&L from the contract size, before commissions.",
+  'tradovate-orders': "Tradovate's Orders report. Trillion pairs the fills into trades, takes the stop and target from your bracket orders, and works out P&L from the contract size, before commissions.",
   generic: 'A list of trades. Columns were matched by name; check a few trades after importing.',
 }
 
@@ -21,7 +21,7 @@ export function ImportPanel({ pin, data, onData, onClose }: { pin: string; data:
   const [file, setFile] = useState<{ name: string; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
-  const res = useMemo(() => (file ? importCsv(file.text, { account: account.trim(), now: Date.now(), tzOffsetMin: tzOffsetMin() }) : null), [file, account])
+  const res = useMemo(() => (file ? importCsv(file.text, { account: account.trim(), now: Date.now(), tzOffsetMin: (ms) => -new Date(ms).getTimezoneOffset() }) : null), [file, account])
   const s = res ? summarize(res.trades) : null
   const dates = res?.trades.map((t) => t.date).sort() ?? []
   const known = new Set(data.trades.map((t) => t.id))
@@ -65,7 +65,7 @@ export function ImportPanel({ pin, data, onData, onClose }: { pin: string; data:
         <button className="btn ghost small" type="button" onClick={onClose}>Close</button>
       </div>
       <div className="prose small muted" style={{ display: 'grid', gap: 6 }}>
-        <p><strong>Tradovate prop eval:</strong> in Tradovate open <strong>Reports</strong>, pick your evaluation account and the dates, choose the <strong>Performance</strong> tab (or <strong>Orders</strong>) and download it as CSV. Then choose the file here. Prop and evaluation accounts can't use Tradovate's API, so a file is the way in.</p>
+        <p><strong>Tradovate prop eval:</strong> in Tradovate open <strong>Reports</strong>, pick your evaluation account, choose the <strong>Orders</strong> tab, set the dates (<strong>This Week</strong> is safest) and press <strong>Go</strong>, then download it as CSV and choose the file here. Orders is best: it carries your bracket's stop and target, so trades get an R. The Performance tab works too. Prop and evaluation accounts can't use Tradovate's API, so a file is the way in.</p>
         <p>Importing the same file again is safe: trades already in your journal are matched, their numbers refreshed, and your setup tags and notes kept. Other journals' or brokers' CSV exports work too when they have date, symbol and side columns.</p>
       </div>
       <div className="cluster" style={{ alignItems: 'flex-end' }}>
@@ -102,7 +102,7 @@ export function ImportPanel({ pin, data, onData, onClose }: { pin: string; data:
             {res.skipped > 0 && <p className="small muted">{res.skipped} row{res.skipped === 1 ? '' : 's'} skipped. {res.problems[0]}</p>}
             <div className="cluster">
               <button className="btn primary small" type="button" disabled={busy} onClick={run}>{busy ? 'Importing…' : `Import ${res.trades.length} trade${res.trades.length === 1 ? '' : 's'}`}</button>
-              <span className="tiny faint">Times are read as shown in the file. Check one trade against Tradovate after importing.</span>
+              <span className="tiny faint">{res.kind === 'generic' ? 'Times are read as shown in the file.' : 'Tradovate writes Chicago time; Trillion converts it to yours.'} Check one trade against Tradovate after importing.</span>
             </div>
           </div>
         ) : (
@@ -244,7 +244,7 @@ export function BrokerCard() {
       {msg && (msg.bad ? <Notice bad>{msg.text}</Notice> : <p className="small muted" role="status">{msg.text}</p>)}
       <h3 style={{ marginTop: 8 }}>Tradovate (prop evaluation)</h3>
       <p className="small muted prose">
-        Tradovate does not give prop or evaluation accounts API access, so there is nothing to connect here. Export the Performance report from Tradovate as a CSV and use <strong>Import</strong> on the My trades page. Re-importing is safe and keeps your tags and notes.
+        Tradovate does not give prop or evaluation accounts API access, so there is nothing to connect here. Download the Orders report from Tradovate as a CSV and use <strong>Import</strong> on the My trades page. Re-importing is safe and keeps your tags and notes.
       </p>
     </div>
   )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { futuresRoot, importCsv, mergeImported, parseCsv, parseMoney, parseStamp, roundTrips } from '../src/journal/imports'
+import { futuresRoot, importCsv, mergeImported, parseCsv, parseMoney, parseStamp, roundTrips, zoneOffset, zonedToUtc } from '../src/journal/imports'
 import { cleanTrade, type JournalData } from '../src/journal/model'
 
 const NOW = Date.UTC(2026, 11, 11, 20)
@@ -75,7 +75,7 @@ describe('CSV basics', () => {
 })
 
 describe('Tradovate Performance report', () => {
-  const r = importCsv(PERFORMANCE, { account: 'Tradovate prop eval', now: NOW })
+  const r = importCsv(PERFORMANCE, { account: 'Tradovate prop eval', now: NOW, tzOffsetMin: -420 })
   it('is recognised and becomes one trade per position', () => {
     expect(r.kind).toBe('tradovate-performance')
     expect(r.skipped).toBe(0)
@@ -83,18 +83,18 @@ describe('Tradovate Performance report', () => {
   })
   it('keeps Tradovate P&L, sides, sizes and averages', () => {
     const byId = Object.fromEntries(r.trades.map((t) => [t.id, t]))
-    expect(byId['tv-1001']).toMatchObject({ market: 'MNQ', side: 'long', size: 2, entry: 21000.25, exit: 21010.25, pnl: 40, date: '2026-12-10', time: '06:31', account: 'Tradovate prop eval', source: 'tradovate' })
+    expect(byId['tv-1001']).toMatchObject({ market: 'MNQ', side: 'long', size: 2, entry: 21000.25, exit: 21010.25, pnl: 40, date: '2026-12-10', time: '05:31', account: 'Tradovate prop eval', source: 'tradovate' })
     // Two rows sharing the 07:01 sell fill: one short of 2 contracts, scaled out.
-    expect(byId['tv-1004']).toMatchObject({ side: 'short', size: 2, entry: 21030, exit: 21021, pnl: 36, time: '07:01' })
+    expect(byId['tv-1004']).toMatchObject({ side: 'short', size: 2, entry: 21030, exit: 21021, pnl: 36, time: '06:01' })
     expect(byId['tv-1007']).toMatchObject({ market: 'MES', pnl: -50, date: '2026-12-11' })
   })
   it('gives the same ids every time, so re-importing does not duplicate', () => {
-    expect(importCsv(PERFORMANCE, { now: NOW + 5000 }).trades.map((t) => t.id).sort()).toEqual(r.trades.map((t) => t.id).sort())
+    expect(importCsv(PERFORMANCE, { now: NOW + 5000, tzOffsetMin: -420 }).trades.map((t) => t.id).sort()).toEqual(r.trades.map((t) => t.id).sort())
   })
 })
 
 describe('Tradovate Orders report', () => {
-  const r = importCsv(ORDERS, { now: NOW })
+  const r = importCsv(ORDERS, { now: NOW, tzOffsetMin: -420 })
   it('pairs filled orders into trades and skips cancelled ones', () => {
     expect(r.kind).toBe('tradovate-orders')
     expect(r.skipped).toBe(0)
@@ -104,7 +104,48 @@ describe('Tradovate Orders report', () => {
   it('works out P&L from the contract point value', () => {
     const [a, b] = r.trades.sort((x, y) => (x.time ?? '').localeCompare(y.time ?? ''))
     expect(a).toMatchObject({ id: 'tvo-501', market: 'MNQ', side: 'long', size: 2, entry: 21000, exit: 21015, pnl: 60, account: 'Tradovate EVAL123' })
-    expect(b).toMatchObject({ id: 'tvo-505', side: 'short', pnl: -20, time: '07:00' })
+    expect(b).toMatchObject({ id: 'tvo-505', side: 'short', pnl: -20, time: '06:00' })
+  })
+})
+
+// Same columns, in the same order, as a real Tradovate Orders export (made-up account, ids and prices).
+const REAL_ORDERS = `orderId,Account,Order ID,B/S,Contract,Product,Product Description,avgPrice,filledQty,Fill Time,lastCommandId,Status,_priceFormat,_priceFormatType,_tickSize,spreadDefinitionId,Version ID,Timestamp,Date,Quantity,Text,Type,Limit Price,Stop Price,decimalLimit,decimalStop,Filled Qty,Avg Fill Price,decimalFillAvg,Venue,Notional Value,Currency
+900001,EVAL0001,900001, Buy,ESH7,ES,E-Mini S&P 500,6050.25,2,07/15/2026 09:30:12,900001, Filled,-2,0,0.25,,900001,07/15/2026 09:30:12,7/15/26,2,multibracket, Market,,,,,2,6050.25,6050.25,,"605,025.00",USD
+900003,EVAL0001,900003, Sell,ESH7,ES,E-Mini S&P 500,,,,900005, Canceled,-2,0,0.25,,900005,07/15/2026 09:30:12,7/15/26,2,multibracket, Limit,6070.00,,6070.00,,,,,,,USD
+900004,EVAL0001,900004, Sell,ESH7,ES,E-Mini S&P 500,6045.00,2,07/15/2026 09:41:55,900006, Filled,-2,0,0.25,,900006,07/15/2026 09:30:12,7/15/26,2,multibracket, Stop,,6045.00,,6045.00,2,6045.00,6045,,"604,500.00",USD
+900010,EVAL0001,900010, Sell,NQZ6,NQ,E-Mini NASDAQ 100,21500.50,1,12/03/2026 08:31:05,900010, Filled,-2,0,0.25,,900010,12/03/2026 08:31:05,12/3/26,1,multibracket, Market,,,,,1,21500.50,21500.5,,"430,010.00",USD
+900011,EVAL0001,900011, Buy,NQZ6,NQ,E-Mini NASDAQ 100,21480.00,1,12/03/2026 08:33:00,900012, Filled,-2,0,0.25,,900012,12/03/2026 08:31:05,12/3/26,1,multibracket, Limit,21480.25,,21480.25,,1,21480.00,21480,,"429,600.00",USD
+900013,EVAL0001,900013, Buy,NQZ6,NQ,E-Mini NASDAQ 100,,,,900014, Canceled,-2,0,0.25,,900014,12/03/2026 08:31:05,12/3/26,1,multibracket, Stop,,21510.50,,21510.50,,,,,,USD
+
+`
+
+describe('a real-format Tradovate Orders export', () => {
+  const r = importCsv(REAL_ORDERS, { account: 'Tradovate prop eval', now: NOW, tzOffsetMin: -420 })
+  const sorted = () => [...r.trades].sort((a, b) => a.date.localeCompare(b.date))
+  it('reads every trade, takes stop and target from the bracket, and gets the R right', () => {
+    expect(r.kind).toBe('tradovate-orders')
+    expect(r.skipped).toBe(0)
+    expect(r.trades).toHaveLength(2)
+    const [es, nq] = sorted()
+    // Stopped out: long 2 ES, stop 6045, target 6070, -5.25 points x 2 x $50.
+    expect(es).toMatchObject({ market: 'ES', side: 'long', size: 2, entry: 6050.25, exit: 6045, stop: 6045, target: 6070, pnl: -525 })
+    // Target hit (with a better fill than the limit): short 1 NQ, stop 21510.50, target 21480.25.
+    expect(nq).toMatchObject({ market: 'NQ', side: 'short', size: 1, entry: 21500.5, exit: 21480, stop: 21510.5, target: 21480.25, pnl: 410 })
+  })
+  it("moves Tradovate's Chicago times to yours, summer and winter", () => {
+    const [es, nq] = sorted()
+    // 9:30 am Chicago in July (UTC-5) is 14:30 UTC, 7:30 am at UTC-7.
+    expect(es).toMatchObject({ date: '2026-07-15', time: '07:30' })
+    // 8:31 am Chicago in December (UTC-6) is 14:31 UTC, 7:31 am at UTC-7.
+    expect(nq).toMatchObject({ date: '2026-12-03', time: '07:31' })
+  })
+  it('converts with a zone whose offset changes over the year', () => {
+    expect(zoneOffset('America/Chicago', Date.UTC(2026, 0, 15))).toBe(-360)
+    expect(zoneOffset('America/Chicago', Date.UTC(2026, 6, 15))).toBe(-300)
+    expect(zonedToUtc(Date.UTC(2026, 11, 3, 8, 31), 'America/Chicago')).toBe(Date.UTC(2026, 11, 3, 14, 31))
+    // The 5 pm Chicago Sunday open is 23:00 UTC: 4 pm Sunday at UTC-7, 3 pm at UTC-8.
+    expect(parseStamp('12/06/2026 17:00:00', -420, 'America/Chicago')).toMatchObject({ date: '2026-12-06', time: '16:00' })
+    expect(parseStamp('12/06/2026 17:00:00', () => -480, 'America/Chicago')).toMatchObject({ time: '15:00' })
   })
 })
 
