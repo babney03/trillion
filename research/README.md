@@ -62,7 +62,7 @@ npx tsx ../research/lab/scripts/regimes.ts <cacheDir> "ES-1h-yahoo,NQ-1h-yahoo" 
 | + daily bias (live) | `{"dBias":1}` |
 | PB inversion (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"liqTarget":1,"minRR":1.5,"maxRR":8,"tgtFront":0.1,"tgtPivot":3,"tgtMaxAge":2016}` |
 | PB session opens (shadow) | `{"dBias":1,"ifvg":1,"ifvgWithin":12,"ifvgLeg":24,"ifvgKz":6,"kzLen":90,"rr":2}` |
-| SCI ICC daily/4h (shadow; live it runs on 1-hour bars) | `{"icc":1,"iccTarget":1,"minRR":1,"iccHi":86400000,"iccLo":14400000}` with sim `{"maxHoldBars":8640,"maxCostR":0.25}` |
+| SCI ICC daily/4h (shadow, gold only; live it runs on 1-hour bars) | `{"icc":1,"iccTarget":1,"minRR":1,"iccHi":86400000,"iccLo":14400000}` with sim `{"maxHoldBars":8640,"maxCostR":0.25}` |
 
 Example:
 
@@ -118,8 +118,9 @@ target settings (`ifvg`, `ifvgWithin`, `ifvgLeg`, `ifvgKz`, `kzLen`, `liqTarget`
 `tgtFront`, `tgtPivot`, `tgtMaxAge`) and the core ones (`rr`, `sweepLookback`, `fvgEntry`,
 `minStopAtr`, `maxStopAtr`, `stopBufAtr`, `expiryBars`, pivots) are the same.
 
-SCI ICC is its own live strategy, `icc` (live once `bot/state` has `MARKET:icc` tracks; on 8 Dec 2026
-its deploy was waiting for Netlify credits, and until then the bot ignores ICC candidates): give its settings without the lab's `icc` switch (`iccHi`,
+SCI ICC is its own live strategy, `icc`, and runs on **gold only** (`GOLD:icc`): it is a high-timeframe
+swing setup, the way SCI trades it, so an ICC candidate must have `"market": "GOLD"` (the bot refuses
+others). ES/NQ ICC results from the lab are research only. Give its settings without the lab's `icc` switch (`iccHi`,
 `iccLo`, `iccPivotHi`, `iccPivotLo`, `iccTarget`, `minRR`, `rr`, `stopBufAtr`, `iccMaxStopAtr`,
 `iccMaxBars`, `iccNy`), and only with `"strategy": "icc"`. Live it runs on 1-hour bars with about 200
 days of history and a 30-day hold. `iccMaxBars` still counts 5-minute bars and the ATR limits are in
