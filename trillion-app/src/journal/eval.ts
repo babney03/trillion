@@ -52,13 +52,35 @@ export interface EvalRules {
   updatedAt: number
 }
 
+type Preset = Omit<EvalRules, 'id' | 'account' | 'start' | 'tz' | 'snapshot' | 'createdAt' | 'updatedAt'>
+
+/**
+ * The owner's Apex 25K evaluation on Tradovate, as they gave it (14 Dec 2026): $1,500 target, $1,000
+ * drawdown trailing intraday (on the highest balance including open profit), up to 4 minis. Days
+ * allowed and commission were not known, so they are left out (add them in the form if Apex shows them).
+ */
+export const APEX_25K_TRADOVATE: Preset = {
+  name: 'Apex 25K evaluation',
+  size: 25_000,
+  target: 1_500,
+  drawdown: 1_000,
+  trailing: 'intraday',
+  lockAt: null,
+  dailyLoss: null,
+  maxMinis: 4,
+  consistency: null,
+  days: null,
+  minDays: null,
+  feePerContract: 0,
+}
+
 /**
  * Apex Trader Funding 50K evaluation on Tradovate, as published by third-party guides in 2026:
  * $3,000 target, $2,000 trailing drawdown on the intraday high (it does not lock during the evaluation
  * on Tradovate), up to 6 minis, 30 calendar days, no daily loss limit and no minimum days.
  * Check against your own Apex dashboard; every number can be changed.
  */
-export const APEX_50K_TRADOVATE: Omit<EvalRules, 'id' | 'account' | 'start' | 'tz' | 'snapshot' | 'createdAt' | 'updatedAt'> = {
+export const APEX_50K_TRADOVATE: Preset = {
   name: 'Apex 50K evaluation',
   size: 50_000,
   target: 3_000,
@@ -72,6 +94,11 @@ export const APEX_50K_TRADOVATE: Omit<EvalRules, 'id' | 'account' | 'start' | 't
   minDays: null,
   feePerContract: 0,
 }
+
+export const EVAL_PRESETS: [string, Preset][] = [
+  ['Apex 25K on Tradovate', APEX_25K_TRADOVATE],
+  ['Apex 50K on Tradovate', APEX_50K_TRADOVATE],
+]
 
 export type EvalLevel = 'ok' | 'warn' | 'danger' | 'failed' | 'passed' | 'expired'
 

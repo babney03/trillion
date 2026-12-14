@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { APEX_50K_TRADOVATE, evalStatus, type EvalLevel, type EvalRules, type EvalStatus, type Trailing } from '../journal/eval'
+import { APEX_25K_TRADOVATE, EVAL_PRESETS, evalStatus, type EvalLevel, type EvalRules, type EvalStatus, type Trailing } from '../journal/eval'
 import { dateKey, type JournalData } from '../journal/model'
 import { Notice, Seg } from './bits'
 import { fmtSigned, tone } from './format'
@@ -167,10 +167,13 @@ const toDraft = (r: Partial<EvalRules>): Draft => {
   return d
 }
 
-function EvalForm({ initial, accounts, post, onDone }: { initial: EvalRules | null; accounts: string[]; post: Post; onDone: () => void }) {
-  const [d, setD] = useState<Draft>(() =>
-    initial ? toDraft(initial) : toDraft({ ...APEX_50K_TRADOVATE, account: accounts.find((a) => /apex/i.test(a)) ?? accounts[0] ?? '', start: dateKey(new Date()) }),
-  )
+function EvalForm({ initial, accounts, firstDay, post, onDone }: { initial: EvalRules | null; accounts: string[]; firstDay: (account: string) => string | undefined; post: Post; onDone: () => void }) {
+  const [d, setD] = useState<Draft>(() => {
+    if (initial) return toDraft(initial)
+    const account = accounts.find((a) => /apex/i.test(a)) ?? accounts[0] ?? ''
+    // Starts on the account's first imported trade, so nothing already traded is left out.
+    return toDraft({ ...APEX_25K_TRADOVATE, account, start: firstDay(account) ?? dateKey(new Date()) })
+  })
   const [trailing, setTrailing] = useState<Trailing>(initial?.trailing ?? 'intraday')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -198,16 +201,20 @@ function EvalForm({ initial, accounts, post, onDone }: { initial: EvalRules | nu
       <div className="section-head">
         <h2 style={{ margin: 0 }}>{initial ? 'Edit evaluation' : 'Track an evaluation'}</h2>
         {!initial && (
-          <button className="chip" type="button" onClick={() => (setD((x) => ({ ...x, ...toDraft(APEX_50K_TRADOVATE) })), setTrailing(APEX_50K_TRADOVATE.trailing))}>
-            Apex 50K on Tradovate
-          </button>
+          <div className="cluster">
+            {EVAL_PRESETS.map(([label, p]) => (
+              <button key={label} className="chip" type="button" onClick={() => (setD((x) => ({ ...x, ...toDraft(p), lockAt: '', dailyLoss: '', maxMinis: p.maxMinis === null ? '' : String(p.maxMinis), days: p.days === null ? '' : String(p.days), minDays: '', consistency: '' })), setTrailing(p.trailing))}>
+                {label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       <div className="jform-grid">
-        {field('name', 'Name', { inputMode: 'text', placeholder: 'Apex 50K evaluation' })}
+        {field('name', 'Name', { inputMode: 'text', placeholder: 'Apex 25K evaluation' })}
         <label className="field">
           Account
-          <input list="eval-accounts" value={d.account ?? ''} onChange={(e) => set('account', e.target.value)} placeholder="As imported" required />
+          <input list="eval-accounts" value={d.account ?? ''} onChange={(e) => (set('account', e.target.value), !initial && firstDay(e.target.value) && set('start', firstDay(e.target.value)!))} placeholder="As imported" required />
           <datalist id="eval-accounts">{accounts.map((a) => <option key={a} value={a} />)}</datalist>
         </label>
         {field('start', 'Started', { type: 'date', inputMode: undefined, required: true })}
@@ -229,7 +236,7 @@ function EvalForm({ initial, accounts, post, onDone }: { initial: EvalRules | nu
         {field('feePerContract', 'Commission ($/contract)', { placeholder: '0' })}
       </div>
       <p className="small muted">
-        Best day cap is a consistency rule: the most one day may be of your total profit. Commission is per contract, round trip. The Apex button fills in what third-party guides list for a 50K evaluation on Tradovate in 2026: $3,000 target, $2,000 drawdown that trails your highest balance including open profit and does not lock during the evaluation, 6 contracts, 30 days. Check each against your Apex dashboard. Imported Tradovate P&amp;L is before commission: add yours above, or update from your dashboard after each session.
+        Best day cap is a consistency rule: the most one day may be of your total profit. Commission is per contract, round trip. Apex 25K fills in your evaluation: $1,500 target, $1,000 drawdown that trails your highest balance including open profit, 4 contracts; add the days allowed if Apex shows one. Apex 50K fills in what third-party guides list for 2026: $3,000 target, $2,000 drawdown, 6 contracts, 30 days. Imported Tradovate P&amp;L is before commission: add yours above, or update from your dashboard after each session.
       </p>
       {err && <Notice bad>{err}</Notice>}
       <div className="cluster">
@@ -265,14 +272,15 @@ export function Evals({ data, post, adding, onAdding }: { data: JournalData; pos
   const [editing, setEditing] = useState<string | null>(null)
   const today = dateKey(new Date())
   const accounts = [...new Set(data.trades.map((t) => t.account).filter((a): a is string => !!a))]
+  const firstDay = (account: string) => data.trades.filter((t) => t.account === account).map((t) => t.date).sort()[0]
   const evals = data.evals ?? []
   if (!evals.length && !adding) return null
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      {adding && <EvalForm initial={null} accounts={accounts} post={post} onDone={() => onAdding(false)} />}
+      {adding && <EvalForm initial={null} accounts={accounts} firstDay={firstDay} post={post} onDone={() => onAdding(false)} />}
       {evals.map((r) =>
         editing === r.id ? (
-          <EvalForm key={r.id} initial={r} accounts={accounts} post={post} onDone={() => setEditing(null)} />
+          <EvalForm key={r.id} initial={r} accounts={accounts} firstDay={firstDay} post={post} onDone={() => setEditing(null)} />
         ) : (
           <EvalCard key={r.id} r={r} s={evalStatus(r, data.trades, today)} post={post} onEdit={() => setEditing(r.id)} />
         ),

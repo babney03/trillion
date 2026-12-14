@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { APEX_50K_TRADOVATE, cleanEval, evalAlert, evalRiskLine, evalStatus, localDate, minis, type EvalRules } from '../src/journal/eval'
+import { APEX_25K_TRADOVATE, APEX_50K_TRADOVATE, cleanEval, evalAlert, evalRiskLine, evalStatus, localDate, minis, type EvalRules } from '../src/journal/eval'
 import type { JournalData, JTrade } from '../src/journal/model'
 
 // In-memory stand-in for Netlify Blobs.
@@ -54,6 +54,15 @@ describe('evaluation tracker', () => {
     expect(s.lossesLeft).toBe(8)
     expect(s.main).toEqual({ root: 'NQ', perPoint: 20 })
     expect(s.notes.join(' ')).toContain('closed trades only')
+  })
+
+  it("the owner's 25K: $1,500 target, $1,000 intraday trail, 4 minis, no deadline", () => {
+    const r = rules({ ...APEX_25K_TRADOVATE })
+    const s = evalStatus(r, [tr('2026-12-10', 640, { entry: 21_000, stop: 21_012.5, side: 'short' })], '2026-12-14')
+    expect(s).toMatchObject({ balance: 25_640, threshold: 24_640, room: 1_000, toTarget: 860, typicalRisk: 250, lossesLeft: 4, daysLeft: null, endDate: null, level: 'ok' })
+    expect(evalRiskLine(r, s, 450, 'NQ', 'MNQ')).toBe('Apex 25K evaluation: $1,000 room; 1 NQ at this stop uses 45% of it, 1 MNQ 5%.')
+    expect(evalStatus(r, [tr('2026-12-10', 100, { size: 5 })], '2026-12-14').level).toBe('warn') // over 4 minis
+    expect(evalStatus(r, [tr('2026-12-10', 640), tr('2026-12-11', -800)], '2026-12-14')).toMatchObject({ room: 200, level: 'danger' })
   })
 
   it('warns at half the drawdown, is in danger at a quarter, and fails at the threshold', () => {

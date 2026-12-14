@@ -175,8 +175,9 @@ check that tunes on one window and scores on the next.
   target, drawdown (trailing the highest balance, the end-of-day balance, or
   fixed), an optional lock level, daily loss limit, contract limit (in minis;
   10 micros = 1), days allowed, minimum days, best-day cap and commission per
-  contract. A button fills in the Apex 50K evaluation on Tradovate as
-  third-party guides list it in 2026; the owner checks it against Apex.
+  contract. Buttons fill in the owner's Apex 25K evaluation on Tradovate
+  ($1,500 target, $1,000 trailing drawdown, 4 minis, as the owner gave it)
+  and the Apex 50K as third-party guides list it in 2026.
 - From that account's trades since the start day, My trades shows profit
   against the target, room to the threshold, balance, today, trading days,
   days left, most contracts used, and the most that can be lost right now as
