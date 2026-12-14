@@ -35,7 +35,7 @@ export default async (req: Request) => {
     }
     case 'test': {
       if (!existing) return json({ ok: false, reason: 'This device is not registered. Turn alerts on again.' }, 404)
-      const sample = formatAlert({ kind: 'setup', t: Date.now(), track: 'NAS100:icc', market: 'NAS100', strategy: 'icc', side: 'short', taken: false, type: 'market', entry: 25_940, stop: 25_962.5, target: 25_850, ref: { level: 26_010, ext: 25_960 } })
+      const sample = formatAlert({ kind: 'setup', t: Date.now(), track: 'GOLD:icc', market: 'GOLD', strategy: 'icc', side: 'long', taken: false, type: 'market', entry: 4_200, stop: 4_180, target: 4_260, ref: { level: 4_150, ext: 4_178 } })
       const ok = await pushTo(existing, { title: `Test. ${sample.title}`, body: sample.body, tag: 'test' })
       if (!ok) await writeSubs(s, subs.filter((x) => x.endpoint !== endpoint))
       return json({ ok, reason: ok ? undefined : 'The device rejected the alert. Turn alerts on again.' })

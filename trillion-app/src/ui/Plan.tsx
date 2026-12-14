@@ -3,10 +3,12 @@ import { evalStatus, isLive, sessionOf } from '../journal/eval'
 import type { JournalData } from '../journal/model'
 import {
   checkRisk,
-  DEFAULT_PLAN,
   FLAG_TEXT,
+  newsHold,
+  NEWS_GAP_MIN,
   nextSessionOpen,
   planNow,
+  planOf,
   type CheckResult,
   type PlanReport,
   type PlanRules,
@@ -14,6 +16,7 @@ import {
   type PreCheck,
 } from '../journal/plan'
 import { Notice, Seg } from './bits'
+import { useData } from './data'
 import { fmtSigned, tone } from './format'
 
 type Post = (body: unknown) => Promise<void>
@@ -27,10 +30,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const MARKETS = ['NQ', 'MNQ', 'ES', 'MES'] as const
 const MARKET_KEY = 'trillion.check.market'
 
-/** The plan in force: the saved one, or the default with no checklist expected yet. */
-export function activePlan(data: JournalData): PlanRules {
-  return data.plan ?? { ...DEFAULT_PLAN, since: Infinity, updatedAt: 0 }
-}
+export const activePlan = planOf
 
 function useNow(everyMs: number) {
   const [now, setNow] = useState(Date.now())
@@ -83,6 +83,9 @@ export function Checklist({ data, post, onClose }: { data: JournalData; post: Po
   const tz = deviceZone()
   const now = useNow(1000)
   const pn = planNow(data.trades, data.checks ?? [], plan, tz, now)
+  const calendar = useData().intel.data?.sections.calendar?.data ?? null
+  const news = newsHold(calendar, now)
+  const nextNews = (calendar ?? []).find((e) => e.currency === 'USD' && e.impact === 'High' && e.t > now && e.t - now < 12 * 3_600_000)
   const [market, setMarket] = useState(() => localStorage.getItem(MARKET_KEY) ?? 'NQ')
   const [side, setSide] = useState<'long' | 'short'>('long')
   const [entry, setEntry] = useState('')
@@ -103,7 +106,8 @@ export function Checklist({ data, post, onClose }: { data: JournalData; post: Po
   const rr = risk && n(target) !== undefined ? Math.abs(n(target)! - n(entry)!) / risk.points : undefined
   const evals = (data.evals ?? []).map((r) => ({ r, s: evalStatus(r, data.trades, sessionOf(now)) })).filter((x) => isLive(x.s))
   const allTicked = plan.checklist.every((_, i) => ticked.has(i))
-  const waiting = pn.waitMs > 0
+  const waitMs = Math.max(pn.waitMs, news ? news.until - now : 0)
+  const waiting = waitMs > 0
   const needsOverride = !!pn.stop
   const ready = allTicked && !!reason.trim() && !waiting && !wrongSide && (!needsOverride || !!override.trim())
 
@@ -144,11 +148,15 @@ export function Checklist({ data, post, onClose }: { data: JournalData; post: Po
 
       {waiting ? (
         <div className="countdown" role="timer" aria-live="off">
-          <span className="num">{mmss(pn.waitMs)}</span>
+          <span className="num">{mmss(waitMs)}</span>
           <span className="small muted">
-            Your last loss closed at {clock(pn.lastLossAt!)}. Your plan is to wait {plan.cooldownMin} minutes after a loss. Step away from the screen; this unlocks by itself.
+            {pn.waitMs >= waitMs
+              ? `Your last loss closed at ${clock(pn.lastLossAt!)}. Your plan is to wait ${plan.cooldownMin} minutes after a loss. Step away from the screen; this unlocks by itself.`
+              : `${news!.titles.slice(0, 2).join(', ')} ${news!.at > now ? 'comes out' : 'came out'} at ${clock(news!.at)}. Stay out ${NEWS_GAP_MIN} minutes either side; this unlocks at ${clock(news!.until)}.`}
           </span>
         </div>
+      ) : nextNews ? (
+        <p className="tiny faint" style={{ margin: 0 }}>Next big US news: {nextNews.title} at {clock(nextNews.t)}.</p>
       ) : null}
 
       {pn.stop && (
@@ -226,7 +234,7 @@ export function Checklist({ data, post, onClose }: { data: JournalData; post: Po
       {err && <Notice bad>{err}</Notice>}
       <div className="cluster">
         <button className={`btn ${needsOverride ? 'ghost danger' : 'primary'}`} type="button" disabled={!ready || busy} onClick={submit}>
-          {busy ? 'Saving…' : waiting ? `Wait ${mmss(pn.waitMs)}` : needsOverride ? 'Log it anyway' : 'Ready: log it'}
+          {busy ? 'Saving…' : waiting ? `Wait ${mmss(waitMs)}` : needsOverride ? 'Log it anyway' : 'Ready: log it'}
         </button>
         {!ready && !waiting && (
           <span className="tiny faint">

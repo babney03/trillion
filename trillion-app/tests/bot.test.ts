@@ -140,6 +140,7 @@ describe('upgrades', () => {
     expect(candidateProblem({ key: 'x', market: 'NAS100', strategy: 'pb', params: {} })).toMatch(/key/)
     expect(candidateProblem({ key: 'ok-key', market: 'NAS100', strategy: 'pb', params: { evil: 1 } })).toMatch(/unknown setting/)
     expect(candidateProblem({ key: 'ok-key', market: 'MOON', strategy: 'pb', params: {} })).toMatch(/market/)
+    expect(candidateProblem({ key: 'nq-icc', market: 'NAS100', strategy: 'icc', params: {} })).toBe('icc runs on GOLD only')
     const list = [{ key: 'nq-pb-v1', market: 'NAS100', strategy: 'pb', params: { minRR: 2 }, label: 'PB tuned on war regimes', note: 'from lab' }, { key: 'bad', market: 'NAS100', strategy: 'pb', params: { minRR: 'x' } }]
     const added = syncCandidates(state, list, w.now)
     expect(added).toHaveLength(1)
@@ -171,7 +172,9 @@ describe('upgrades', () => {
 describe('hourly strategies (SCI ICC)', () => {
   const H = 3_600_000
   const NH = 3000
-  const hourly = Object.fromEntries(BOT_MARKETS.map((m, k) => [m, randomWalk(NH, 101 + k * 7, series[m][0].o).map((b, i) => ({ ...b, t: T0 + i * H }))])) as Record<BotMarket, Candle[]>
+  // ICC runs on gold only; seed 107 gives gold ICC trades and heads-ups inside the windows below.
+  const seed = (m: BotMarket, k: number) => (m === 'GOLD' ? 107 : 101 + k * 7)
+  const hourly = Object.fromEntries(BOT_MARKETS.map((m, k) => [m, randomWalk(NH, seed(m, k), series[m][0].o).map((b, i) => ({ ...b, t: T0 + i * H }))])) as Record<BotMarket, Candle[]>
   /** 5-minute bars ending at `now` (the tail of the 5m fixture moved in time), plus a real hourly feed. */
   function hourlyWorld(startHour: number) {
     const calls: string[] = []
@@ -194,10 +197,11 @@ describe('hourly strategies (SCI ICC)', () => {
     return w
   }
 
-  it('every market gets a shadow-only ICC track on 1-hour bars with a 30-day hold', () => {
+  it('gold gets a shadow-only ICC track on 1-hour bars with a 30-day hold, and no other market does', () => {
     const t = initState(T0).tracks
-    for (const m of BOT_MARKETS) expect(t[`${m}:icc`]).toMatchObject({ status: 'benched', trial: true, strategy: 'icc' })
-    expect(cfgFor('BTC', 'icc')).toMatchObject({ tfMs: H, maxHoldBars: 720 })
+    expect(t['GOLD:icc']).toMatchObject({ status: 'benched', trial: true, strategy: 'icc' })
+    for (const m of BOT_MARKETS.filter((x) => x !== 'GOLD')) expect(t[`${m}:icc`]).toBeUndefined()
+    expect(cfgFor('GOLD', 'icc')).toMatchObject({ tfMs: H, maxHoldBars: 720 })
     expect(cfgFor('BTC')).toMatchObject({ tfMs: M5, maxHoldBars: 96 })
   })
 
@@ -213,7 +217,8 @@ describe('hourly strategies (SCI ICC)', () => {
     }
     const last = hour - 24
     let total = 0
-    for (const market of BOT_MARKETS) {
+    expect(state.hourly?.BTC).toBeUndefined()
+    for (const market of ['GOLD'] as const) {
       expect(state.hourly?.[market]?.lastBarT).toBe(hourly[market][last - 1].t)
       const def = STRATEGIES.icc
       const bt = simulate(hourly[market], def.prepare(hourly[market], def.defaults, H), cfgFor(market, 'icc'), { from: start, to: last })
@@ -239,7 +244,7 @@ describe('hourly strategies (SCI ICC)', () => {
       for (const e of r.events) if (e.kind === 'stage') got.push(`${e.market}:${e.stage}:${e.t}:${e.side}:${e.target}:${e.stop}`)
     }
     const want: string[] = []
-    for (const market of BOT_MARKETS) {
+    for (const market of ['GOLD'] as const) {
       const c = hourly[market].slice(0, end)
       for (const x of iccStages(c, STRATEGIES.icc.defaults, H)) {
         if (x.i >= start) want.push(`${market}:${x.stage}:${x.t}:${x.dir === 1 ? 'long' : 'short'}:${x.level}:${x.protect}`)
@@ -256,8 +261,8 @@ describe('hourly strategies (SCI ICC)', () => {
       await runTick(state, [], w.deps)
       w.now += M5
     }
-    expect(w.calls.filter((c) => c.startsWith('BTC:'))).toEqual(['BTC:hyperliquid', 'BTC:hyperliquid'])
-    expect(w.calls).toHaveLength(2 * BOT_MARKETS.length)
+    expect(w.calls.filter((c) => c.startsWith('GOLD:'))).toEqual(['GOLD:hyperliquid', 'GOLD:hyperliquid'])
+    expect(w.calls).toHaveLength(2) // only gold runs ICC
   })
 
   it('is left out of the weekly re-tune, which works on 5-minute history', async () => {

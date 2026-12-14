@@ -391,11 +391,5 @@ export function evalAlert(r: EvalRules, s: EvalStatus): { title: string; body: s
   }
 }
 
-/** One line for a setup alert: how much of the evaluation's room this trade's stop would use, on a mini and a micro. */
-export function evalRiskLine(r: EvalRules, s: EvalStatus, risk: number, mini: string, micro: string): string {
-  const pct = (x: number) => (s.budget > 0 ? `${Math.round((x / s.budget) * 100)}%` : 'all')
-  return `${r.name}: ${usd(s.budget)} room; 1 ${mini} at this stop uses ${pct(risk)} of it, 1 ${micro} ${pct(risk / 10)}.`
-}
-
 /** Evaluations still running: not passed, failed or out of time. */
 export const isLive = (s: EvalStatus) => s.level !== 'passed' && s.level !== 'failed' && s.level !== 'expired'

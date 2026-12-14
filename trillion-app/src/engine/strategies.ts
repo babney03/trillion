@@ -32,6 +32,8 @@ export interface StrategyDef {
   tfMs?: number
   /** Longest a trade may stay open, when longer than the default hold limit. */
   holdMs?: number
+  /** The only markets the bot runs it on; every market when unset. */
+  markets?: string[]
   prepare(c: Candle[], p: Params, tfMs?: number): SignalFn
 }
 
@@ -604,7 +606,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   icc: {
     id: 'icc',
     name: 'SCI ICC (trial)',
-    blurb: 'Indication, correction, continuation: a daily break of structure, a 4-hour pullback against it, then a 4-hour break back in the daily direction. Stop beyond the pullback, target the nearest untouched daily swing at least 1R away (2.5R if there is none). Runs on 1-hour bars and can hold for days. On trial: shadow only.',
+    blurb: 'Indication, correction, continuation: a daily break of structure, a 4-hour pullback against it, then a 4-hour break back in the daily direction. Stop beyond the pullback, target the nearest untouched daily swing at least 1R away (2.5R if there is none). For gold only: a high-timeframe swing setup. Runs on 1-hour bars and can hold for days. On trial: shadow only.',
     defaults: {
       iccHi: 86_400_000,
       iccLo: 14_400_000,
@@ -623,6 +625,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
     trial: true,
     tfMs: 3_600_000,
     holdMs: 30 * 86_400_000,
+    markets: ['GOLD'],
     prepare: prepareICC,
   },
   ict: {

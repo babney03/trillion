@@ -95,6 +95,10 @@ the correction's extreme, target the nearest untouched daily swing at least 1R a
 when there is none). The bot runs it on its own 1-hour feed (about 200 days, fetched once an
 hour from the market's current source) with a 30-day hold; perpetual funding is not modelled.
 Shadow only, not re-tuned. Lab, two years, six markets: 101 trades, +0.44R per trade.
+Gold only (from 2026-12-14): SCI trades ICC as a high-timeframe swing setup on gold and
+nothing else, so the bot keeps one ICC track (GOLD:icc), fetches hourly prices for gold
+only, and refuses lab candidates for ICC on other markets. The backtester still offers it
+everywhere, for research.
 
 ### 3. ICT (session model)
 1. Only during the London (02:00–05:00 New York) and New York AM
@@ -193,8 +197,8 @@ check that tunes on one window and scores on the next.
   added on top.
 - After an import or a broker sync, a phone alert goes out when an
   evaluation reaches half its drawdown, a quarter, the threshold, the
-  target or its last day, once per level. ICC entry alerts add how much of
-  each running evaluation's room the stop would use on one contract.
+  target or its last day, once per level. ICC alerts carry no evaluation
+  line: they are gold swing trades, and prop evaluations close every day.
 
 ## ICC alerts for trading by hand (added 2026-12-14)
 
@@ -203,8 +207,10 @@ check that tunes on one window and scores on the next.
   are the index perps', which trade a few points off the futures.
 - Heads-ups as a setup forms: the daily break (indication), the 4-hour
   pullback (correction), and a cancel when price closes beyond the swing.
-- ICC alerts have their own switches and markets (Nasdaq and S&P 500 by
-  default), apart from the other trials. Any device can keep quiet outside
+- ICC alerts are for gold only, with risk per GC or MGC contract and per
+  XAUUSD lot (1 GC is 100 ounces, 1 lot), and have their own switches,
+  apart from the other trials. Settings saved with other ICC markets fall
+  back to gold. Any device can keep quiet outside
   set hours in its own time zone, and on weekends.
 
 ## Trading plan and the checklist before a trade (added 2026-12-14)
@@ -226,6 +232,21 @@ check that tunes on one window and scores on the next.
   `exitTime`), or without a checklist once the plan exists. The card shows
   sessions on plan, the P&L of the trades the plan allowed against the extra
   ones, and the flags appear on each trade in the day view.
+
+## Morning brief and session wrap (added 2026-12-14)
+
+- A scheduled function (every 15 minutes) sends each device, on weekdays in
+  its own time zone, a morning brief (06:00 by default) and a session wrap
+  (13:30), once a day each; times are set per device in the alert settings.
+- Brief: today's high-impact US news in local time, what each running
+  evaluation can lose today and the biggest stop on one contract, the plan
+  and whether the last session kept it, the Nasdaq perp's range for the last
+  New York cash session and overnight since the 5 pm Chicago open, and an
+  open gold ICC swing trade if there is one. Tapping it opens the checklist.
+- Wrap: mark an open checklist, how the session went against the plan, the
+  Tradovate import, two lines in the journal.
+- The checklist holds Ready from 10 minutes before high-impact US news to
+  10 minutes after, and shows the next one.
 
 ## Not in this version
 

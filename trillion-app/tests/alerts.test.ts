@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanPrefs, DEFAULT_PREFS, formatAlert, inHours, wanted, type AlertEvent } from '../src/bot/alerts'
+import { cleanPrefs, DEFAULT_PREFS, formatAlert, ICC_MARKETS, inHours, wanted, type AlertEvent } from '../src/bot/alerts'
 import { iccStages, STRATEGIES } from '../src/engine/strategies'
 import { initState, runTick, type Deps } from '../src/bot/core'
 import type { BotMarket } from '../src/bot/types'
@@ -49,40 +49,39 @@ describe('alerts', () => {
 })
 
 describe('SCI ICC alerts', () => {
-  const entry: AlertEvent = { kind: 'setup', t: T0, track: 'NAS100:icc', market: 'NAS100', strategy: 'icc', side: 'short', taken: false, type: 'market', entry: 25_940, stop: 25_962.5, target: 25_850, ref: { level: 26_010, ext: 25_960 } }
-  const stage = (s: 'indication' | 'correction' | 'cancelled'): AlertEvent => ({ ...entry, kind: 'stage', stage: s, entry: 25_990, stop: 26_120, target: 26_010, ref: { level: 26_010, ext: 26_040 } })
+  // Gold only, as a high-timeframe swing setup. Made-up prices.
+  const entry: AlertEvent = { kind: 'setup', t: T0, track: 'GOLD:icc', market: 'GOLD', strategy: 'icc', side: 'long', taken: false, type: 'market', entry: 4_200, stop: 4_180, target: 4_260, ref: { level: 4_150, ext: 4_178 } }
+  const stage = (s: 'indication' | 'correction' | 'cancelled'): AlertEvent => ({ ...entry, kind: 'stage', stage: s, entry: 4_190, stop: 4_120, target: 4_150, ref: { level: 4_150, ext: 4_170 } })
 
-  it('writes an entry for placing it by hand on futures: points, R and dollars per contract', () => {
+  it('writes an entry for placing it by hand: distance, R and dollars per contract or lot', () => {
     const f = formatAlert(entry)
-    expect(f.title).toBe('ICC: Short Nasdaq 100 (NQ)')
+    expect(f.title).toBe('ICC: Long Gold (GC)')
     expect(f.body).toBe(
-      'Entry about 25,940.0, stop 25,962.5 (22.5 pts), target 25,850.0 (90 pts, 4.0R). Daily broke 26,010.0 down, the 4-hour pulled back and has broken down again. ' +
-        'Risk $450 per NQ, $45 per MNQ. Prices are the index perp; on NQ place by points from your fill.',
+      'Entry about 4,200.0, stop 4,180.0 (20 pts), target 4,260.0 (60 pts, 3.0R). Daily broke 4,150.0 up, the 4-hour pulled back and has broken up again. A swing trade: it can take days. ' +
+        "Risk $2,000 per GC or 1 lot XAUUSD, $200 per MGC or 0.1 lot XAUUSD. Prices are from the gold perp and sit a little off your broker's; place by distance from your fill.",
     )
-    expect(formatAlert({ ...entry, market: 'SP500', track: 'SP500:icc', side: 'long', entry: 6_800, stop: 6_787.75, target: 6_840 }).body).toContain('(12.25 pts)')
-    expect(formatAlert({ ...entry, market: 'SP500', track: 'SP500:icc', side: 'long', entry: 6_800, stop: 6_787.75, target: 6_840 }).body).toContain('Risk $613 per ES, $61 per MES.')
     expect(formatAlert({ ...entry, market: 'BTC', track: 'BTC:icc' }).body).not.toContain('per ')
   })
 
   it('writes heads-ups for each step and a cancel', () => {
     expect(formatAlert(stage('indication'))).toMatchObject({
-      title: 'ICC heads-up: Nasdaq 100 (NQ) daily break down',
-      body: 'The daily closed below 26,010.0 (indication, short bias). Next: a 4-hour pullback against it, then a 4-hour break back down is the entry. Off if price closes above 26,120.0.',
+      title: 'ICC heads-up: Gold (GC) daily break up',
+      body: 'The daily closed above 4,150.0 (indication, long bias). Next: a 4-hour pullback against it, then a 4-hour break back up is the entry. Off if price closes below 4,120.0.',
     })
-    expect(formatAlert(stage('correction')).title).toBe('ICC heads-up: Nasdaq 100 (NQ) pulling back')
-    expect(formatAlert(stage('correction')).body).toContain('The 4-hour has turned up against it (correction)')
-    expect(formatAlert(stage('correction')).body).toContain('now 26,040.0')
-    expect(formatAlert(stage('cancelled'))).toMatchObject({ title: 'ICC off: Nasdaq 100 (NQ)', body: 'Price closed above 26,120.0, so the short setup from the daily break of 26,010.0 is cancelled.' })
+    expect(formatAlert(stage('correction')).title).toBe('ICC heads-up: Gold (GC) pulling back')
+    expect(formatAlert(stage('correction')).body).toContain('The 4-hour has turned down against it (correction)')
+    expect(formatAlert(stage('correction')).body).toContain('now 4,170.0')
+    expect(formatAlert(stage('cancelled'))).toMatchObject({ title: 'ICC off: Gold (GC)', body: 'Price closed below 4,120.0, so the long setup from the daily break of 4,150.0 is cancelled.' })
     const tags = new Set([entry, stage('indication'), stage('correction'), stage('cancelled')].map((e) => formatAlert(e).tag))
     expect(tags.size).toBe(4)
   })
 
-  it('has its own switches and markets, apart from the other trials', () => {
+  it('has its own switches, apart from the other trials, and runs on gold only', () => {
     const p = cleanPrefs({})
     expect(p).toEqual(DEFAULT_PREFS)
+    expect(ICC_MARKETS).toEqual(['GOLD'])
     expect(wanted(entry, p)).toBe(true)
-    expect(wanted({ ...entry, market: 'GOLD' }, p)).toBe(false) // NQ and ES by default
-    expect(wanted({ ...entry, market: 'GOLD' }, { ...p, iccMarkets: ['GOLD'] })).toBe(true)
+    expect(wanted({ ...entry, market: 'NAS100', track: 'NAS100:icc' }, p)).toBe(false)
     expect(wanted(entry, { ...p, trials: false })).toBe(true)
     expect(wanted(entry, { ...p, icc: false })).toBe(false)
     expect(wanted(stage('correction'), p)).toBe(true)
@@ -110,12 +109,15 @@ describe('SCI ICC alerts', () => {
     expect(cleanPrefs({ mine: false, iccMarkets: ['NAS100', 'DOGE', 7], hours: { from: 360, to: 780, tz: 'America/Vancouver', weekdays: true } })).toEqual({
       ...DEFAULT_PREFS,
       mine: false,
-      iccMarkets: ['NAS100'],
+      iccMarkets: ['GOLD'], // ICC no longer runs on Nasdaq: back to gold
       hours: { from: 360, to: 780, tz: 'America/Vancouver', weekdays: true },
+      tz: 'America/Vancouver',
     })
     expect(cleanPrefs({ hours: { from: 360, to: 2000, tz: 'x' } }).hours).toBeNull()
     expect(cleanPrefs({ hours: { from: 0, to: 60, tz: '<script>' } }).hours).toEqual({ from: 0, to: 60, tz: 'UTC', weekdays: false })
-    expect(cleanPrefs({ mine: true, trials: true, closed: false })).toMatchObject({ closed: false, icc: true, iccMarkets: ['NAS100', 'SP500'] }) // devices from before ICC alerts
+    expect(cleanPrefs({ mine: true, trials: true, closed: false })).toMatchObject({ closed: false, icc: true, iccMarkets: ['GOLD'], brief: 360, wrap: 810 }) // devices from before these settings
+    expect(cleanPrefs({ brief: null, wrap: 900, tz: 'America/Vancouver' })).toMatchObject({ brief: null, wrap: 900, tz: 'America/Vancouver' })
+    expect(cleanPrefs({ brief: 5000, tz: '../etc' })).toMatchObject({ brief: 360, tz: 'UTC' })
   })
 
   it('every ICC entry follows its indication and correction, and a cancel means price closed beyond the swing', () => {

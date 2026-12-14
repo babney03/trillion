@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { JTrade } from '../src/journal/model'
-import { checkRisk, cleanCheck, cleanPlan, DEFAULT_CHECKLIST, DEFAULT_PLAN, exitMs, nextSessionOpen, planCheck, planNow, tradeSession, type PreCheck } from '../src/journal/plan'
+import { checkRisk, cleanCheck, cleanPlan, DEFAULT_CHECKLIST, DEFAULT_PLAN, exitMs, newsHold, nextSessionOpen, planCheck, planNow, planOf, tradeSession, type PreCheck } from '../src/journal/plan'
 
 // Made-up trades only. Times are Vancouver wall clock (UTC-7 all year).
 const TZ = 'America/Vancouver'
@@ -123,5 +123,25 @@ describe('cleaning', () => {
     expect(checkRisk({ market: 'NQ', entry: 21000, stop: 20990, contracts: 1 })).toEqual({ points: 10, dollars: 200, perPoint: 20 })
     expect(checkRisk({ market: 'MNQ', entry: 21000, stop: 20990, contracts: 2 })?.dollars).toBe(40)
     expect(checkRisk({ market: 'NAS100', entry: 21000, stop: 20990, contracts: 1 })).toBeNull()
+  })
+})
+
+describe('news hold', () => {
+  const t = Date.parse('2026-12-14T13:30:00Z')
+  const news = [
+    { title: 'CPI m/m', currency: 'USD', impact: 'High', t },
+    { title: 'Core CPI m/m', currency: 'USD', impact: 'High', t },
+    { title: 'German ZEW', currency: 'EUR', impact: 'High', t },
+    { title: 'Empire State', currency: 'USD', impact: 'Medium', t },
+  ]
+  it('holds from 10 minutes before high-impact US news to 10 minutes after', () => {
+    expect(newsHold(news, t - 11 * 60_000)).toBeNull()
+    expect(newsHold(news, t - 9 * 60_000)).toEqual({ until: t + 10 * 60_000, titles: ['CPI m/m', 'Core CPI m/m'], at: t })
+    expect(newsHold(news, t + 9 * 60_000)?.until).toBe(t + 10 * 60_000)
+    expect(newsHold(news, t + 10 * 60_000)).toBeNull()
+    expect(newsHold(null, t)).toBeNull()
+  })
+  it('uses the default plan until one is saved', () => {
+    expect(planOf({})).toMatchObject({ maxTrades: 1, maxLosses: 1, cooldownMin: 15, since: Infinity })
   })
 })

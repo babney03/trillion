@@ -35,7 +35,8 @@ const FEEDS: Record<string, [string, string][]> = {
   ],
 }
 
-async function calendar() {
+/** This week's economic calendar (Forex Factory), sorted by time. */
+export async function calendar() {
   const rows = await fetchJson<any[]>('https://nfs.faireconomy.media/ff_calendar_thisweek.json')
   if (!Array.isArray(rows) || !rows.length) throw new Error('calendar was empty')
   return rows

@@ -1,11 +1,8 @@
 import webpush from 'web-push'
-import { cleanPrefs, formatAlert, FUTURES, inHours, wanted, type AlertEvent, type AlertPrefs } from '../../src/bot/alerts'
-import { evalAlert, evalRiskLine, evalStatus, isLive, sessionOf } from '../../src/journal/eval'
+import { cleanPrefs, formatAlert, inHours, wanted, type AlertEvent, type AlertPrefs } from '../../src/bot/alerts'
+import { evalAlert, evalStatus, sessionOf } from '../../src/journal/eval'
 import type { JournalData } from '../../src/journal/model'
 import { store } from './cycle'
-
-/** Where the journal lives (see api-journal). Read here only, for the evaluation line on setup alerts. */
-const JOURNAL = 'journal/v1'
 
 export interface Sub {
   endpoint: string
@@ -13,6 +10,8 @@ export interface Sub {
   prefs: AlertPrefs
   createdAt: number
   label?: string
+  /** Local date the morning brief and the session reminder last went to this device. */
+  sent?: { brief?: string; wrap?: string }
 }
 
 const KEY = 'alerts/subs'
@@ -46,34 +45,17 @@ export async function pushTo(sub: Sub, payload: { title: string; body: string; t
   }
 }
 
-/** Lines about running evaluations for an ICC entry: how much of each one's room the stop would use. */
-async function evalLinesFor(s: Store, events: AlertEvent[], now: number): Promise<Map<AlertEvent, string>> {
-  const out = new Map<AlertEvent, string>()
-  const icc = events.filter((e) => e.strategy === 'icc' && e.kind === 'setup' && FUTURES[e.market])
-  if (!icc.length) return out
-  const j = (await s.get(JOURNAL, { type: 'json' }).catch(() => null)) as JournalData | null
-  const live = (j?.evals ?? []).map((r) => ({ r, st: evalStatus(r, j?.trades ?? [], sessionOf(now)) })).filter((x) => isLive(x.st)).slice(0, 2)
-  if (!live.length) return out
-  for (const e of icc) {
-    const f = FUTURES[e.market]!
-    out.set(e, live.map(({ r, st }) => evalRiskLine(r, st, Math.abs(e.entry - e.stop) * f.perPoint, f.mini, f.micro)).join(' '))
-  }
-  return out
-}
-
 /** Send the cycle's alerts to every subscribed device, dropping devices that unsubscribed. */
 export async function sendAlerts(events: AlertEvent[], now = Date.now()) {
   if (!events.length || !vapidReady()) return
   const s = store()
   const subs = await readSubs(s)
   if (!subs.length) return
-  const extra = await evalLinesFor(s, events, now).catch(() => new Map<AlertEvent, string>())
   const dead = new Set<string>()
   for (const sub of subs) {
     const prefs = cleanPrefs(sub.prefs)
     for (const e of events.filter((x) => wanted(x, prefs, now)).slice(0, 6)) {
       const msg = formatAlert(e)
-      if (extra.has(e)) msg.body += ` ${extra.get(e)}`
       if (!(await pushTo(sub, msg))) {
         dead.add(sub.endpoint)
         break

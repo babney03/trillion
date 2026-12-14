@@ -90,6 +90,9 @@ export function makeTrack(market: BotMarket, strategy: StrategyId, now: number, 
   }
 }
 
+/** Whether the bot runs a strategy on a market (SCI ICC is for gold only). */
+export const runsOn = (strategy: StrategyId, market: BotMarket): boolean => !STRATEGIES[strategy].markets || STRATEGIES[strategy].markets!.includes(market)
+
 /** Add tracks for strategies introduced after this state was created. Returns the ids added. */
 export function ensureTracks(state: BotState, now: number, seed: Seed = {}): string[] {
   const added: string[] = []
@@ -97,7 +100,7 @@ export function ensureTracks(state: BotState, now: number, seed: Seed = {}): str
     state.markets[market] ??= { source: null, lastBarT: 0, lastClose: 0, lastOkAt: 0, failures: 0 }
     for (const strategy of STRATEGY_IDS) {
       const id = `${market}:${strategy}`
-      if (state.tracks[id]) continue
+      if (state.tracks[id] || !runsOn(strategy, market)) continue
       state.tracks[id] = makeTrack(market, strategy, now, seed)
       added.push(id)
     }
@@ -114,6 +117,7 @@ export function candidateProblem(c: any): string | null {
   if (typeof c.key !== 'string' || !/^[a-z0-9][a-z0-9-]{1,30}$/.test(c.key)) return 'key must be 2-31 lower-case letters, digits or dashes'
   if (!BOT_MARKETS.includes(c.market)) return `unknown market ${c.market}`
   if (!STRATEGY_IDS.includes(c.strategy)) return `unknown strategy ${c.strategy}`
+  if (!runsOn(c.strategy, c.market)) return `${c.strategy} runs on ${STRATEGIES[c.strategy as StrategyId].markets!.join(', ')} only`
   if (!c.params || typeof c.params !== 'object') return 'params missing'
   for (const [k, v] of Object.entries(c.params)) {
     if (!KNOWN_PARAMS.has(k)) return `unknown setting ${k}`
@@ -159,7 +163,7 @@ export function syncCandidates(state: BotState, list: unknown, now: number): Les
 
 export function initState(now: number, seed: Seed = {}): BotState {
   const tracks: Record<string, Track> = {}
-  for (const market of BOT_MARKETS) for (const strategy of STRATEGY_IDS) tracks[`${market}:${strategy}`] = makeTrack(market, strategy, now, seed)
+  for (const market of BOT_MARKETS) for (const strategy of STRATEGY_IDS) if (runsOn(strategy, market)) tracks[`${market}:${strategy}`] = makeTrack(market, strategy, now, seed)
   const feed = () => ({ source: null, lastBarT: 0, lastClose: 0, lastOkAt: 0, failures: 0 })
   return {
     v: 1,

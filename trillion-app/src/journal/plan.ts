@@ -7,7 +7,7 @@
  */
 import { sessionOf, tradeMs } from './eval'
 import { futuresRoot, POINT_VALUE, zonedToUtc, zoneOffset } from './imports'
-import { outcome, type JTrade } from './model'
+import { outcome, type JournalData, type JTrade } from './model'
 
 export interface PlanRules {
   /** Trades allowed per session. */
@@ -33,6 +33,11 @@ export const DEFAULT_CHECKLIST = [
 ]
 
 export const DEFAULT_PLAN: Omit<PlanRules, 'since' | 'updatedAt'> = { maxTrades: 1, maxLosses: 1, cooldownMin: 15, checklist: DEFAULT_CHECKLIST }
+
+/** The plan in force: the saved one, or the default with no checklist expected yet. */
+export function planOf(data: Pick<JournalData, 'plan'>): PlanRules {
+  return data.plan ?? { ...DEFAULT_PLAN, since: Infinity, updatedAt: 0 }
+}
 
 export type CheckResult = 'win' | 'loss' | 'even' | 'skipped'
 
@@ -311,4 +316,18 @@ export function nextSessionOpen(now: number): number {
     if (at > now) return at
   }
   return now
+}
+
+/** Minutes to stay out before and after a high-impact US release. */
+export const NEWS_GAP_MIN = 10
+
+/**
+ * High-impact US news within the gap either side of now: what it is and when the checklist opens again.
+ * Null when clear. `news` is the week's calendar (Forex Factory rows: title, currency, impact, time).
+ */
+export function newsHold(news: { title: string; currency: string; impact: string; t: number }[] | null | undefined, now: number): { until: number; titles: string[]; at: number } | null {
+  const gap = NEWS_GAP_MIN * 60_000
+  const near = (news ?? []).filter((e) => e.currency === 'USD' && e.impact === 'High' && Math.abs(e.t - now) < gap)
+  if (!near.length) return null
+  return { until: Math.max(...near.map((e) => e.t + gap)), titles: [...new Set(near.map((e) => e.title))], at: Math.min(...near.map((e) => e.t)) }
 }

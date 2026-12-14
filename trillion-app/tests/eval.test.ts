@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { APEX_25K_TRADOVATE, APEX_50K_TRADOVATE, cleanEval, evalAlert, evalRiskLine, evalStatus, localDate, minis, sessionOf, tradeMs, type EvalRules } from '../src/journal/eval'
+import { APEX_25K_TRADOVATE, APEX_50K_TRADOVATE, cleanEval, evalAlert, evalStatus, localDate, minis, sessionOf, tradeMs, type EvalRules } from '../src/journal/eval'
 import type { JournalData, JTrade } from '../src/journal/model'
 
 // In-memory stand-in for Netlify Blobs.
@@ -64,7 +64,6 @@ describe('evaluation tracker', () => {
     expect(evalStatus(r, [win], '2026-12-03')).toMatchObject({ balance: 25_640, threshold: 24_000, room: 1_640, budget: 500, level: 'ok', estimated: false })
     const next = evalStatus(r, [win], '2026-12-04')
     expect(next).toMatchObject({ threshold: 24_640, room: 1_000, toTarget: 860, budget: 500, lossesLeft: 2, daysLeft: null, level: 'ok' })
-    expect(evalRiskLine(r, next, 450, 'NQ', 'MNQ')).toBe('Apex 25K evaluation: $500 room; 1 NQ at this stop uses 90% of it, 1 MNQ 9%.')
     expect(evalStatus(r, [tr('2026-12-03', 100, { size: 5 })], '2026-12-04').level).toBe('warn') // over 4 minis
     // A losing session uses up the daily limit; the next session starts with it fresh and the threshold unchanged.
     const day = [win, tr('2026-12-04', -300), tr('2026-12-04', -230)]
@@ -212,11 +211,6 @@ describe('evaluation tracker', () => {
     expect(evalAlert(rules({ alerted: 'warn' }), evalStatus(rules(), [tr('2026-12-02', 3_100)], '2026-12-02'))?.title).toBe('Apex 50K evaluation: target reached')
   })
 
-  it('writes the evaluation line for a setup alert', () => {
-    const s = evalStatus(rules(), [tr('2026-12-10', -350)], '2026-12-10')
-    expect(evalRiskLine(rules(), s, 450, 'NQ', 'MNQ')).toBe('Apex 50K evaluation: $1,650 room; 1 NQ at this stop uses 27% of it, 1 MNQ 3%.')
-  })
-
   it('knows the local day in the saved time zone', () => {
     expect(localDate(Date.UTC(2026, 11, 14, 5), 'America/Phoenix')).toBe('2026-12-13')
     expect(localDate(Date.UTC(2026, 11, 14, 5), 'UTC')).toBe('2026-12-14')
@@ -237,7 +231,7 @@ describe('evaluation checks after an import', () => {
     expect(saved.evals![0].alerted).toBe('warn')
   })
 
-  it('warns the phone when a sync takes an evaluation into danger, and adds the room to ICC entries', async () => {
+  it('warns the phone when a sync takes an evaluation into danger, and keeps it off ICC swing alerts', async () => {
     process.env.VAPID_PUBLIC_KEY = 'test-public'
     process.env.VAPID_PRIVATE_KEY = 'test-private'
     try {
@@ -253,10 +247,11 @@ describe('evaluation checks after an import', () => {
       await addToJournal([tr('2026-12-04', 50)], now) // still in danger: no second ping
       expect(sent).toHaveLength(1)
 
-      await sendAlerts([{ kind: 'setup', t: now, track: 'NAS100:icc', market: 'NAS100', strategy: 'icc', side: 'short', taken: false, type: 'market', entry: 25_940, stop: 25_952.5, target: 25_880 }], now)
+      // ICC is a gold swing setup; prop evaluations close every day, so no evaluation line.
+      await sendAlerts([{ kind: 'setup', t: now, track: 'GOLD:icc', market: 'GOLD', strategy: 'icc', side: 'long', taken: false, type: 'market', entry: 4_200, stop: 4_180, target: 4_260 }], now)
       expect(sent).toHaveLength(2)
-      expect(sent[1].payload.title).toBe('ICC: Short Nasdaq 100 (NQ)')
-      expect(sent[1].payload.body).toContain('Apex 50K evaluation: $410 room; 1 NQ at this stop uses 61% of it, 1 MNQ 6%.')
+      expect(sent[1].payload.title).toBe('ICC: Long Gold (GC)')
+      expect(sent[1].payload.body).not.toContain('evaluation')
     } finally {
       delete process.env.VAPID_PUBLIC_KEY
       delete process.env.VAPID_PRIVATE_KEY

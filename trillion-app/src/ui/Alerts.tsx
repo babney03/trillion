@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { cleanPrefs, type AlertPrefs } from '../bot/alerts'
-import type { BotMarket } from '../bot/types'
 import { Notice } from './bits'
 
 const PIN_KEY = 'trillion.pin'
@@ -23,13 +22,6 @@ async function post(body: unknown) {
   return j
 }
 
-const ICC_MARKETS: [BotMarket, string][] = [
-  ['NAS100', 'Nasdaq (NQ)'],
-  ['SP500', 'S&P 500 (ES)'],
-  ['GOLD', 'Gold (GC)'],
-  ['OIL', 'Oil (CL)'],
-  ['BTC', 'Bitcoin'],
-]
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const mins = (v: string) => {
@@ -80,7 +72,7 @@ export function AlertsPanel() {
       const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register('/sw.js'))
       await navigator.serviceWorker.ready
       const s = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(server!.publicKey!) as BufferSource }))
-      await post({ action: 'subscribe', subscription: s.toJSON(), prefs, pin, label: isIOS() ? 'iPhone' : navigator.platform })
+      await post({ action: 'subscribe', subscription: s.toJSON(), prefs: { ...prefs, tz: deviceZone() }, pin, label: isIOS() ? 'iPhone' : navigator.platform })
       localStorage.setItem(PIN_KEY, pin)
       setSub(s)
       return 'Alerts are on for this device. A welcome notification is on its way.'
@@ -96,7 +88,9 @@ export function AlertsPanel() {
       return 'Alerts are off for this device.'
     })
 
-  const save = (next: AlertPrefs) => {
+  const save = (p: AlertPrefs) => {
+    // The brief and the reminder follow this device's clock.
+    const next = { ...p, tz: deviceZone() }
     setPrefs(next)
     localStorage.setItem(PREFS_KEY, JSON.stringify(next))
     if (sub) run(async () => (await post({ action: 'prefs', endpoint: sub.endpoint, prefs: next, pin }), 'Saved.'))
@@ -106,7 +100,7 @@ export function AlertsPanel() {
   return (
     <div className="panel panel-body" style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
       <p className="small muted">
-        A notification when your strategy or a trial finds a setup (market, entry, stop, target), when an SCI ICC setup forms, and when a paper trade closes. Setups are only sent for the latest bars, never in a flood after an outage.
+        A notification when your strategy or a trial finds a setup (market, entry, stop, target), when an SCI ICC gold swing setup forms, and when a paper trade closes. On weekdays, a brief before the New York open and a reminder near the end of the session. Setups are only sent for the latest bars, never in a flood after an outage.
       </p>
       {!server.enabled ? (
         <Notice>{server.reason ?? 'Alerts are not available.'}</Notice>
@@ -161,30 +155,36 @@ export function AlertsPanel() {
             ))}
           </fieldset>
           <fieldset className="alert-prefs">
-            <legend className="small muted">SCI ICC, for trading it yourself</legend>
+            <legend className="small muted">SCI ICC on gold, for swing trades</legend>
             <label className="check">
               <input type="checkbox" checked={prefs.icc} onChange={(e) => save({ ...prefs, icc: e.target.checked })} />
-              <span>ICC entries: entry, stop and target, distance in points, and risk per contract</span>
+              <span>ICC entries: entry, stop and target, the distance, and risk per GC contract or XAUUSD lot</span>
             </label>
             <label className="check">
               <input type="checkbox" checked={prefs.iccEarly} disabled={!prefs.icc} onChange={(e) => save({ ...prefs, iccEarly: e.target.checked })} />
               <span>Heads-ups while one forms: the daily break, the 4-hour pullback, and if it is cancelled</span>
             </label>
-            <div className="cluster" role="group" aria-label="ICC markets">
-              {ICC_MARKETS.map(([m, label]) => (
-                <button
-                  key={m}
-                  type="button"
-                  className="chip"
-                  aria-pressed={prefs.iccMarkets.includes(m)}
-                  disabled={!prefs.icc}
-                  onClick={() => save({ ...prefs, iccMarkets: prefs.iccMarkets.includes(m) ? prefs.iccMarkets.filter((x) => x !== m) : [...prefs.iccMarkets, m] })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="small muted">ICC runs on the daily and 4-hour chart, so setups are rare and stay valid for hours, not minutes. Prices come from the index perps, which trade a few points off the futures: place your order by the point distances.</p>
+            <p className="small muted">ICC runs on gold only, on the daily and 4-hour chart, as SCI trades it: setups are rare, stay valid for hours, and can be held for days. Prices come from the gold perp, a little off your broker's: place your order by the distances.</p>
+          </fieldset>
+          <fieldset className="alert-prefs">
+            <legend className="small muted">Every weekday</legend>
+            {(
+              [
+                ['brief', 'Morning brief before the New York open', 'US news times, what your evaluation can lose today, your plan, Nasdaq levels. Opens the checklist.', 360],
+                ['wrap', 'Session wrap', 'Mark how your trade went, import the day’s trades, two lines in the journal.', 810],
+              ] as const
+            ).map(([k, label, hint, dflt]) => (
+              <div key={k} className="cluster" style={{ alignItems: 'flex-start' }}>
+                <label className="check grow">
+                  <input type="checkbox" checked={prefs[k] !== null} onChange={(e) => save({ ...prefs, [k]: e.target.checked ? dflt : null })} />
+                  <span>{label}<span className="tiny faint" style={{ display: 'block' }}>{hint}</span></span>
+                </label>
+                {prefs[k] !== null && (
+                  <input type="time" aria-label={`${label} time`} style={{ width: 120 }} value={hhmm(prefs[k]!)} onChange={(e) => e.target.value && save({ ...prefs, [k]: mins(e.target.value) })} />
+                )}
+              </div>
+            ))}
+            <p className="small muted">Your time ({deviceZone().replace(/_/g, ' ')}). New York opens at 9:30 am Eastern.</p>
           </fieldset>
           <fieldset className="alert-prefs">
             <legend className="small muted">When</legend>

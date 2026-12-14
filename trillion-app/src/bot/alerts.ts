@@ -49,7 +49,7 @@ export interface AlertPrefs {
   trials: boolean
   /** Paper trades closing, with the result. */
   closed: boolean
-  /** SCI ICC entries on the markets in iccMarkets. */
+  /** SCI ICC entries (gold swing setups; see iccMarkets). */
   icc: boolean
   /** ICC heads-ups while a setup forms: the daily break, the 4-hour pullback, and a cancel if it fails. */
   iccEarly: boolean
@@ -58,25 +58,41 @@ export interface AlertPrefs {
   evals: boolean
   /** Quiet outside these hours. Null means any time. */
   hours: AlertHours | null
+  /** Morning brief before the New York open, minutes after midnight in `tz`, weekdays. Null is off. */
+  brief: number | null
+  /** Reminder near the end of the session to mark the checklist and import trades. Null is off. */
+  wrap: number | null
+  /** The device's time zone, for the brief and the reminder. */
+  tz: string
 }
 
-export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['NAS100', 'SP500'], evals: true, hours: null }
+/** Markets SCI ICC runs on: gold only, as a high-timeframe swing setup. */
+export const ICC_MARKETS = BOT_MARKETS.filter((m) => !STRATEGIES.icc.markets || STRATEGIES.icc.markets.includes(m))
+
+export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['GOLD'], evals: true, hours: null, brief: 360, wrap: 810, tz: 'UTC' }
+
+const isZone = (z: unknown): z is string => typeof z === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(z) && z.length <= 40
 
 /** Validate preferences coming from a device. Anything missing takes the default. */
 export function cleanPrefs(p: any): AlertPrefs {
   const mins = (x: unknown) => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 1440 ? x : null)
   const h = p?.hours
   const from = mins(h?.from), to = mins(h?.to)
-  const tz = typeof h?.tz === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(h.tz) && h.tz.length <= 40 ? h.tz : 'UTC'
+  const tz = isZone(h?.tz) ? h.tz : 'UTC'
+  const markets = Array.isArray(p?.iccMarkets) ? ICC_MARKETS.filter((m) => p.iccMarkets.includes(m)) : []
   return {
     mine: p?.mine !== false,
     trials: p?.trials !== false,
     closed: p?.closed !== false,
     icc: p?.icc !== false,
     iccEarly: p?.iccEarly !== false,
-    iccMarkets: Array.isArray(p?.iccMarkets) ? BOT_MARKETS.filter((m) => p.iccMarkets.includes(m)) : DEFAULT_PREFS.iccMarkets,
+    // Older settings named markets ICC no longer runs on: back to gold.
+    iccMarkets: markets.length ? markets : DEFAULT_PREFS.iccMarkets,
     evals: p?.evals !== false,
     hours: from !== null && to !== null ? { from, to, tz, weekdays: h.weekdays === true } : null,
+    brief: p?.brief === null ? null : (mins(p?.brief) ?? DEFAULT_PREFS.brief),
+    wrap: p?.wrap === null ? null : (mins(p?.wrap) ?? DEFAULT_PREFS.wrap),
+    tz: isZone(p?.tz) ? p.tz : from !== null ? tz : 'UTC',
   }
 }
 
@@ -114,10 +130,11 @@ export function wanted(e: AlertEvent, prefs: AlertPrefs, now = Date.now()): bool
 }
 
 /** The futures contracts each market follows, for points and risk per contract in alerts. */
-export const FUTURES: Partial<Record<BotMarket, { mini: string; micro: string; perPoint: number; tick: number }>> = {
+export const FUTURES: Partial<Record<BotMarket, { mini: string; micro: string; perPoint: number; tick: number; cfd?: string }>> = {
   NAS100: { mini: 'NQ', micro: 'MNQ', perPoint: 20, tick: 0.25 },
   SP500: { mini: 'ES', micro: 'MES', perPoint: 50, tick: 0.25 },
-  GOLD: { mini: 'GC', micro: 'MGC', perPoint: 100, tick: 0.1 },
+  // 1 GC is 100 ounces, the same as 1 lot of XAUUSD; 1 MGC is 10 ounces, 0.1 lot.
+  GOLD: { mini: 'GC', micro: 'MGC', perPoint: 100, tick: 0.1, cfd: 'XAUUSD' },
   OIL: { mini: 'CL', micro: 'MCL', perPoint: 1000, tick: 0.01 },
 }
 
@@ -158,10 +175,13 @@ function formatIcc(e: AlertEvent): { title: string; body: string; tag: string } 
   const rr = risk > 0 ? reward / risk : 0
   const pts = (x: number) => (fut ? `${(Math.round(x / fut.tick) * fut.tick).toLocaleString('en-US', { maximumFractionDigits: 2 })} pts` : p(x))
   const why = e.ref ? ` Daily broke ${p(e.ref.level)} ${up}, the 4-hour pulled back and has broken ${up} again.` : ''
-  const money = fut ? ` Risk ${usd(risk * fut.perPoint)} per ${fut.mini}, ${usd(risk * fut.perPoint / 10)} per ${fut.micro}. Prices are the index perp; on ${fut.mini} place by points from your fill.` : ''
+  const per = (one: string, lots: string) => (fut?.cfd ? `${one} or ${lots} lot ${fut.cfd}` : one)
+  const money = fut
+    ? ` Risk ${usd(risk * fut.perPoint)} per ${per(fut.mini, '1')}, ${usd(risk * fut.perPoint / 10)} per ${per(fut.micro, '0.1')}. Prices are from the ${name.toLowerCase()} perp and sit a little off your broker's; place by distance from your fill.`
+    : ''
   return {
     title: `ICC: ${long ? 'Long' : 'Short'} ${label}`,
-    body: `Entry about ${p(e.entry)}, stop ${p(e.stop)} (${pts(risk)}), target ${p(e.target)} (${pts(reward)}, ${rr.toFixed(1)}R).${why}${money}`,
+    body: `Entry about ${p(e.entry)}, stop ${p(e.stop)} (${pts(risk)}), target ${p(e.target)} (${pts(reward)}, ${rr.toFixed(1)}R).${why} A swing trade: it can take days.${money}`,
     tag: `${e.track}:setup:${e.t}`,
   }
 }
