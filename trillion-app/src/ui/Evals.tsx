@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { APEX_25K_TRADOVATE, EVAL_PRESETS, evalStatus, type EvalLevel, type EvalRules, type EvalStatus, type Trailing } from '../journal/eval'
+import { APEX_25K_TRADOVATE, EVAL_PRESETS, evalStatus, sessionOf, type EvalLevel, type EvalRules, type EvalStatus, type Trailing } from '../journal/eval'
 import { dateKey, type JournalData } from '../journal/model'
 import { Notice, Seg } from './bits'
-import { fmtSigned, tone } from './format'
+import { fmtSigned, stamp, tone } from './format'
 
 const usd = (x: number) => `${x < 0 ? '−' : ''}$${Math.abs(Math.round(x)).toLocaleString('en-US')}`
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -34,7 +34,6 @@ function Snapshot({ r, post }: { r: EvalRules; post: Post }) {
   const [open, setOpen] = useState(false)
   const [bal, setBal] = useState('')
   const [thr, setThr] = useState('')
-  const [date, setDate] = useState(() => dateKey(new Date()))
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   if (!open)
@@ -52,7 +51,7 @@ function Snapshot({ r, post }: { r: EvalRules; post: Post }) {
         setBusy(true)
         setErr('')
         try {
-          await post({ action: 'saveEval', eval: { ...r, snapshot: { date, balance: bal, threshold: thr || null } } })
+          await post({ action: 'saveEval', eval: { ...r, snapshot: { at: Date.now(), balance: bal, threshold: thr || null } } })
           setOpen(false)
         } catch (x) {
           setErr(x instanceof Error ? x.message : String(x))
@@ -64,25 +63,21 @@ function Snapshot({ r, post }: { r: EvalRules; post: Post }) {
       <div className="jform-grid">
         <label className="field">
           Balance
-          <input inputMode="decimal" autoComplete="off" value={bal} onChange={(e) => setBal(e.target.value)} placeholder="50,640" required />
+          <input inputMode="decimal" autoComplete="off" value={bal} onChange={(e) => setBal(e.target.value)} placeholder="25,350" required />
         </label>
         <label className="field">
           Liquidation threshold
-          <input inputMode="decimal" autoComplete="off" value={thr} onChange={(e) => setThr(e.target.value)} placeholder="48,640" />
-        </label>
-        <label className="field">
-          As of the end of
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          <input inputMode="decimal" autoComplete="off" value={thr} onChange={(e) => setThr(e.target.value)} placeholder="24,350" />
         </label>
       </div>
-      <p className="small muted">Copy these from your Apex dashboard after you finish trading. Trades after this day are added on top.</p>
+      <p className="small muted">Copy these from your Apex dashboard after you finish trading. Trades you take after now are added on top. Leave the threshold empty if you cannot find it.</p>
       {err && <Notice bad>{err}</Notice>}
       <div className="cluster">
         <button className="btn primary small" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         <button className="btn ghost small" type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
         {r.snapshot && (
           <button className="btn ghost small" type="button" disabled={busy} onClick={() => post({ action: 'saveEval', eval: { ...r, snapshot: null } }).then(() => setOpen(false))}>
-            Clear the reading from {shortDate(r.snapshot.date)}
+            Clear the reading from {stamp(r.snapshot.at)}
           </button>
         )}
       </div>
@@ -102,7 +97,7 @@ function EvalCard({ r, s, post, onEdit }: { r: EvalRules; s: EvalStatus; post: P
           <h2 style={{ margin: 0 }}>{r.name}</h2>
           <p className="small muted" style={{ margin: 0 }}>
             {r.account} · since {shortDate(r.start)}
-            {r.snapshot ? ` · dashboard reading ${shortDate(r.snapshot.date)}` : ''}
+            {r.snapshot ? ` · dashboard reading ${stamp(r.snapshot.at)}` : ''}
           </p>
         </div>
         <div className="cluster">
@@ -134,7 +129,7 @@ function EvalCard({ r, s, post, onEdit }: { r: EvalRules; s: EvalStatus; post: P
       <dl className="stats">
         <div className="stat"><dt>Balance</dt><dd className="num">{usd(s.balance)}</dd></div>
         <div className="stat">
-          <dt>Today</dt>
+          <dt>This session</dt>
           <dd className={`num ${tone(s.today.pnl)}`}>{s.today.trades ? fmtSigned(s.today.pnl, 0) : '—'}</dd>
         </div>
         {s.dailyLeft !== null && <div className="stat"><dt>Daily loss left</dt><dd className="num">{usd(s.dailyLeft)}</dd></div>}
@@ -236,7 +231,7 @@ function EvalForm({ initial, accounts, firstDay, post, onDone }: { initial: Eval
         {field('feePerContract', 'Commission ($/contract)', { placeholder: '0' })}
       </div>
       <p className="small muted">
-        Best day cap is a consistency rule: the most one day may be of your total profit. Commission is per contract, round trip. Apex 25K fills in your evaluation: $1,500 target, $1,000 drawdown that trails your highest balance including open profit, 4 contracts; add the days allowed if Apex shows one. Apex 50K fills in what third-party guides list for 2026: $3,000 target, $2,000 drawdown, 6 contracts, 30 days. Imported Tradovate P&amp;L is before commission: add yours above, or update from your dashboard after each session.
+        Best day cap is a consistency rule: the most one day may be of your total profit. Commission is per contract, round trip. Apex 25K fills in your evaluation: $1,500 target, $1,000 drawdown that trails your end-of-day balance, $500 daily loss limit, 4 contracts, $3.10 commission; add the days allowed if Apex shows one. Apex 50K fills in what third-party guides list for 2026: $3,000 target, $2,000 drawdown, 6 contracts, 30 days. Imported Tradovate P&amp;L is before commission: add yours above, or update from your dashboard after each session.
       </p>
       {err && <Notice bad>{err}</Notice>}
       <div className="cluster">
@@ -270,7 +265,7 @@ function EvalForm({ initial, accounts, firstDay, post, onDone }: { initial: Eval
 /** Prop firm evaluations on the My trades page: distance to the target and to failing, from imported trades. */
 export function Evals({ data, post, adding, onAdding }: { data: JournalData; post: Post; adding: boolean; onAdding: (v: boolean) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
-  const today = dateKey(new Date())
+  const today = sessionOf(Date.now())
   const accounts = [...new Set(data.trades.map((t) => t.account).filter((a): a is string => !!a))]
   const firstDay = (account: string) => data.trades.filter((t) => t.account === account).map((t) => t.date).sort()[0]
   const evals = data.evals ?? []

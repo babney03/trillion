@@ -1,6 +1,6 @@
 import webpush from 'web-push'
 import { cleanPrefs, formatAlert, FUTURES, inHours, wanted, type AlertEvent, type AlertPrefs } from '../../src/bot/alerts'
-import { evalAlert, evalRiskLine, evalStatus, isLive, localDate } from '../../src/journal/eval'
+import { evalAlert, evalRiskLine, evalStatus, isLive, sessionOf } from '../../src/journal/eval'
 import type { JournalData } from '../../src/journal/model'
 import { store } from './cycle'
 
@@ -52,7 +52,7 @@ async function evalLinesFor(s: Store, events: AlertEvent[], now: number): Promis
   const icc = events.filter((e) => e.strategy === 'icc' && e.kind === 'setup' && FUTURES[e.market])
   if (!icc.length) return out
   const j = (await s.get(JOURNAL, { type: 'json' }).catch(() => null)) as JournalData | null
-  const live = (j?.evals ?? []).map((r) => ({ r, st: evalStatus(r, j?.trades ?? [], localDate(now, r.tz)) })).filter((x) => isLive(x.st)).slice(0, 2)
+  const live = (j?.evals ?? []).map((r) => ({ r, st: evalStatus(r, j?.trades ?? [], sessionOf(now)) })).filter((x) => isLive(x.st)).slice(0, 2)
   if (!live.length) return out
   for (const e of icc) {
     const f = FUTURES[e.market]!
@@ -93,7 +93,7 @@ export async function checkEvals(data: JournalData, now = Date.now(), push = tru
   let changed = false
   const msgs: { title: string; body: string; tag: string }[] = []
   for (const r of data.evals) {
-    const st = evalStatus(r, data.trades, localDate(now, r.tz))
+    const st = evalStatus(r, data.trades, sessionOf(now))
     const msg = evalAlert(r, st)
     if (msg) msgs.push(msg)
     if (r.alerted !== st.level) {

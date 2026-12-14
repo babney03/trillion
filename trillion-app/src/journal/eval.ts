@@ -7,14 +7,14 @@
  * floor: if a trade went further in your favour before you closed it, the real threshold is higher.
  * A reading typed in from the firm's dashboard (the snapshot) re-anchors everything to the exact numbers.
  */
-import { futuresRoot, POINT_VALUE } from './imports'
+import { futuresRoot, POINT_VALUE, zonedToUtc, zoneOffset } from './imports'
 import { isDate, type JTrade } from './model'
 
 export type Trailing = 'intraday' | 'eod' | 'static'
 
 export interface EvalSnapshot {
-  /** The balance and threshold were read at the end of this local day (its trades are included). */
-  date: string
+  /** When the balance and threshold were read; trades entered before then are in them. */
+  at: number
   balance: number
   /** Liquidation threshold shown by the firm, if known. */
   threshold: number | null
@@ -55,23 +55,25 @@ export interface EvalRules {
 type Preset = Omit<EvalRules, 'id' | 'account' | 'start' | 'tz' | 'snapshot' | 'createdAt' | 'updatedAt'>
 
 /**
- * The owner's Apex 25K evaluation on Tradovate, as they gave it (14 Dec 2026): $1,500 target, $1,000
- * drawdown trailing intraday (on the highest balance including open profit), up to 4 minis. Days
- * allowed and commission were not known, so they are left out (add them in the form if Apex shows them).
+ * The owner's Apex 25K evaluation on Tradovate (14 Dec 2026): $1,500 target, $1,000 drawdown trailing
+ * the end-of-day balance, up to 4 minis, as they gave it. The $500 daily loss limit is inferred: their
+ * Tradovate export shows an automatic liquidation the moment the session reached about -$500. Commission
+ * $3.10 per contract round trip is what their imported trades and dashboard balance differ by.
+ * Days allowed were not known, so none is set.
  */
 export const APEX_25K_TRADOVATE: Preset = {
   name: 'Apex 25K evaluation',
   size: 25_000,
   target: 1_500,
   drawdown: 1_000,
-  trailing: 'intraday',
+  trailing: 'eod',
   lockAt: null,
-  dailyLoss: null,
+  dailyLoss: 500,
   maxMinis: 4,
   consistency: null,
   days: null,
   minDays: null,
-  feePerContract: 0,
+  feePerContract: 3.1,
 }
 
 /**
@@ -163,56 +165,88 @@ export function tradeRisk(t: JTrade): number | undefined {
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
 
+/** The moment a trade was entered, from its local date and time in the device's zone. No time: the end of that day. */
+export function tradeMs(t: Pick<JTrade, 'date' | 'time'>, tz: string): number {
+  const [y, m, d] = t.date.split('-').map(Number)
+  const [hh, mm] = (t.time ?? '23:59').split(':').map(Number)
+  const wall = Date.UTC(y, m - 1, d, hh, mm)
+  try {
+    return zonedToUtc(wall, tz)
+  } catch {
+    return wall
+  }
+}
+
+/**
+ * The trading session a moment belongs to, named for the day it closes. Futures sessions run from the
+ * 5 pm Chicago open to the 4 pm close, so Sunday evening trades count towards Monday, as prop firms count them.
+ */
+export function sessionOf(ms: number): string {
+  const local = new Date(ms + zoneOffset('America/Chicago', ms) * 60_000)
+  const roll = local.getUTCHours() >= 16 ? 1 : 0
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + roll)).toISOString().slice(0, 10)
+}
+
 /** The evaluation's closed trades, oldest first. */
 export function evalTrades(r: EvalRules, trades: JTrade[]): JTrade[] {
   return trades
     .filter((t) => t.account === r.account && t.date >= r.start && t.pnl !== undefined)
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    .map((t) => ({ t, ms: tradeMs(t, r.tz) }))
+    .sort((a, b) => a.ms - b.ms || a.t.createdAt - b.t.createdAt || a.t.id.localeCompare(b.t.id))
+    .map((x) => x.t)
 }
 
+/** `today` is the current session (see sessionOf). */
 export function evalStatus(r: EvalRules, all: JTrade[], today: string): EvalStatus {
   const trades = evalTrades(r, all)
   const notes: string[] = []
   const snap = r.snapshot
   const lock = r.lockAt ?? Infinity
-  // Starting point: the account size, or the dashboard reading.
-  let balance = snap ? snap.balance : r.size
-  let peak = snap ? Math.max(snap.balance, snap.threshold !== null ? snap.threshold + r.drawdown : -Infinity) : r.size
+  const fee = r.feePerContract
+  const msOf = new Map(trades.map((t) => [t, tradeMs(t, r.tz)]))
+  const day = (t: JTrade) => sessionOf(msOf.get(t)!)
   const fixed = r.trailing === 'static' ? (snap?.threshold ?? r.size - r.drawdown) : null
-  const thr = () => fixed ?? Math.min(peak - r.drawdown, lock)
-  let threshold = thr()
-  let breached = false
-  const after = trades.filter((t) => !snap || t.date > snap.date)
-  const byDay = new Map<string, number>()
-  for (const t of trades) byDay.set(t.date, (byDay.get(t.date) ?? 0) + netPnl(t, r.feePerContract))
-  let day = ''
-  for (const t of after) {
-    if (t.date !== day) {
-      // End-of-day trailing moves the threshold with the previous day's closing balance.
-      if (r.trailing === 'eod' && day) {
-        peak = Math.max(peak, balance)
-        threshold = thr()
+  const thrOf = (peak: number) => fixed ?? Math.min(peak - r.drawdown, lock)
+  /** Replay trades from a balance and high-water mark, trailing as the rules say; sessions before `upTo` are closed. */
+  const walk = (list: JTrade[], balance: number, peak: number, upTo: string) => {
+    let breached = false
+    let cur = ''
+    for (const t of list) {
+      const d = day(t)
+      // End-of-day trailing moves with each finished session's closing balance.
+      if (d !== cur) {
+        if (r.trailing === 'eod' && cur) peak = Math.max(peak, balance)
+        cur = d
       }
-      day = t.date
+      balance += netPnl(t, fee)
+      if (r.trailing === 'intraday') peak = Math.max(peak, balance)
+      if (balance <= thrOf(peak)) breached = true
     }
-    balance += netPnl(t, r.feePerContract)
-    if (r.trailing === 'intraday') {
-      peak = Math.max(peak, balance)
-      threshold = thr()
-    }
-    if (balance <= threshold) breached = true
+    if (r.trailing === 'eod' && cur && cur < upTo) peak = Math.max(peak, balance)
+    return { balance, peak, breached }
   }
-  // A finished day counts for end-of-day trailing once it is over.
-  if (r.trailing === 'eod' && day && day < today) {
-    peak = Math.max(peak, balance)
-    threshold = thr()
+  // Starting point: the account size, or the dashboard reading (with the high-water mark it implies).
+  let list = trades
+  let start = { balance: r.size, peak: r.size }
+  if (snap) {
+    list = trades.filter((t) => msOf.get(t)! > snap.at)
+    let peak = snap.balance
+    if (snap.threshold !== null) peak = Math.max(peak, snap.threshold + r.drawdown)
+    else if (r.trailing !== 'static') peak = Math.max(peak, walk(trades.filter((t) => msOf.get(t)! <= snap.at), r.size, r.size, sessionOf(snap.at)).peak)
+    start = { balance: snap.balance, peak }
   }
+  const w = walk(list, start.balance, start.peak, today)
+  const { balance, peak, breached } = w
+  const threshold = thrOf(peak)
+  const after = list
+  const byDay = new Map<string, number>()
+  for (const t of trades) byDay.set(day(t), (byDay.get(day(t)) ?? 0) + netPnl(t, fee))
   const locked = r.trailing !== 'static' && r.lockAt !== null && peak - r.drawdown >= r.lockAt
   const room = balance - threshold
   const profit = balance - r.size
   const toTarget = Math.max(0, r.target - profit)
-  const todayTrades = trades.filter((t) => t.date === today)
-  const todayPnl = todayTrades.reduce((a, t) => a + netPnl(t, r.feePerContract), 0)
+  const todayTrades = trades.filter((t) => day(t) === today)
+  const todayPnl = todayTrades.reduce((a, t) => a + netPnl(t, fee), 0)
   const dailyLeft = r.dailyLoss !== null ? r.dailyLoss + Math.min(0, todayPnl) : null
   const budget = Math.max(0, Math.min(room, dailyLeft ?? Infinity))
   const tradingDays = byDay.size
@@ -243,6 +277,7 @@ export function evalStatus(r: EvalRules, all: JTrade[], today: string): EvalStat
 
   if (breached && room > 0) notes.push('The balance touched the threshold after a trade, which fails an evaluation even if it recovered. Check your dashboard.')
   if (profit >= r.target && !passedDays) notes.push(`Target reached; ${r.minDays! - tradingDays} more trading day${r.minDays! - tradingDays === 1 ? '' : 's'} needed.`)
+  if (dailyLeft !== null && dailyLeft <= 0) notes.push('The daily loss limit is used up for this session. Firms normally lock the account until the session closes at 4 pm Chicago time.')
   if (r.maxMinis !== null && maxMinisUsed > r.maxMinis) notes.push(`A trade used ${maxMinisUsed} contracts (in minis); the limit is ${r.maxMinis}.`)
   if (bestDayPct !== null && r.consistency !== null && bestDayPct > r.consistency) notes.push(`Best day is ${Math.round(bestDayPct)}% of total profit, above the ${r.consistency}% consistency rule.`)
   if (estimated) notes.push('The trailing threshold here uses closed trades only. Open profit you gave back also moves it, so the real one can be higher: type in your dashboard numbers to be exact.')
@@ -295,8 +330,8 @@ export function cleanEval(x: any, now: number): EvalRules | string {
   if (drawdown >= size) return 'The drawdown must be smaller than the account.'
   const s = x.snapshot
   const snapshot: EvalSnapshot | null =
-    s && isDate(s.date) && num(s.balance, 0, 100_000_000) !== null
-      ? { date: s.date, balance: num(s.balance, 0, 100_000_000)!, threshold: num(s.threshold, 0, 100_000_000) }
+    s && num(s.balance, 0, 100_000_000) !== null
+      ? { at: num(s.at, 1e12, 1e14) ?? now, balance: num(s.balance, 0, 100_000_000)!, threshold: num(s.threshold, 0, 100_000_000) }
       : null
   if (snapshot && snapshot.threshold !== null && snapshot.threshold >= snapshot.balance) return 'The threshold must be below the balance.'
   return {

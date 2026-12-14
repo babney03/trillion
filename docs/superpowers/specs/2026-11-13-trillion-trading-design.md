@@ -176,8 +176,13 @@ check that tunes on one window and scores on the next.
   fixed), an optional lock level, daily loss limit, contract limit (in minis;
   10 micros = 1), days allowed, minimum days, best-day cap and commission per
   contract. Buttons fill in the owner's Apex 25K evaluation on Tradovate
-  ($1,500 target, $1,000 trailing drawdown, 4 minis, as the owner gave it)
-  and the Apex 50K as third-party guides list it in 2026.
+  ($1,500 target, $1,000 drawdown trailing the end-of-day balance, $500
+  daily loss limit, 4 minis, $3.10 commission) and the Apex 50K as
+  third-party guides list it in 2026.
+- Days are futures sessions (5 pm to 4 pm Chicago), so Sunday evening
+  trades count towards Monday, as the firms count them. End-of-day trailing
+  moves when a session closes. A dashboard reading is stamped with the time
+  it was typed in; trades entered after it are added on top.
 - From that account's trades since the start day, My trades shows profit
   against the target, room to the threshold, balance, today, trading days,
   days left, most contracts used, and the most that can be lost right now as

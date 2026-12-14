@@ -1,5 +1,5 @@
 import type { Config } from '@netlify/functions'
-import { cleanEval, evalStatus, localDate } from '../../src/journal/eval'
+import { cleanEval, evalStatus, sessionOf } from '../../src/journal/eval'
 import { mergeImported } from '../../src/journal/imports'
 import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '../../src/journal/model'
 import { store } from '../lib/cycle'
@@ -49,7 +49,7 @@ export default async (req: Request) => {
       const i = evals.findIndex((x) => x.id === r.id)
       if (i < 0 && evals.length >= 10) return json({ error: 'Up to 10 evaluations.' }, 400)
       // Starts from the level it is at now, so saving never sends a warning you are already looking at.
-      r.alerted = evalStatus(r, data.trades, localDate(now, r.tz)).level
+      r.alerted = evalStatus(r, data.trades, sessionOf(now)).level
       if (i >= 0) evals[i] = { ...r, createdAt: evals[i].createdAt }
       else evals.push(r)
       data.evals = evals
