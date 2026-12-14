@@ -1,16 +1,10 @@
 import type { Config } from '@netlify/functions'
-import { DEFAULT_PREFS, type AlertPrefs } from '../../src/bot/alerts'
+import { cleanPrefs, DEFAULT_PREFS, formatAlert } from '../../src/bot/alerts'
 import { store } from '../lib/cycle'
 import { pushTo, readSubs, vapidReady, writeSubs, type Sub } from '../lib/push'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
-
-const cleanPrefs = (p: any): AlertPrefs => ({
-  mine: p?.mine !== false,
-  trials: p?.trials !== false,
-  closed: p?.closed !== false,
-})
 
 /** Phone alerts: register a device, change what it receives, send a test, or remove it. PIN required to change anything. */
 export default async (req: Request) => {
@@ -41,7 +35,8 @@ export default async (req: Request) => {
     }
     case 'test': {
       if (!existing) return json({ ok: false, reason: 'This device is not registered. Turn alerts on again.' }, 404)
-      const ok = await pushTo(existing, { title: 'Shadow setup: Long Gold', body: 'Test alert. This is what a setup notification looks like: entry, stop, target and the strategy that found it.', tag: 'test' })
+      const sample = formatAlert({ kind: 'setup', t: Date.now(), track: 'NAS100:icc', market: 'NAS100', strategy: 'icc', side: 'short', taken: false, type: 'market', entry: 25_940, stop: 25_962.5, target: 25_850, ref: { level: 26_010, ext: 25_960 } })
+      const ok = await pushTo(existing, { title: `Test. ${sample.title}`, body: sample.body, tag: 'test' })
       if (!ok) await writeSubs(s, subs.filter((x) => x.endpoint !== endpoint))
       return json({ ok, reason: ok ? undefined : 'The device rejected the alert. Turn alerts on again.' })
     }

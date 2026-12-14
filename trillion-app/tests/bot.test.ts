@@ -4,7 +4,7 @@ import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
 import { BOT, BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
 import { simulate } from '../src/engine/sim'
-import { STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
+import { iccStages, STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
 import type { Candle, Trade } from '../src/engine/types'
 import { M5, randomWalk, T0 } from './helpers'
 
@@ -224,6 +224,29 @@ describe('hourly strategies (SCI ICC)', () => {
       total += got.length
     }
     expect(total).toBeGreaterThan(0)
+  })
+
+  it('sends ICC heads-ups for each step as its hour closes, once, with the settings it trades', async () => {
+    const start = 1400
+    const w = hourlyWorld(start)
+    const state = initState(w.now)
+    await runTick(state, [], w.deps)
+    const got: string[] = []
+    const end = start + 240
+    for (let hour = start + 1; hour <= end; hour++) {
+      w.now = T0 + hour * H + 1_000
+      const r = await runTick(state, [], w.deps)
+      for (const e of r.events) if (e.kind === 'stage') got.push(`${e.market}:${e.stage}:${e.t}:${e.side}:${e.target}:${e.stop}`)
+    }
+    const want: string[] = []
+    for (const market of BOT_MARKETS) {
+      const c = hourly[market].slice(0, end)
+      for (const x of iccStages(c, STRATEGIES.icc.defaults, H)) {
+        if (x.i >= start) want.push(`${market}:${x.stage}:${x.t}:${x.dir === 1 ? 'long' : 'short'}:${x.level}:${x.protect}`)
+      }
+    }
+    expect(got.sort()).toEqual(want.sort())
+    expect(want.length).toBeGreaterThan(0)
   })
 
   it('fetches hourly prices once per closed hour, from the source the 5-minute feed used', async () => {

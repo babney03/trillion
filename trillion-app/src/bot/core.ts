@@ -1,7 +1,7 @@
 import { MARKETS, sanitize } from '../data/candles'
 import { contextFn } from '../engine/context'
 import { emptyTrack, stepBar, type StepHooks } from '../engine/sim'
-import { STRATEGIES, STRATEGY_IDS, type StrategyId } from '../engine/strategies'
+import { iccStages, STRATEGIES, STRATEGY_IDS, type StrategyId } from '../engine/strategies'
 import { DEFAULT_CFG, withCosts, type Candle, type SimCfg } from '../engine/types'
 import { ALERT_FRESH_MS, type AlertEvent } from './alerts'
 import { learn } from './learn'
@@ -345,7 +345,7 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
         const fresh = c[i].t + tf - BOT.tfMs >= started - ALERT_FRESH_MS
         if (fresh && r.placed) {
           const o = r.placed
-          events.push({ kind: 'setup', t: c[i].t, track: track.id, market, strategy: track.strategy, side: o.side, taken: o.taken, type: o.type, entry: o.entry, stop: o.stop, target: o.target })
+          events.push({ kind: 'setup', t: c[i].t, track: track.id, market, strategy: track.strategy, side: o.side, taken: o.taken, type: o.type, entry: o.entry, stop: o.stop, target: o.target, ...(o.ref ? { ref: o.ref } : {}) })
         }
         if (!r.closed) return
         const t = r.closed
@@ -409,6 +409,14 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
         hfrom = Math.max(hfrom, Math.min(H.minBars, hc.length - 1))
       }
       step(market, hc, hfrom, mine.filter((t) => tfOf(t.strategy) === H.tfMs), H.tfMs)
+      // Heads-ups while an ICC setup forms (daily break, 4-hour pullback, cancel), on the new hourly bars only.
+      const icc = state.tracks[`${market}:icc`]
+      if (icc && hfrom < hc.length) {
+        for (const x of iccStages(hc, icc.params, H.tfMs)) {
+          if (x.i < hfrom || hc[x.i].t + H.tfMs - BOT.tfMs < started - ALERT_FRESH_MS) continue
+          events.push({ kind: 'stage', stage: x.stage, t: x.t, track: icc.id, market, strategy: 'icc', side: x.dir === 1 ? 'long' : 'short', taken: false, entry: x.close, stop: x.protect, target: x.level, ref: { level: x.level, ext: x.ext } })
+        }
+      }
       const hl = hc[hc.length - 1]
       state.hourly![market] = { source, lastBarT: hl.t, lastClose: hl.c, lastOkAt: started, failures: 0 }
     }

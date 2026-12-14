@@ -12,6 +12,8 @@ export interface Pending {
   taken: boolean
   note?: string
   ctx?: TradeCtx
+  /** Key prices behind the setup, carried to the alert. */
+  ref?: { level: number; ext: number }
 }
 
 export interface Position {
@@ -194,6 +196,7 @@ export function stepBar(st: TrackState, c: Candle[], i: number, signal: SignalFn
           taken: g.take,
           note: g.note,
           ctx,
+          ...(intent.ref ? { ref: intent.ref } : {}),
         }
         res.placed = st.pending
       }

@@ -1,5 +1,5 @@
 import webpush from 'web-push'
-import { DEFAULT_PREFS, formatAlert, wanted, type AlertEvent, type AlertPrefs } from '../../src/bot/alerts'
+import { cleanPrefs, formatAlert, wanted, type AlertEvent, type AlertPrefs } from '../../src/bot/alerts'
 import { store } from './cycle'
 
 export interface Sub {
@@ -49,7 +49,7 @@ export async function sendAlerts(events: AlertEvent[]) {
   if (!subs.length) return
   const dead = new Set<string>()
   for (const sub of subs) {
-    const prefs = { ...DEFAULT_PREFS, ...sub.prefs }
+    const prefs = cleanPrefs(sub.prefs)
     for (const e of events.filter((x) => wanted(x, prefs)).slice(0, 6)) {
       if (!(await pushTo(sub, formatAlert(e)))) {
         dead.add(sub.endpoint)

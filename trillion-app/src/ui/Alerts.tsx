@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_PREFS, type AlertPrefs } from '../bot/alerts'
+import { cleanPrefs, type AlertPrefs } from '../bot/alerts'
+import type { BotMarket } from '../bot/types'
 import { Notice } from './bits'
 
 const PIN_KEY = 'trillion.pin'
@@ -22,15 +23,29 @@ async function post(body: unknown) {
   return j
 }
 
+const ICC_MARKETS: [BotMarket, string][] = [
+  ['NAS100', 'Nasdaq (NQ)'],
+  ['SP500', 'S&P 500 (ES)'],
+  ['GOLD', 'Gold (GC)'],
+  ['OIL', 'Oil (CL)'],
+  ['BTC', 'Bitcoin'],
+]
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+const mins = (v: string) => {
+  const [h, m] = v.split(':').map(Number)
+  return (h % 24) * 60 + (m % 60)
+}
+
 export function AlertsPanel() {
   const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
   const [server, setServer] = useState<{ enabled: boolean; publicKey?: string; reason?: string } | null>(null)
   const [sub, setSub] = useState<PushSubscription | null>(null)
   const [prefs, setPrefs] = useState<AlertPrefs>(() => {
     try {
-      return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }
+      return cleanPrefs(JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}'))
     } catch {
-      return DEFAULT_PREFS
+      return cleanPrefs({})
     }
   })
   const [pin, setPin] = useState(() => localStorage.getItem(PIN_KEY) ?? '')
@@ -91,7 +106,7 @@ export function AlertsPanel() {
   return (
     <div className="panel panel-body" style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
       <p className="small muted">
-        A notification when your strategy or a trial finds a setup (market, entry, stop, target), and when a paper trade closes. Setups are only sent for the latest bars, never in a flood after an outage.
+        A notification when your strategy or a trial finds a setup (market, entry, stop, target), when an SCI ICC setup forms, and when a paper trade closes. Setups are only sent for the latest bars, never in a flood after an outage.
       </p>
       {!server.enabled ? (
         <Notice>{server.reason ?? 'Alerts are not available.'}</Notice>
@@ -134,15 +149,67 @@ export function AlertsPanel() {
             {(
               [
                 ['mine', 'Setups from your strategy (paper money)'],
-                ['trials', 'Setups from the shadow trials'],
+                ['trials', 'Setups from the other shadow trials'],
                 ['closed', 'Paper trades closing, with the result'],
-              ] as [keyof AlertPrefs, string][]
+              ] as const
             ).map(([k, label]) => (
               <label key={k} className="check">
                 <input type="checkbox" checked={prefs[k]} onChange={(e) => save({ ...prefs, [k]: e.target.checked })} />
                 <span>{label}</span>
               </label>
             ))}
+          </fieldset>
+          <fieldset className="alert-prefs">
+            <legend className="small muted">SCI ICC, for trading it yourself</legend>
+            <label className="check">
+              <input type="checkbox" checked={prefs.icc} onChange={(e) => save({ ...prefs, icc: e.target.checked })} />
+              <span>ICC entries: entry, stop and target, distance in points, and risk per contract</span>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={prefs.iccEarly} disabled={!prefs.icc} onChange={(e) => save({ ...prefs, iccEarly: e.target.checked })} />
+              <span>Heads-ups while one forms: the daily break, the 4-hour pullback, and if it is cancelled</span>
+            </label>
+            <div className="cluster" role="group" aria-label="ICC markets">
+              {ICC_MARKETS.map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  className="chip"
+                  aria-pressed={prefs.iccMarkets.includes(m)}
+                  disabled={!prefs.icc}
+                  onClick={() => save({ ...prefs, iccMarkets: prefs.iccMarkets.includes(m) ? prefs.iccMarkets.filter((x) => x !== m) : [...prefs.iccMarkets, m] })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="small muted">ICC runs on the daily and 4-hour chart, so setups are rare (a few a month per market) and can stay valid for hours. Prices come from the index perps, which trade a few points off the futures: place your order by the point distances.</p>
+          </fieldset>
+          <fieldset className="alert-prefs">
+            <legend className="small muted">When</legend>
+            <label className="check">
+              <input type="checkbox" checked={!!prefs.hours} onChange={(e) => save({ ...prefs, hours: e.target.checked ? { from: 360, to: 780, tz: deviceZone(), weekdays: true } : null })} />
+              <span>Only during my trading hours</span>
+            </label>
+            {prefs.hours && (
+              <>
+                <div className="cluster">
+                  <label className="field" style={{ width: 130 }}>
+                    From
+                    <input type="time" value={hhmm(prefs.hours.from)} onChange={(e) => e.target.value && save({ ...prefs, hours: { ...prefs.hours!, from: mins(e.target.value), tz: deviceZone() } })} />
+                  </label>
+                  <label className="field" style={{ width: 130 }}>
+                    To
+                    <input type="time" value={hhmm(prefs.hours.to)} onChange={(e) => e.target.value && save({ ...prefs, hours: { ...prefs.hours!, to: mins(e.target.value), tz: deviceZone() } })} />
+                  </label>
+                </div>
+                <label className="check">
+                  <input type="checkbox" checked={prefs.hours.weekdays} onChange={(e) => save({ ...prefs, hours: { ...prefs.hours!, weekdays: e.target.checked } })} />
+                  <span>Weekdays only</span>
+                </label>
+                <p className="small muted">Your time ({prefs.hours.tz.replace(/_/g, ' ')}). Outside these hours nothing is sent; setups still show on the Bot tab.</p>
+              </>
+            )}
           </fieldset>
         </>
       )}

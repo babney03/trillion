@@ -163,7 +163,35 @@ function ifvgEntry(k: SweepCore, i: number, dir: 1 | -1, p: Params): OrderIntent
  * Bar counts (iccMaxBars) are in 5-minute bars and ATR limits in 5-minute terms, so one set of settings
  * means the same thing whichever chart it runs on.
  */
+/** A step of an ICC setup as it forms, for heads-up alerts before the entry. */
+export interface IccStage {
+  /** Bar where the step became known. */
+  i: number
+  t: number
+  /** indication: the daily structure broke; correction: the 4-hour turned against it; cancelled: price closed beyond the protective swing. */
+  stage: 'indication' | 'correction' | 'cancelled'
+  dir: 1 | -1
+  /** The high-timeframe level that broke. */
+  level: number
+  /** The swing that must hold (the setup is off if price closes beyond it). */
+  protect: number
+  /** The correction's extreme so far, where the stop would go. */
+  ext: number
+  close: number
+}
+
 function prepareICC(c: Candle[], p: Params, tfMs = M5): SignalFn {
+  return runICC(c, p, tfMs)
+}
+
+/** Every ICC step (indication, correction, cancelled) on these bars, with the same settings the bot trades. */
+export function iccStages(c: Candle[], p: Params, tfMs = M5): IccStage[] {
+  const out: IccStage[] = []
+  runICC(c, p, tfMs, (x) => out.push(x))
+  return out
+}
+
+function runICC(c: Candle[], p: Params, tfMs: number, onStage?: (x: IccStage) => void): SignalFn {
   const hiMs = p.iccHi ?? 86_400_000
   const loMs = p.iccLo ?? 14_400_000
   const scale = Math.sqrt(M5 / tfMs)
@@ -190,6 +218,8 @@ function prepareICC(c: Candle[], p: Params, tfMs = M5): SignalFn {
   const swAt = swH.map((sw) => ({ ...sw, from: sw.confirmedAt < H.closeIdx.length ? H.closeIdx[sw.confirmedAt] : -1, baseI: H.closeIdx[sw.i] ?? -1 }))
   const out: (OrderIntent | null)[] = new Array(n).fill(null)
   type Setup = { dir: 1 | -1; level: number; protect: number; ext: number; corrected: boolean; start: number }
+  const stage = (i: number, kind: IccStage['stage'], x: Setup) =>
+    onStage?.({ i, t: c[i].t, stage: kind, dir: x.dir, level: x.level, protect: x.protect, ext: x.ext, close: c[i].c })
   let setup: Setup | null = null
   let prevK = -1, prevKL = -1
   for (let i = 0; i < n; i++) {
@@ -205,16 +235,23 @@ function prepareICC(c: Candle[], p: Params, tfMs = M5): SignalFn {
           if (sw.kind === (ev.dir === 1 ? 'low' : 'high')) protect = sw.price
         }
         setup = Number.isFinite(protect) ? { dir: ev.dir, level: ev.level, protect, ext: ev.dir === 1 ? c[i].l : c[i].h, corrected: false, start: i } : null
+        if (setup) stage(i, 'indication', setup)
       }
     }
     if (setup) {
       const d = setup.dir
       setup.ext = d === 1 ? Math.min(setup.ext, c[i].l) : Math.max(setup.ext, c[i].h)
-      if ((c[i].c - setup.protect) * d < 0 || i - setup.start > maxBars) setup = null
+      if ((c[i].c - setup.protect) * d < 0) {
+        stage(i, 'cancelled', setup)
+        setup = null
+      } else if (i - setup.start > maxBars) setup = null
     }
     if (setup && kl >= 0 && kl !== prevKL) {
       const d = setup.dir
-      if (stL.trend[kl] === -d) setup.corrected = true
+      if (stL.trend[kl] === -d && !setup.corrected) {
+        setup.corrected = true
+        stage(i, 'correction', setup)
+      }
       const ev = stL.eventAt.get(kl)
       const inSession = !p.iccNy || (() => { const m = nyClock(c[i].t).min; return m >= 570 && m < 960 })()
       if (setup.corrected && ev && ev.dir === d && (c[i].c - setup.level) * d > 0 && stH.trend[k] === d && inSession) {
@@ -237,7 +274,7 @@ function prepareICC(c: Candle[], p: Params, tfMs = M5): SignalFn {
             if (Number.isFinite(best)) target = best
             else if (p.iccTarget === 2) target = NaN
           }
-          if (Number.isFinite(target)) out[i] = { side: d === 1 ? 'long' : 'short', type: 'market', entry, stop, target, expiryBars: 1, setup: 'icc' }
+          if (Number.isFinite(target)) out[i] = { side: d === 1 ? 'long' : 'short', type: 'market', entry, stop, target, expiryBars: 1, setup: 'icc', ref: { level: setup.level, ext: setup.ext } }
         }
         setup = null
       }
