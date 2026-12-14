@@ -151,6 +151,7 @@ export function AlertsPanel() {
                 ['mine', 'Setups from your strategy (paper money)'],
                 ['trials', 'Setups from the other shadow trials'],
                 ['closed', 'Paper trades closing, with the result'],
+                ['evals', 'Prop firm evaluation warnings when trades come in (close to failing, passed)'],
               ] as const
             ).map(([k, label]) => (
               <label key={k} className="check">
@@ -183,7 +184,7 @@ export function AlertsPanel() {
                 </button>
               ))}
             </div>
-            <p className="small muted">ICC runs on the daily and 4-hour chart, so setups are rare (a few a month per market) and can stay valid for hours. Prices come from the index perps, which trade a few points off the futures: place your order by the point distances.</p>
+            <p className="small muted">ICC runs on the daily and 4-hour chart, so setups are rare and stay valid for hours, not minutes. Prices come from the index perps, which trade a few points off the futures: place your order by the point distances.</p>
           </fieldset>
           <fieldset className="alert-prefs">
             <legend className="small muted">When</legend>

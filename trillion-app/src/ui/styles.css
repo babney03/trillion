@@ -1064,6 +1064,7 @@ button.row.jtrade:hover {
   cursor: pointer;
 }
 .check input {
+  flex: none;
   width: 18px;
   height: 18px;
   accent-color: var(--accent);
@@ -1297,3 +1298,58 @@ body {
 .md .wikilink { color: var(--accent); }
 .md-session summary { cursor: pointer; padding: 6px 0; font-weight: 560; }
 .md-session[open] summary { margin-bottom: 6px; }
+
+/* ---------- Prop firm evaluations ---------- */
+.evalcard {
+  display: grid;
+  gap: 16px;
+}
+.evalgrid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.evalrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.evalrow .num {
+  font-size: 1.125rem;
+  font-weight: 580;
+}
+.evalrow .faint {
+  font-size: 0.8125rem;
+  font-weight: 480;
+}
+.meter {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--up);
+  transform-origin: left;
+  transition: transform 300ms var(--ease);
+}
+.meter.warn i {
+  background: var(--accent);
+}
+.meter.down i {
+  background: var(--down);
+}
+.evalcard .tiny {
+  margin: 6px 0 0;
+}
+.evalnotes {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

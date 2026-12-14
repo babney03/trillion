@@ -14,6 +14,7 @@ import {
   type JTrade,
 } from '../../journal/model'
 import { ImportPanel } from '../Brokers'
+import { Evals } from '../Evals'
 import { Notice, Seg, Skeleton } from '../bits'
 import { fmtPct, fmtR, fmtSigned, tone } from '../format'
 import { IconChevron } from '../icons'
@@ -257,6 +258,7 @@ export function Journal() {
   const [editing, setEditing] = useState<JTrade | 'new' | null>(null)
   const [scope, setScope] = useState<'month' | 'all'>('month')
   const [importing, setImporting] = useState(false)
+  const [addingEval, setAddingEval] = useState(false)
 
   const keep = (d: JournalData) => {
     setData(d)
@@ -332,6 +334,7 @@ export function Journal() {
         </div>
         <div className="cluster">
           {data && <button className="btn ghost small" type="button" aria-expanded={importing} onClick={() => setImporting((x) => !x)}>Import</button>}
+          {data && <button className="btn ghost small" type="button" aria-expanded={addingEval} onClick={() => setAddingEval((x) => !x)}>Track an evaluation</button>}
           <button className="btn ghost small" type="button" onClick={() => { localStorage.removeItem(PIN_KEY); localStorage.removeItem(CACHE_KEY); setPin(''); setData(null) }}>Lock on this device</button>
         </div>
       </div>
@@ -341,6 +344,7 @@ export function Journal() {
         <Skeleton rows={6} height={60} />
       ) : (
         <>
+          <Evals data={data} post={post} adding={addingEval} onAdding={setAddingEval} />
           <dl className="stats">
             <div className="stat"><dt>P&amp;L this month</dt><dd className={`num ${tone(ms.pnl)}`}>{fmtSigned(ms.pnl, 0)}</dd></div>
             <div className="stat"><dt>Trades</dt><dd className="num">{ms.trades}</dd></div>

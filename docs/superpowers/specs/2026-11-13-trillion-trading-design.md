@@ -169,6 +169,38 @@ check that tunes on one window and scores on the next.
 - Liquid (LiquidJournal) has no public API, so Trillion cannot sync with it
   directly. Liquid can sync the same Tradovate and TradeLocker accounts itself.
 
+## Prop firm evaluation tracker (added 2026-12-14)
+
+- An evaluation is a set of rules tied to one imported account: size, profit
+  target, drawdown (trailing the highest balance, the end-of-day balance, or
+  fixed), an optional lock level, daily loss limit, contract limit (in minis;
+  10 micros = 1), days allowed, minimum days, best-day cap and commission per
+  contract. A button fills in the Apex 50K evaluation on Tradovate as
+  third-party guides list it in 2026; the owner checks it against Apex.
+- From that account's trades since the start day, My trades shows profit
+  against the target, room to the threshold, balance, today, trading days,
+  days left, most contracts used, and the most that can be lost right now as
+  a stop in points on one contract.
+- Imports only carry closed trades, so an intraday trailing threshold is a
+  floor (open profit given back also moves it). The owner can type in the
+  balance and threshold from the firm's dashboard; trades after that day are
+  added on top.
+- After an import or a broker sync, a phone alert goes out when an
+  evaluation reaches half its drawdown, a quarter, the threshold, the
+  target or its last day, once per level. ICC entry alerts add how much of
+  each running evaluation's room the stop would use on one contract.
+
+## ICC alerts for trading by hand (added 2026-12-14)
+
+- ICC entries alert with the distance to stop and target in points (futures
+  ticks), R, dollars per mini and micro contract, and why it qualified. Prices
+  are the index perps', which trade a few points off the futures.
+- Heads-ups as a setup forms: the daily break (indication), the 4-hour
+  pullback (correction), and a cancel when price closes beyond the swing.
+- ICC alerts have their own switches and markets (Nasdaq and S&P 500 by
+  default), apart from the other trials. Any device can keep quiet outside
+  set hours in its own time zone, and on weekends.
+
 ## Not in this version
 
 Real-money execution. A conversational LLM behind the voice (the voice answers

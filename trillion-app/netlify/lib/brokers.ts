@@ -22,6 +22,7 @@ import {
   type TLSession,
 } from '../../src/journal/tradelocker'
 import { store } from './cycle'
+import { checkEvals } from './push'
 
 const CONFIG_KEY = 'secrets/tradelocker'
 const STATUS_KEY = 'brokers/status'
@@ -100,6 +101,7 @@ export async function addToJournal(trades: JTrade[], now = Date.now()) {
   const data: JournalData = raw && Array.isArray(raw.trades) && raw.days ? raw : { trades: [], days: {} }
   const r = mergeImported(data, trades, now)
   if (r.added || r.updated) {
+    await checkEvals(r.data, now).catch((e) => console.error('eval check failed', e))
     if (raw) await s.setJSON(JOURNAL_BACKUP, raw)
     await s.setJSON(JOURNAL, r.data)
   }

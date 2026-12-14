@@ -1,4 +1,5 @@
 /** The trading journal: trades you take yourself, and a note for each day. Pure functions only. */
+import type { EvalRules } from './eval'
 
 export const SETUP_TAGS = ['ICC', 'Order flow', 'Daily bias', 'Sweep', 'Inducement', 'CSD', 'BOS', 'FVG', 'Equal highs/lows', 'News'] as const
 export const MARKET_PRESETS = ['XAUUSD', 'USOIL', 'BTCUSD', 'NAS100', 'US30', 'SPX500', 'EURUSD', 'GBPUSD'] as const
@@ -41,6 +42,8 @@ export interface JDay {
 export interface JournalData {
   trades: JTrade[]
   days: Record<string, JDay>
+  /** Prop firm evaluations being tracked (see eval.ts). */
+  evals?: EvalRules[]
 }
 
 const num = (x: unknown): number | undefined => {

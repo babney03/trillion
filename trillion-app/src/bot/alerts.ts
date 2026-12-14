@@ -54,11 +54,13 @@ export interface AlertPrefs {
   /** ICC heads-ups while a setup forms: the daily break, the 4-hour pullback, and a cancel if it fails. */
   iccEarly: boolean
   iccMarkets: BotMarket[]
+  /** Prop firm evaluation warnings after trades are imported (close to failing, failed, passed). */
+  evals: boolean
   /** Quiet outside these hours. Null means any time. */
   hours: AlertHours | null
 }
 
-export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['NAS100', 'SP500'], hours: null }
+export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['NAS100', 'SP500'], evals: true, hours: null }
 
 /** Validate preferences coming from a device. Anything missing takes the default. */
 export function cleanPrefs(p: any): AlertPrefs {
@@ -73,6 +75,7 @@ export function cleanPrefs(p: any): AlertPrefs {
     icc: p?.icc !== false,
     iccEarly: p?.iccEarly !== false,
     iccMarkets: Array.isArray(p?.iccMarkets) ? BOT_MARKETS.filter((m) => p.iccMarkets.includes(m)) : DEFAULT_PREFS.iccMarkets,
+    evals: p?.evals !== false,
     hours: from !== null && to !== null ? { from, to, tz, weekdays: h.weekdays === true } : null,
   }
 }

@@ -1,7 +1,9 @@
 import type { Config } from '@netlify/functions'
+import { cleanEval, evalStatus, localDate } from '../../src/journal/eval'
 import { mergeImported } from '../../src/journal/imports'
 import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '../../src/journal/model'
 import { store } from '../lib/cycle'
+import { checkEvals } from '../lib/push'
 
 const KEY = 'journal/v1'
 const BACKUP = 'journal/v1.bak'
@@ -35,6 +37,28 @@ export default async (req: Request) => {
       data.trades = r.data.trades
       imported = { added: r.added, updated: r.updated, unchanged: r.unchanged, full: r.full }
       if (!r.added && !r.updated) return json({ ok: true, imported, data })
+      // A warning on the phone if an evaluation is now close to failing, or has passed.
+      await checkEvals(data, now).catch((e) => console.error('eval check failed', e))
+      break
+    }
+    case 'saveEval': {
+      // A prop firm evaluation to track against the imported trades of one account.
+      const r = cleanEval(body.eval, now)
+      if (typeof r === 'string') return json({ error: r }, 400)
+      const evals = data.evals ?? []
+      const i = evals.findIndex((x) => x.id === r.id)
+      if (i < 0 && evals.length >= 10) return json({ error: 'Up to 10 evaluations.' }, 400)
+      // Starts from the level it is at now, so saving never sends a warning you are already looking at.
+      r.alerted = evalStatus(r, data.trades, localDate(now, r.tz)).level
+      if (i >= 0) evals[i] = { ...r, createdAt: evals[i].createdAt }
+      else evals.push(r)
+      data.evals = evals
+      break
+    }
+    case 'deleteEval': {
+      const before = data.evals?.length ?? 0
+      data.evals = (data.evals ?? []).filter((x) => x.id !== body.id)
+      if (data.evals.length === before) return json({ error: 'No evaluation with that id.' }, 404)
       break
     }
     case 'saveTrade': {
