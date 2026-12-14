@@ -317,6 +317,7 @@ export function buildTrades(fills: TLFill[], o: BuildOpts): { trades: JTrade[]; 
         id: `tl-${o.account.id}-${pid}`.slice(0, 40).replace(/[^\w-]/g, ''),
         date: at.date,
         time: at.time,
+        exitTime: local(Math.max(...outs.map((f) => f.t)), o.tzOffsetMin).time,
         market: meta?.name ?? `#${fs[0].tid}`,
         side: dir === 1 ? 'long' : 'short',
         entry: Number(entry.toPrecision(10)),

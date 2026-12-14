@@ -190,7 +190,7 @@ function make(fields: Partial<JTrade> & Pick<JTrade, 'id' | 'date' | 'market' | 
  * Rows that share a fill on the same side of the trade (scaling in or out) are one trade.
  */
 function tradovatePerformance(rows: Row[], o: ImportOpts, out: ImportResult) {
-  type Pair = { sym: string; long: boolean; qty: number; entry: number; exit: number; pnl?: number; start: NonNullable<ReturnType<typeof parseStamp>>; entryId: string; exitId: string }
+  type Pair = { sym: string; long: boolean; qty: number; entry: number; exit: number; pnl?: number; start: NonNullable<ReturnType<typeof parseStamp>>; end: NonNullable<ReturnType<typeof parseStamp>>; entryId: string; exitId: string }
   const pairs: Pair[] = []
   for (const r of rows) {
     const sym = pick(r, 'symbol', 'contract')
@@ -214,6 +214,7 @@ function tradovatePerformance(rows: Row[], o: ImportOpts, out: ImportResult) {
       exit: long ? sell : buy,
       pnl: parseMoney(pick(r, 'pnl', 'pl', 'profitloss')),
       start: long ? bought : sold,
+      end: long ? sold : bought,
       entryId: long ? buyId : sellId,
       exitId: long ? sellId : buyId,
     })
@@ -234,6 +235,7 @@ function tradovatePerformance(rows: Row[], o: ImportOpts, out: ImportResult) {
   pairs.forEach((p, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), p]))
   for (const g of groups.values()) {
     const first = g.reduce((a, b) => (b.start.ms < a.start.ms ? b : a))
+    const last = g.reduce((a, b) => (b.end.ms > a.end.ms ? b : a))
     const qty = g.reduce((s, p) => s + p.qty, 0)
     const pnls = g.filter((p) => p.pnl !== undefined)
     const t = make(
@@ -241,6 +243,7 @@ function tradovatePerformance(rows: Row[], o: ImportOpts, out: ImportResult) {
         id: safeId('tv', first.entryId),
         date: first.start.date,
         time: first.start.time,
+        exitTime: last.end.time,
         market: futuresRoot(first.sym),
         side: first.long ? 'long' : 'short',
         entry: tidy(g.reduce((s, p) => s + p.entry * p.qty, 0) / qty),
@@ -336,6 +339,7 @@ function tradovateOrders(rows: Row[], o: ImportOpts, out: ImportResult) {
         id: safeId('tvo', rt.start.ref),
         date: rt.start.stamp.date,
         time: rt.start.stamp.time,
+        exitTime: rt.end.stamp.time,
         market: futuresRoot(rt.start.sym),
         side: rt.side === 1 ? 'long' : 'short',
         entry: tidy(rt.entry),
@@ -434,7 +438,7 @@ export function importCsv(text: string, o: ImportOpts): ImportResult {
 }
 
 /** Fields an import owns. Everything else (setup tags, notes, swept level, draw) belongs to you and is never overwritten. */
-const BROKER_FIELDS = ['date', 'time', 'market', 'side', 'entry', 'exit', 'size', 'pnl', 'account', 'source'] as const
+const BROKER_FIELDS = ['date', 'time', 'exitTime', 'market', 'side', 'entry', 'exit', 'size', 'pnl', 'account', 'source'] as const
 
 /**
  * Add imported trades to the journal, matching by id. A trade already there gets the broker's latest

@@ -103,8 +103,8 @@ describe('Tradovate Orders report', () => {
   })
   it('works out P&L from the contract point value', () => {
     const [a, b] = r.trades.sort((x, y) => (x.time ?? '').localeCompare(y.time ?? ''))
-    expect(a).toMatchObject({ id: 'tvo-501', market: 'MNQ', side: 'long', size: 2, entry: 21000, exit: 21015, pnl: 60, account: 'Tradovate EVAL123' })
-    expect(b).toMatchObject({ id: 'tvo-505', side: 'short', pnl: -20, time: '06:00' })
+    expect(a).toMatchObject({ id: 'tvo-501', market: 'MNQ', side: 'long', size: 2, entry: 21000, exit: 21015, pnl: 60, account: 'Tradovate EVAL123', time: '05:31', exitTime: '05:40' })
+    expect(b).toMatchObject({ id: 'tvo-505', side: 'short', pnl: -20, time: '06:00', exitTime: '06:10' })
   })
 })
 

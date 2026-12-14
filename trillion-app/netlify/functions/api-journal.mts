@@ -2,6 +2,7 @@ import type { Config } from '@netlify/functions'
 import { cleanEval, evalStatus, sessionOf } from '../../src/journal/eval'
 import { mergeImported } from '../../src/journal/imports'
 import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '../../src/journal/model'
+import { cleanCheck, cleanPlan, DEFAULT_PLAN } from '../../src/journal/plan'
 import { store } from '../lib/cycle'
 import { checkEvals } from '../lib/push'
 
@@ -59,6 +60,30 @@ export default async (req: Request) => {
       const before = data.evals?.length ?? 0
       data.evals = (data.evals ?? []).filter((x) => x.id !== body.id)
       if (data.evals.length === before) return json({ error: 'No evaluation with that id.' }, 404)
+      break
+    }
+    case 'savePlan': {
+      // Your trading plan: trades and losses per session, the wait after a loss, the checklist.
+      data.plan = cleanPlan(body.plan, now, data.plan)
+      break
+    }
+    case 'saveCheck': {
+      // The checklist run before a trade, or its result marked afterwards.
+      const c = cleanCheck(body.check, now)
+      if (typeof c === 'string') return json({ error: c }, 400)
+      const checks = data.checks ?? []
+      const i = checks.findIndex((x) => x.id === c.id)
+      if (i >= 0) checks[i] = { ...c, at: checks[i].at, closedAt: c.result ? (checks[i].closedAt ?? c.closedAt) : undefined }
+      else checks.push(c)
+      // The first checklist starts the plan, so trades from then on are expected to have one.
+      data.plan ??= cleanPlan(DEFAULT_PLAN, now)
+      data.checks = checks.sort((a, b) => a.at - b.at).slice(-1000)
+      break
+    }
+    case 'deleteCheck': {
+      const before = data.checks?.length ?? 0
+      data.checks = (data.checks ?? []).filter((x) => x.id !== body.id)
+      if (data.checks.length === before) return json({ error: 'No checklist with that id.' }, 404)
       break
     }
     case 'saveTrade': {

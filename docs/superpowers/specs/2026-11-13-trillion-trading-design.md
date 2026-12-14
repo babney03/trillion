@@ -207,6 +207,26 @@ check that tunes on one window and scores on the next.
   default), apart from the other trials. Any device can keep quiet outside
   set hours in its own time zone, and on weekends.
 
+## Trading plan and the checklist before a trade (added 2026-12-14)
+
+- A plan on My trades: trades per session (1 by default), losses after which
+  the session is over (1), minutes to wait after a loss (15), and a checklist
+  to answer yes to before every trade. Stored with the journal (`plan`).
+- "Before a trade" (header button, command palette, home-screen shortcut,
+  `#check`): market, side, entry, stop, target, contracts and one sentence of
+  why; shows the dollar risk and the share of each running evaluation's room
+  it uses. Ready stays off until every item is ticked. After a loss it counts
+  down the wait and stays off. Past the plan's limits it asks for a written
+  reason before it logs anything. Each run is saved (`checks`, last 1,000)
+  and later marked win, loss, breakeven or not taken; a loss marked there
+  starts the wait before the trades are imported.
+- Plan check: imported trades are grouped by account and futures session and
+  flagged when past the trade limit, after the loss limit, within the wait
+  after a loss (measured from the exit, which imports now record as
+  `exitTime`), or without a checklist once the plan exists. The card shows
+  sessions on plan, the P&L of the trades the plan allowed against the extra
+  ones, and the flags appear on each trade in the day view.
+
 ## Not in this version
 
 Real-money execution. A conversational LLM behind the voice (the voice answers

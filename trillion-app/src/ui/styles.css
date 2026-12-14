@@ -1353,3 +1353,68 @@ body {
   display: grid;
   gap: 4px;
 }
+
+/* ---------- Trading plan and the checklist before a trade ---------- */
+.checklist,
+.plancard {
+  display: grid;
+  gap: 14px;
+}
+.checklist {
+  border-color: var(--accent);
+}
+.checkitems {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+.checkitems .check {
+  align-items: flex-start;
+}
+.checkitems .check input {
+  margin-top: 2px;
+}
+.checkopen {
+  display: grid;
+  gap: 10px;
+  border-color: var(--accent);
+}
+.countdown {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.countdown .num {
+  font-size: 2.25rem;
+  font-weight: 620;
+  color: var(--down);
+}
+.warn-text {
+  color: var(--accent);
+}
+.plandots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.plandots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--up);
+}
+.plandots i.down {
+  background: var(--down);
+}
+.plantags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.plantags .tag {
+  font-size: 0.6875rem;
+}

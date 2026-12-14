@@ -1,5 +1,6 @@
 /** The trading journal: trades you take yourself, and a note for each day. Pure functions only. */
 import type { EvalRules } from './eval'
+import type { PlanRules, PreCheck } from './plan'
 
 export const SETUP_TAGS = ['ICC', 'Order flow', 'Daily bias', 'Sweep', 'Inducement', 'CSD', 'BOS', 'FVG', 'Equal highs/lows', 'News'] as const
 export const MARKET_PRESETS = ['XAUUSD', 'USOIL', 'BTCUSD', 'NAS100', 'US30', 'SPX500', 'EURUSD', 'GBPUSD'] as const
@@ -10,6 +11,8 @@ export interface JTrade {
   date: string
   /** Local time of the entry, HH:MM, optional. */
   time?: string
+  /** For imported trades: local time of the last exit, HH:MM. */
+  exitTime?: string
   market: string
   side: 'long' | 'short'
   entry?: number
@@ -44,6 +47,9 @@ export interface JournalData {
   days: Record<string, JDay>
   /** Prop firm evaluations being tracked (see eval.ts). */
   evals?: EvalRules[]
+  /** Your trading plan, and the checklists run before trades (see plan.ts). */
+  plan?: PlanRules
+  checks?: PreCheck[]
 }
 
 const num = (x: unknown): number | undefined => {
@@ -66,6 +72,7 @@ export function cleanTrade(x: any, now: number): JTrade | null {
     id: typeof x.id === 'string' && /^[\w-]{6,40}$/.test(x.id) ? x.id : `t${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`,
     date: x.date,
     time: typeof x.time === 'string' && /^\d{2}:\d{2}$/.test(x.time) ? x.time : undefined,
+    exitTime: typeof x.exitTime === 'string' && /^\d{2}:\d{2}$/.test(x.exitTime) ? x.exitTime : undefined,
     market,
     side: x.side,
     entry: num(x.entry),

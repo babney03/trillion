@@ -36,6 +36,17 @@
   },
   "shortcuts": [
     {
+      "name": "Before a trade",
+      "short_name": "Checklist",
+      "url": "/#check",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Paper bot",
       "short_name": "Bot",
       "url": "/#bot",

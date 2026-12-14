@@ -13,8 +13,10 @@ import {
   type JournalData,
   type JTrade,
 } from '../../journal/model'
+import { planCheck } from '../../journal/plan'
 import { ImportPanel } from '../Brokers'
 import { Evals } from '../Evals'
+import { activePlan, Checklist, DayChecks, deviceZone, PlanCard, PlanTags } from '../Plan'
 import { Notice, Seg, Skeleton } from '../bits'
 import { fmtPct, fmtR, fmtSigned, tone } from '../format'
 import { IconChevron } from '../icons'
@@ -259,6 +261,19 @@ export function Journal() {
   const [scope, setScope] = useState<'month' | 'all'>('month')
   const [importing, setImporting] = useState(false)
   const [addingEval, setAddingEval] = useState(false)
+  // Opened from the home screen shortcut, the command palette or a link: #check.
+  const [checking, setChecking] = useState(() => location.hash === '#check')
+  useEffect(() => {
+    const open = () => {
+      if (location.hash !== '#check') return
+      setChecking(true)
+      history.replaceState(null, '', '#trades')
+      window.scrollTo({ top: 0 })
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
 
   const keep = (d: JournalData) => {
     setData(d)
@@ -294,6 +309,7 @@ export function Journal() {
   const saveDay = useCallback((date: string, notes: string) => post({ action: 'saveDay', date, notes }), [post])
 
   const byDay = useMemo(() => groupBy(data?.trades ?? [], (t) => t.date), [data])
+  const report = useMemo(() => (data ? planCheck(data.trades, activePlan(data), data.checks ?? [], deviceZone()) : null), [data])
   const grid = useMemo(() => monthGrid(cursor.y, cursor.m), [cursor])
   const monthPrefix = `${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}`
   const monthTrades = (data?.trades ?? []).filter((t) => t.date.startsWith(monthPrefix))
@@ -333,6 +349,7 @@ export function Journal() {
           <p>Your own trades and a journal for every day. Synced to every device you unlock with your PIN.</p>
         </div>
         <div className="cluster">
+          {data && <button className="btn primary small" type="button" aria-expanded={checking} onClick={() => { setChecking((x) => !x); window.scrollTo({ top: 0 }) }}>Before a trade</button>}
           {data && <button className="btn ghost small" type="button" aria-expanded={importing} onClick={() => setImporting((x) => !x)}>Import</button>}
           {data && <button className="btn ghost small" type="button" aria-expanded={addingEval} onClick={() => setAddingEval((x) => !x)}>Track an evaluation</button>}
           <button className="btn ghost small" type="button" onClick={() => { localStorage.removeItem(PIN_KEY); localStorage.removeItem(CACHE_KEY); setPin(''); setData(null) }}>Lock on this device</button>
@@ -344,7 +361,9 @@ export function Journal() {
         <Skeleton rows={6} height={60} />
       ) : (
         <>
+          {checking && <Checklist data={data} post={post} onClose={() => setChecking(false)} />}
           <Evals data={data} post={post} adding={addingEval} onAdding={setAddingEval} />
+          {report && <PlanCard data={data} post={post} report={report} onCheck={() => { setChecking(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
           <dl className="stats">
             <div className="stat"><dt>P&amp;L this month</dt><dd className={`num ${tone(ms.pnl)}`}>{fmtSigned(ms.pnl, 0)}</dd></div>
             <div className="stat"><dt>Trades</dt><dd className="num">{ms.trades}</dd></div>
@@ -438,6 +457,7 @@ export function Journal() {
                               {[t.account, ...t.tags, t.drawTo ? `to ${t.drawTo}` : ''].filter(Boolean).join(' · ')}
                             </span>
                           )}
+                          <PlanTags p={report?.byTrade[t.id]} />
                         </span>
                         {rMultiple(t) !== undefined && <span className={`num small ${tone(rMultiple(t))}`}>{fmtR(rMultiple(t))}</span>}
                         <span className={`num ${tone(t.pnl)}`} style={{ minWidth: 72, textAlign: 'right' }}>{t.pnl === undefined ? 'open' : fmtSigned(t.pnl, 0)}</span>
@@ -448,6 +468,7 @@ export function Journal() {
               ) : (
                 editing !== 'new' && <p className="small muted">No trades logged for this day.</p>
               )}
+              <DayChecks checks={data.checks ?? []} date={selected} />
             </section>
           </div>
 
