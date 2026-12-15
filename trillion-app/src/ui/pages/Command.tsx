@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MARKET_IDS, MARKETS, type MarketId } from '../../data/candles'
-import { answer, type TabId } from '../assistant'
+import { answer, NO_ANSWER, type Reply, type Snapshot, type TabId } from '../assistant'
+import { askClaude, forSpeech, liveBrief, takeSentences, wantsClaude, type AskTurn } from '../ask'
 import { Notice } from '../bits'
 import { useData, useNow } from '../data'
 import { ago, fmtPct, fmtPx, fmtSigned, fmtUsd, tone, until, clock } from '../format'
 import { IconMic, IconSend } from '../icons'
 import { Orb, type OrbState } from '../Orb'
-import { canListen, canSpeak, listen, speak } from '../voice'
+import { canListen, canSpeak, listen, speak, speechQueue } from '../voice'
 
-const PROMPTS = ['Market brief', 'How is the bot doing?', 'Price of oil', 'Oil news', 'Next news event', 'What did the bot learn?', 'Trending coins']
+const PROMPTS = ['How will the news affect the market?', 'Market brief', 'What matters today?', 'Am I clear to trade?', 'How is the bot doing?', 'Next news event', 'Trending coins']
+
+/** Follow-up questions keep the last few exchanges for this long. */
+const MEMORY_MS = 10 * 60_000
+
+const WHY_FIXED: Record<string, string> = {
+  nokey: 'That was a fixed answer. Add an Anthropic API key in Settings for full answers.',
+  nopin: 'That was a fixed answer. Unlock My trades with your PIN once on this device for full answers.',
+  wrongpin: 'That was a fixed answer: the saved PIN was wrong. Unlock My trades again.',
+}
 
 export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void }) {
   const d = useData()
@@ -18,30 +28,95 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
   const [reply, setReply] = useState('')
   const [typed, setTyped] = useState('')
   const [micError, setMicError] = useState('')
+  const [note, setNote] = useState('')
+  const [sources, setSources] = useState<{ url: string; title: string }[]>([])
   const stop = useRef<() => void>(() => {})
   const snap = useRef(d)
   snap.current = d
+  const memory = useRef<{ turns: AskTurn[]; at: number }>({ turns: [], at: 0 })
+
+  const remember = (q: string, a: string) => {
+    const m = memory.current
+    if (Date.now() - m.at > MEMORY_MS) m.turns = []
+    m.turns = [...m.turns, { q, a }].slice(-4)
+    m.at = Date.now()
+  }
 
   const respond = useCallback(
     (text: string) => {
+      stop.current()
       setHeard(text)
+      setNote('')
+      setSources([])
       const s = snap.current
-      const r = answer(text, { quotes: s.quotes, bot: s.bot.data, intel: s.intel.data, trends: s.trends.data, movers: s.movers.data, now: Date.now() })
-      setReply(r.text)
-      setOrb('speaking')
-      stop.current = speak(r.text, () => {
+      const snapshot: Snapshot = { quotes: s.quotes, bot: s.bot.data, intel: s.intel.data, trends: s.trends.data, movers: s.movers.data, now: Date.now() }
+      const local = answer(text, snapshot)
+
+      const sayFixed = (r: Reply, why = '') => {
+        remember(text, r.text)
+        setReply(r.text)
+        setNote(why)
+        setOrb('speaking')
+        stop.current = speak(r.text, () => {
+          setOrb('idle')
+          if (r.go && r.go !== 'command') go(r.go)
+          else if (r.market) go('markets', r.market)
+        })
+        if (!canSpeak) setOrb('idle')
+      }
+      if (!wantsClaude(text) && local.text !== NO_ANSWER) return sayFixed(local)
+
+      // An open question: Claude answers from the live snapshot, spoken sentence by sentence as it arrives.
+      setReply('')
+      setOrb('thinking')
+      const ctl = new AbortController()
+      const voice = speechQueue(() => setOrb('idle'))
+      stop.current = () => {
+        ctl.abort()
+        voice.cancel()
         setOrb('idle')
-        if (r.go && r.go !== 'command') go(r.go)
-        else if (r.market) go('markets', r.market)
+      }
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const history = Date.now() - memory.current.at > MEMORY_MS ? [] : memory.current.turns
+      let full = ''
+      let pending = ''
+      askClaude(text, history, liveBrief(snapshot, tz), tz, (e) => {
+        if (ctl.signal.aborted) return
+        if (e.t === 'status') setNote(e.v)
+        else if (e.t === 'source') setSources((x) => [...x, { url: e.url, title: e.title }])
+        else if (e.t === 'text') {
+          full += e.v
+          pending += e.v
+          setReply(full)
+          setNote('')
+          const { done, rest } = takeSentences(pending)
+          pending = rest
+          if (done.length) setOrb('speaking')
+          for (const x of done) voice.push(forSpeech(x))
+        }
+      }, ctl.signal).then((r) => {
+        if (ctl.signal.aborted) return
+        if (r.ok && full.trim()) {
+          for (const x of takeSentences(pending, true).done) voice.push(forSpeech(x))
+          setOrb('speaking')
+          remember(text, full)
+          voice.close()
+        } else if (full.trim()) {
+          voice.close()
+          setReply(`${full} …`)
+          setNote(r.ok ? '' : r.msg)
+        } else {
+          voice.cancel()
+          sayFixed(local, r.ok ? '' : WHY_FIXED[r.reason] ?? `That was a fixed answer. ${r.msg}`)
+        }
       })
-      if (!canSpeak) setOrb('idle')
     },
     [go],
   )
 
   const talk = () => {
     stop.current()
-    if (orb === 'listening' || orb === 'speaking') {
+    if (orb === 'listening' || orb === 'speaking' || orb === 'thinking') {
       setOrb('idle')
       return
     }
@@ -90,7 +165,7 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
     .sort((a, b) => b.t - a.t)
     .slice(0, 5)
   const openPos = bot ? Object.values(bot.tracks).filter((t) => t.sim.position?.taken) : []
-  const status = orb === 'listening' ? 'Listening…' : orb === 'speaking' ? 'Tap to stop' : 'Tap the orb and ask'
+  const status = orb === 'listening' ? 'Listening…' : orb === 'thinking' ? 'Thinking…' : orb === 'speaking' ? 'Tap to stop' : 'Tap the orb and ask'
 
   return (
     <div className="page">
@@ -99,10 +174,26 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
           <button type="button" className="orb-btn" onClick={talk} aria-label={orb === 'listening' ? 'Stop listening' : 'Talk to Trillion'}>
             <Orb state={orb} />
           </button>
-          <div className="say" aria-live="polite">
+          <div className={`say${reply.length > 160 ? ' long' : ''}`} aria-live="polite">
             {heard && <span className="heard">“{heard}”</span>}
             {reply || <span className="muted">{status}</span>}
           </div>
+          {(note || sources.length > 0) && (
+            <div className="say-meta" aria-live="polite">
+              {note && <p className="small muted">{note}</p>}
+              {sources.length > 0 && (
+                <p className="tiny faint">
+                  Sources:{' '}
+                  {sources.map((x, i) => (
+                    <span key={x.url}>
+                      {i > 0 && ' · '}
+                      <a href={x.url} target="_blank" rel="noreferrer noopener">{x.title}</a>
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+          )}
           {micError && <Notice>{micError}</Notice>}
           <form
             className="ask"

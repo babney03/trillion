@@ -74,7 +74,7 @@ export function answer(input: string, s: Snapshot): Reply {
     return { text: `Opening ${go}.`, go }
   }
   if (/\b(help|what can you do|commands)\b/.test(q)) {
-    return { text: 'Ask me for a market brief, the price of gold, oil, bitcoin, the S and P or the Nasdaq, oil news, how the bot is doing, what it has learned, the next news event, upcoming IPOs, top movers, or trending coins. I can also open any tab.' }
+    return { text: 'Ask me anything about the markets, like how the news will move them, why gold is down, or whether your plan says you can trade. Quick ones work too: a market brief, the price of gold, oil, bitcoin, the S and P or the Nasdaq, how the bot is doing, the next news event, top movers or trending coins. I can also open any tab.' }
   }
   if (/\b(research(ing)?|researcher|agents?|backtest(ing)? lab|lab versions?|candidates?|obsidian|brain|vault)\b/.test(q)) {
     return {
@@ -124,5 +124,9 @@ export function answer(input: string, s: Snapshot): Reply {
     const lines = (['SP500', 'NAS100', 'GOLD', 'OIL', 'BTC'] as MarketId[]).map((id) => quoteLine(id, s.quotes[id]))
     return { text: `${lines.join(' ')} ${botLine(s.bot, s.now)} ${nextEvents(s.intel, s.now, 1)}` }
   }
-  return { text: "I don't have an answer for that yet. Try: market brief, price of gold, bot status, next event, or trending coins." }
+  return { text: NO_ANSWER }
 }
+
+/** The fixed reply when nothing matched; such questions go to Claude when it is set up. */
+export const NO_ANSWER = "I don't have an answer for that yet. Try: market brief, price of gold, bot status, next event, or trending coins."
+

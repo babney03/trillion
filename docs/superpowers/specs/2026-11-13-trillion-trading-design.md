@@ -273,7 +273,27 @@ check that tunes on one window and scores on the next.
 - The weekly review runs `scripts/plan-report.ts` on its copy of the journal
   for the week's sessions, so its plan score matches the Stats view.
 
+## Talking bot answers with Claude (added 2026-12-15)
+
+- Quick commands (a price, the bot's status, the next event, opening a tab)
+  keep their fixed, instant answers. Open questions (why, how will, what if,
+  should I, am I clear to trade, or anything long) and anything with no fixed
+  answer go to `/api/ask`, which needs the Trillion PIN.
+- The app sends a plain-text snapshot of what it already has: US stock and
+  CME futures sessions, the five perps, the biggest movers, this week's
+  calendar, the paper bot and the latest headlines (`liveBrief` in
+  `src/ui/ask.ts`). The function adds a short plan and evaluation summary from
+  the journal (`src/journal/standing.ts`; no trade list or account names) and
+  up to four earlier exchanges from the last ten minutes for follow-ups.
+- Claude Opus 5.5 at low effort, with web search (up to 3 per question) for
+  what the snapshot doesn't cover and the API's default refusal fallback. The
+  answer streams back as JSON lines; the phone shows it as it arrives and
+  speaks it a sentence at a time, with any web sources listed underneath.
+- The Anthropic key comes from the site's `ANTHROPIC_API_KEY` or is pasted in
+  Settings (checked with Anthropic, kept in `secrets/anthropic`). Without a key
+  or the PIN, the fixed answer is spoken with a note saying why. 100 questions
+  a day (`ASK_DAILY_LIMIT`); Settings shows today's count and rough cost.
+
 ## Not in this version
 
-Real-money execution. A conversational LLM behind the voice (the voice answers
-a fixed set of commands). Reading fomo's in-app leaderboard.
+Real-money execution. Reading fomo's in-app leaderboard.

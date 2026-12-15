@@ -689,6 +689,26 @@ dl {
   font-size: 0.875rem;
   margin-bottom: 4px;
 }
+.say.long {
+  max-width: 60ch;
+  text-align: left;
+  font-size: 1rem;
+}
+.say.long .heard {
+  text-align: center;
+}
+.say-meta {
+  display: grid;
+  gap: 4px;
+  max-width: 60ch;
+  margin-top: -8px;
+  text-align: center;
+}
+.say-meta a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .ask {
   display: flex;
   gap: 8px;
