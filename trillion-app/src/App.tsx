@@ -51,7 +51,7 @@ function Shell() {
   const { locked, lock, unlock } = useAppLock()
   const [tab, setTab] = useState<TabId>(() => {
     const h = location.hash.slice(1)
-    return h === 'check' ? 'trades' : isTab(h) ? h : 'command'
+    return h === 'check' || h === 'stats' ? 'trades' : isTab(h) ? h : 'command'
   })
   const [market, setMarket] = useState<MarketId>('GOLD')
   const [palette, setPalette] = useState(false)
@@ -75,7 +75,7 @@ function Shell() {
   useEffect(() => {
     const onHash = () => {
       const h = location.hash.slice(1)
-      if (h === 'check') setTab('trades')
+      if (h === 'check' || h === 'stats') setTab('trades')
       else if (isTab(h)) setTab(h)
     }
     window.addEventListener('hashchange', onHash)
@@ -158,6 +158,7 @@ function Shell() {
       ...(['GOLD', 'BTC', 'OIL', 'SP500', 'NAS100'] as MarketId[]).map((m) => ({ id: `chart-${m}`, label: `Chart: ${{ GOLD: 'Gold', BTC: 'Bitcoin', OIL: 'Crude oil', SP500: 'S&P 500', NAS100: 'Nasdaq 100' }[m]}`, hint: 'Markets', keywords: 'price chart', run: () => go('markets', m) })),
       { id: 'add-trade', label: 'Log a trade', hint: 'My trades', keywords: 'journal add new trade', run: () => go('trades') },
       { id: 'check', label: 'Before a trade: checklist', hint: 'My trades', keywords: 'plan checklist pre-trade discipline rules revenge', run: () => { location.hash = 'check' } },
+      { id: 'stats', label: 'My trading stats', hint: 'My trades', keywords: 'stats patterns time of day weekday revenge extra trades plan pace', run: () => { location.hash = 'stats' } },
       { id: 'refresh', label: 'Refresh all data', hint: 'Prices, news, bot', keywords: 'reload update', run: refresh },
       ...(readLock() ? [{ id: 'lock', label: 'Lock Trillion now', hint: 'App lock', keywords: 'face id touch id hello', run: lock }] : []),
       { id: 'brief', label: 'Market brief', hint: 'Ask Trillion', keywords: 'voice summary', run: () => ask('Market brief') },

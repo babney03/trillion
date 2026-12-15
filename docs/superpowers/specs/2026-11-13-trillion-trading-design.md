@@ -248,6 +248,31 @@ check that tunes on one window and scores on the next.
 - The checklist holds Ready from 10 minutes before high-impact US news to
   10 minutes after, and shows the next one.
 
+## Stats and trade charts (added 2026-12-15)
+
+- My trades has a Calendar / Stats switch (also `#stats` and the command
+  palette). Stats filters by this week, this month or all time (by futures
+  session) and by account, and shows: the headline numbers; P&L of the trades
+  the plan allowed against the extra trades past its limits, with running P&L
+  for both by session; what the next trade did, by what came just before it
+  in the session (first trade, after a win, after a loss, within the plan's
+  wait after a loss); each running evaluation's pace (sessions to the target
+  at the average session after commission, with every trade and with plan
+  trades only); P&L by time of entry (half hours) and by session weekday; and
+  the breakdown by market, setup and account that used to sit under the
+  calendar. The logic is `src/journal/stats.ts`, shared with the review script.
+- Tapping a trade opens it on a chart instead of the edit form (Edit trade is
+  a button there). Futures and CFDs on the Nasdaq 100, S&P 500, gold, oil and
+  bitcoin are drawn on Hyperliquid's perp, fetched from the browser at the
+  finest bar size (1, 5 or 15 minutes, 1 or 4 hours) that shows the whole
+  trade and that Hyperliquid still keeps (about 5,000 bars). When the fills
+  sit outside their bars the perp is moved by the average gap so the levels
+  line up, and the caption says by how much. Entry, stop, target and exit are
+  price lines; the entry and exit bars are marked. A trade with no time shows
+  its whole day.
+- The weekly review runs `scripts/plan-report.ts` on its copy of the journal
+  for the week's sessions, so its plan score matches the Stats view.
+
 ## Not in this version
 
 Real-money execution. A conversational LLM behind the voice (the voice answers

@@ -1418,3 +1418,168 @@ body {
 .plantags .tag {
   font-size: 0.6875rem;
 }
+
+/* ---------- Trade charts and stats (My trades) ---------- */
+.viewswitch {
+  display: flex;
+}
+.jtrade-open {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+.jtrade-open > button.row.jtrade {
+  border-bottom: 0;
+}
+.tdetail {
+  display: grid;
+  gap: 12px;
+  padding: 4px 16px 16px;
+  min-width: 0;
+}
+.tchart {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tchart .chart {
+  border-radius: 10px;
+  background: var(--surface);
+}
+.tfacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px 16px;
+}
+.tfacts dt {
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.tfacts dd {
+  margin: 1px 0 0;
+  font-weight: 560;
+}
+.tnotes {
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+.statsview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.planvs {
+  display: grid;
+  gap: 12px;
+}
+.planvs-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.planvs-tiles > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+.planvs-tiles strong {
+  font-size: 1.5rem;
+  font-weight: 620;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+}
+.key.baseline {
+  border-top: 2px dashed var(--text-3);
+}
+table.bars td {
+  vertical-align: middle;
+}
+table.bars td.sub {
+  padding-left: 30px;
+  font-weight: 480 !important;
+  color: var(--text-2);
+}
+table.bars .barcol {
+  width: 38%;
+  min-width: 96px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+.bartrack {
+  position: relative;
+  display: block;
+  height: 12px;
+}
+.barzero {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--text-3);
+  opacity: 0.6;
+}
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+}
+.bar.pos {
+  left: calc(50% + 1px);
+  background: var(--up);
+  border-radius: 0 4px 4px 0;
+}
+.bar.neg {
+  right: calc(50% + 1px);
+  background: var(--down);
+  border-radius: 4px 0 0 4px;
+}
+.linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .tdetail {
+    padding: 4px 10px 14px;
+  }
+  table.bars th,
+  table.bars td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  table.bars td.sub {
+    padding-left: 18px;
+  }
+  table.bars td:first-child {
+    white-space: normal;
+    min-width: 92px;
+  }
+  table.bars .barcol {
+    width: 24%;
+    min-width: 44px;
+  }
+}

@@ -39,10 +39,40 @@ function baseChart(el: HTMLElement): IChartApi {
 export interface PriceLine {
   price: number
   label: string
-  kind: 'entry' | 'stop' | 'target'
+  kind: 'entry' | 'stop' | 'target' | 'exit'
 }
 
-export function CandleChart({ candles, live, decimals, lines = [], height = 420 }: { candles: Candle[]; live?: Candle | null; decimals: number; lines?: PriceLine[]; height?: number }) {
+/** A mark on one bar, such as where a trade was entered or closed. */
+export interface BarMark {
+  /** Start of the bar, ms. */
+  t: number
+  kind: 'buy' | 'sell' | 'exit'
+  text: string
+}
+
+export function CandleChart({
+  candles,
+  live,
+  decimals,
+  lines = [],
+  marks = [],
+  focus,
+  height = 420,
+  label = 'Price chart',
+  past = false,
+}: {
+  candles: Candle[]
+  live?: Candle | null
+  decimals: number
+  lines?: PriceLine[]
+  marks?: BarMark[]
+  /** Show this stretch of time (ms) with some room either side, instead of the latest bars. */
+  focus?: [number, number] | null
+  height?: number
+  label?: string
+  /** A chart of the past (a trade): no last-price line or label. */
+  past?: boolean
+}) {
   const el = useRef<HTMLDivElement>(null)
   const chart = useRef<IChartApi | null>(null)
   const series = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -66,12 +96,36 @@ export function CandleChart({ candles, live, decimals, lines = [], height = 420 
   useEffect(() => {
     const s = series.current
     if (!s) return
-    s.applyOptions({ priceFormat: { type: 'price', precision: decimals, minMove: 1 / 10 ** decimals } })
+    s.applyOptions({ priceFormat: { type: 'price', precision: decimals, minMove: 1 / 10 ** decimals }, priceLineVisible: !past, lastValueVisible: !past })
     s.setData(candles.map((b) => ({ time: local(b.t), open: b.o, high: b.h, low: b.l, close: b.c })))
     // Show as many bars as the width can render legibly: about one per 9px.
     const fit = Math.round(Math.max(48, Math.min(160, (el.current?.clientWidth ?? 900) / 9)))
-    if (candles.length) chart.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, candles.length - fit), to: candles.length + 3 })
-  }, [candles, decimals])
+    if (!candles.length) return
+    if (focus) {
+      const idx = (t: number) => Math.max(0, candles.findIndex((b) => b.t >= t))
+      const a = idx(focus[0])
+      const b = Math.max(a, focus[1] >= candles[candles.length - 1].t ? candles.length - 1 : idx(focus[1]))
+      const pad = Math.max(6, Math.round((fit - (b - a)) / 2))
+      chart.current?.timeScale().setVisibleLogicalRange({ from: a - pad, to: b + pad })
+    } else chart.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, candles.length - fit), to: candles.length + 3 })
+  }, [candles, decimals, past, focus?.[0], focus?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const s = series.current
+    if (!s) return
+    const color = { buy: token('--up'), sell: token('--down'), exit: token('--text-2') }
+    s.setMarkers(
+      [...marks]
+        .sort((a, b) => a.t - b.t)
+        .map((m) => ({
+          time: local(m.t),
+          position: m.kind === 'buy' ? ('belowBar' as const) : ('aboveBar' as const),
+          shape: m.kind === 'buy' ? ('arrowUp' as const) : m.kind === 'sell' ? ('arrowDown' as const) : ('circle' as const),
+          color: color[m.kind],
+          text: m.text,
+        })),
+    )
+  }, [marks, candles])
 
   useEffect(() => {
     const s = series.current
@@ -84,11 +138,12 @@ export function CandleChart({ candles, live, decimals, lines = [], height = 420 
     const s = series.current
     if (!s) return
     drawn.current.forEach((l) => s.removePriceLine(l))
-    const color = { entry: token('--text-2'), stop: token('--down'), target: token('--up') }
-    drawn.current = lines.map((l) => s.createPriceLine({ price: l.price, color: color[l.kind], lineWidth: 1, lineStyle: l.kind === 'entry' ? LineStyle.Solid : LineStyle.Dashed, axisLabelVisible: true, title: l.label }))
+    const color = { entry: token('--text-2'), stop: token('--down'), target: token('--up'), exit: token('--accent') }
+    const style = { entry: LineStyle.Solid, stop: LineStyle.Dashed, target: LineStyle.Dashed, exit: LineStyle.Dotted }
+    drawn.current = lines.map((l) => s.createPriceLine({ price: l.price, color: color[l.kind], lineWidth: 1, lineStyle: style[l.kind], axisLabelVisible: true, title: l.label }))
   }, [lines])
 
-  return <div className="chart" style={{ height }} ref={el} role="img" aria-label="Price chart" />
+  return <div className="chart" style={{ height }} ref={el} role="img" aria-label={label} />
 }
 
 export interface Line {

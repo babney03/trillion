@@ -17,6 +17,8 @@ import { planCheck } from '../../journal/plan'
 import { ImportPanel } from '../Brokers'
 import { Evals } from '../Evals'
 import { activePlan, Checklist, DayChecks, deviceZone, PlanCard, PlanTags } from '../Plan'
+import { Stats } from '../Stats'
+import { TradeDetail } from '../TradeChart'
 import { Notice, Seg, Skeleton } from '../bits'
 import { fmtPct, fmtR, fmtSigned, tone } from '../format'
 import { IconChevron } from '../icons'
@@ -203,46 +205,6 @@ function DayNotes({ date, initial, save }: { date: string; initial: string; save
   )
 }
 
-function Breakdown({ trades }: { trades: JTrade[] }) {
-  const rows = (key: (t: JTrade) => string[]) => {
-    const m = new Map<string, JTrade[]>()
-    for (const t of trades) for (const k of key(t)) m.set(k, [...(m.get(k) ?? []), t])
-    return [...m.entries()].map(([k, ts]) => ({ k, s: summarize(ts) })).sort((a, b) => b.s.trades - a.s.trades)
-  }
-  const table = (title: string, data: ReturnType<typeof rows>) => (
-    <section className="section">
-      <h3>{title}</h3>
-      <div className="table-wrap">
-        <table>
-          <thead><tr><th /><th className="r">Trades</th><th className="r">Win rate</th><th className="r">Avg R</th><th className="r">P&amp;L</th></tr></thead>
-          <tbody>
-            {data.map(({ k, s }) => (
-              <tr key={k}>
-                <td style={{ fontWeight: 560 }}>{k}</td>
-                <td className="num r">{s.trades}</td>
-                <td className="num r">{s.wins + s.losses ? `${Math.round(s.winRate * 100)}%` : '—'}</td>
-                <td className={`num r ${tone(s.avgR)}`}>{s.avgR === undefined ? '—' : fmtR(s.avgR)}</td>
-                <td className={`num r ${tone(s.pnl)}`}>{fmtSigned(s.pnl, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-  if (!trades.length) return null
-  const accounts = new Set(trades.map((t) => t.account ?? ''))
-  return (
-    <>
-      <div className="cols">
-        {table('By market', rows((t) => [t.market]))}
-        {table('By setup', rows((t) => (t.tags.length ? t.tags : ['No setup tagged'])))}
-      </div>
-      {accounts.size > 1 && table('By account', rows((t) => [t.account ?? 'Typed in']))}
-    </>
-  )
-}
-
 export function Journal() {
   const [pin, setPin] = useState(() => localStorage.getItem(PIN_KEY) ?? '')
   const [data, setData] = useState<JournalData | null>(() => {
@@ -258,21 +220,27 @@ export function Journal() {
   const [cursor, setCursor] = useState(() => ({ y: new Date().getFullYear(), m: new Date().getMonth() }))
   const [selected, setSelected] = useState(today)
   const [editing, setEditing] = useState<JTrade | 'new' | null>(null)
-  const [scope, setScope] = useState<'month' | 'all'>('month')
+  const [view, setView] = useState<'calendar' | 'stats'>(() => (location.hash === '#stats' ? 'stats' : 'calendar'))
+  const [open, setOpen] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [addingEval, setAddingEval] = useState(false)
   // Opened from the home screen shortcut, the command palette or a link: #check.
   const [checking, setChecking] = useState(() => location.hash === '#check')
   useEffect(() => {
-    const open = () => {
+    const follow = () => {
+      if (location.hash === '#stats') {
+        setView('stats')
+        history.replaceState(null, '', '#trades')
+        return
+      }
       if (location.hash !== '#check') return
       setChecking(true)
       history.replaceState(null, '', '#trades')
       window.scrollTo({ top: 0 })
     }
-    open()
-    window.addEventListener('hashchange', open)
-    return () => window.removeEventListener('hashchange', open)
+    follow()
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
   }, [])
 
   const keep = (d: JournalData) => {
@@ -328,6 +296,7 @@ export function Journal() {
   const pick = (k: string) => {
     setSelected(k)
     setEditing(null)
+    setOpen(null)
     const d = new Date(`${k}T12:00:00`)
     if (d.getMonth() !== cursor.m || d.getFullYear() !== cursor.y) setCursor({ y: d.getFullYear(), m: d.getMonth() })
   }
@@ -364,6 +333,13 @@ export function Journal() {
           {checking && <Checklist data={data} post={post} onClose={() => setChecking(false)} />}
           <Evals data={data} post={post} adding={addingEval} onAdding={setAddingEval} />
           {report && <PlanCard data={data} post={post} report={report} onCheck={() => { setChecking(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
+          <div className="viewswitch">
+            <Seg label="View" value={view} onChange={(v) => (setView(v), setOpen(null))} options={[['calendar', 'Calendar'], ['stats', 'Stats']]} />
+          </div>
+          {view === 'stats' ? (
+            <Stats data={data} />
+          ) : (
+          <>
           <dl className="stats">
             <div className="stat"><dt>P&amp;L this month</dt><dd className={`num ${tone(ms.pnl)}`}>{fmtSigned(ms.pnl, 0)}</dd></div>
             <div className="stat"><dt>Trades</dt><dd className="num">{ms.trades}</dd></div>
@@ -447,7 +423,8 @@ export function Journal() {
                         />
                       </div>
                     ) : (
-                      <button key={t.id} type="button" className="row jtrade" onClick={() => setEditing(t)} aria-label={`Edit ${t.market} ${t.side}`}>
+                      <div key={t.id} className={open === t.id ? 'jtrade-open' : undefined}>
+                      <button type="button" className="row jtrade" onClick={() => setOpen(open === t.id ? null : t.id)} aria-expanded={open === t.id} aria-label={`${t.market} ${t.side}${t.time ? ` at ${t.time}` : ''}: show on a chart`}>
                         <span className={`tag ${outcome(t) === 'win' ? 'ok' : outcome(t) === 'loss' ? 'bad' : ''}`}>{t.side === 'long' ? 'Long' : 'Short'}</span>
                         <span className="grow" style={{ textAlign: 'left' }}>
                           <span style={{ fontWeight: 580 }}>{t.market}</span>
@@ -462,6 +439,8 @@ export function Journal() {
                         {rMultiple(t) !== undefined && <span className={`num small ${tone(rMultiple(t))}`}>{fmtR(rMultiple(t))}</span>}
                         <span className={`num ${tone(t.pnl)}`} style={{ minWidth: 72, textAlign: 'right' }}>{t.pnl === undefined ? 'open' : fmtSigned(t.pnl, 0)}</span>
                       </button>
+                      {open === t.id && <TradeDetail t={t} plan={report?.byTrade[t.id]} onEdit={() => (setOpen(null), setEditing(t))} onClose={() => setOpen(null)} />}
+                      </div>
                     ),
                   )}
                 </div>
@@ -472,17 +451,9 @@ export function Journal() {
             </section>
           </div>
 
-          <section className="section">
-            <div className="section-head">
-              <h2>Breakdown</h2>
-              <Seg label="Breakdown period" value={scope} onChange={setScope} options={[['month', 'This month'], ['all', 'All time']]} />
-            </div>
-            {(scope === 'month' ? monthTrades : data.trades).length ? (
-              <Breakdown trades={scope === 'month' ? monthTrades : data.trades} />
-            ) : (
-              <div className="empty panel"><strong>Nothing logged {scope === 'month' ? 'this month' : 'yet'}.</strong>Pick a day on the calendar and add a trade. After 40 or so, this shows which markets and setups actually pay you.</div>
-            )}
-          </section>
+          <p className="small muted">Your patterns by time, weekday, market and setup, and what the extra trades cost you, are under <button type="button" className="linkbtn" onClick={() => (setView('stats'), window.scrollTo({ top: 0, behavior: 'smooth' }))}>Stats</button>.</p>
+          </>
+          )}
         </>
       )}
     </div>
