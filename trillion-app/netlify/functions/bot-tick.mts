@@ -1,7 +1,8 @@
 import type { Config } from '@netlify/functions'
 import { cycle } from '../lib/cycle'
+import { updateResults } from '../lib/results'
 
-/** The paper-trading bot. Netlify runs this on every 5-minute bar close. */
+/** The paper-trading bot, then the news results. Netlify runs this on every 5-minute bar close. */
 export default async () => {
   try {
     const r = await cycle({ retune: true })
@@ -9,6 +10,13 @@ export default async () => {
   } catch (e) {
     // Nothing is saved on failure, so the next cycle simply replays these bars.
     console.error('tick failed', e)
+  }
+  // Big US news results ride on the same tick: the number, the lean and the reaction.
+  try {
+    const n = await updateResults()
+    if (n) console.log(`news results: sent ${n}`)
+  } catch (e) {
+    console.error('news results failed', e)
   }
   return new Response('ok')
 }

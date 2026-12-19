@@ -2,11 +2,15 @@ import { useMemo, useState } from 'react'
 import { Notice, Seg, Skeleton, Stale } from '../bits'
 import { useData, useNow, type CalEvent, type Ipo, type NewsItem, type Section } from '../data'
 import { ago, clock, dayLabel, until } from '../format'
+import { ResultLine } from '../NewsResult'
+import type { NewsResult, Verdict } from '../../news/results'
 
 type View = 'calendar' | 'ipos' | 'markets' | 'energy' | 'crypto' | 'ai' | 'defense'
 const VIEWS: [View, string][] = [['calendar', 'Calendar'], ['ipos', 'IPOs'], ['markets', 'Markets'], ['energy', 'Oil & energy'], ['crypto', 'Crypto'], ['ai', 'AI & tech'], ['defense', 'Defense']]
 
-function Calendar({ sec, now }: { sec: Section<CalEvent[]>; now: number }) {
+const VERDICT_WORD: Record<Verdict, string> = { hot: 'hotter', soft: 'softer', inline: 'in line', mixed: 'mixed' }
+
+function Calendar({ sec, now, results }: { sec: Section<CalEvent[]>; now: number; results: NewsResult[] }) {
   const [filter, setFilter] = useState<'high' | 'usd' | 'oil' | 'all'>('high')
   const isOil = (e: CalEvent) => /crude|oil|opec|natural gas|gasoline|rig count|petroleum/i.test(e.title)
   const events = (sec.data ?? []).filter((e) =>
@@ -21,6 +25,8 @@ function Calendar({ sec, now }: { sec: Section<CalEvent[]>; now: number }) {
     return [...m.entries()]
   }, [events])
   const next = events.find((e) => e.t > now)
+  const resultOf = (t: number) => results.find((r) => r.t === t)
+  const firstAt = new Set(events.filter((e, i) => events.findIndex((x) => x.t === e.t && x.currency === 'USD') === i && e.currency === 'USD').map((e) => e.title + e.t))
   return (
     <section className="section">
       <div className="section-head">
@@ -32,21 +38,33 @@ function Calendar({ sec, now }: { sec: Section<CalEvent[]>; now: number }) {
         <div className="section" key={day} style={{ gap: 8 }}>
           <h3>{day}</h3>
           <div className="list">
-            {list.map((e) => (
-              <div className="row" key={e.title + e.t + e.currency} style={{ opacity: e.t < now ? 0.55 : 1 }}>
+            {list.map((e) => {
+              const r = e.currency === 'USD' && e.t <= now ? resultOf(e.t) : undefined
+              const row = r?.rows.find((x) => x.title === e.title)
+              return (
+              <div className="row" key={e.title + e.t + e.currency} style={{ opacity: e.t < now && !r ? 0.55 : 1 }}>
                 <span className="num small muted" style={{ width: 62, flex: 'none' }}>{clock(e.t)}</span>
                 <span className="tag" style={{ flex: 'none' }}>{e.currency}</span>
                 <span className="grow">
                   {e.title}
                   {(e.forecast || e.previous) && (
                     <span className="tiny faint" style={{ display: 'block' }}>
+                      {row?.actual && <strong style={{ color: 'var(--text)', fontWeight: 600 }}>actual {row.actual}{(e.forecast || e.previous) && ' · '}</strong>}
                       {e.forecast && `forecast ${e.forecast}`}{e.forecast && e.previous && ' · '}{e.previous && `previous ${e.previous}`}
                     </span>
                   )}
+                  {r && firstAt.has(e.title + e.t) && <ResultLine r={r} />}
                 </span>
-                {e === next ? <span className="tag warn">{until(e.t, now)}</span> : <span className={`tag ${e.impact === 'High' ? 'bad' : ''}`}>{e.impact}</span>}
+                {e === next ? (
+                  <span className="tag warn">{until(e.t, now)}</span>
+                ) : row?.verdict ? (
+                  <span className={`tag ${row.verdict === 'inline' ? '' : 'warn'}`}>{VERDICT_WORD[row.verdict]}</span>
+                ) : (
+                  <span className={`tag ${e.impact === 'High' ? 'bad' : ''}`}>{e.impact}</span>
+                )}
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       ))}
@@ -124,7 +142,7 @@ export function Intel() {
       ) : !sec || sec.data === null ? (
         <Notice bad>This section could not be loaded{sec?.stale ? ` (${sec.stale})` : ''}. It is retried automatically.</Notice>
       ) : view === 'calendar' ? (
-        <Calendar sec={sec} now={now} />
+        <Calendar sec={sec} now={now} results={intel.data.sections.results?.data ?? []} />
       ) : view === 'ipos' ? (
         <Ipos sec={sec} />
       ) : (

@@ -22,7 +22,7 @@ export interface Snapshot {
 const PLAN_Q = /\b(clear to trade|can i (trade|take (a|another) trade)|should i (trade|take (a|another|this) trade)|am i (good|ok|okay|allowed|able) to trade|trades? left|my plan|done for the (day|session))\b/
 const NEWS_WORDS = '(news|data|events?|cpi|ppi|pce|inflation|fomc|fed|powell|nfp|jobs|payrolls?|gdp|report|release|calendar)'
 const MOVE_WORDS = '(affect|affects|impact|move|moves|mean for|means for|react|reaction)'
-const IMPACT_Q = new RegExp(`\\b${MOVE_WORDS}\\b.*\\b${NEWS_WORDS}\\b|\\b${NEWS_WORDS}\\b.*\\b${MOVE_WORDS}\\b|\\bwhat matters\\b|\\bwhat'?s (coming( up)?|ahead)\\b|\\bnews (impact|outlook)\\b`)
+const IMPACT_Q = new RegExp(`\\b${MOVE_WORDS}\\b.*\\b${NEWS_WORDS}\\b|\\b${NEWS_WORDS}\\b.*\\b${MOVE_WORDS}\\b|\\bwhat matters\\b|\\bwhat'?s (coming( up)?|ahead)\\b|\\bnews (impact|outlook|results?)\\b|\\b(bullish|bearish)\\b|\\bhow did (the )?(news|data|cpi|ppi|jobs|nfp|report|release)\\b`)
 const HOURS_Q = /\b(is|are) (the )?(markets?|new york|stocks?|futures|nasdaq|s&p)( market)? (open|closed)\b|\bwhen (does|do|is) (the )?(markets?|new york|futures|stocks?|nasdaq)( market)? (open|close)\b|\bmarket hours\b|\bnew york (open|session)\b/
 const WHY_Q = /\b(why|reason|what'?s (moving|driving|happening (with|to))|what is (moving|driving|happening (with|to)))\b/
 

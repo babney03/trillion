@@ -84,7 +84,7 @@ describe('newsImpact', () => {
   })
   it('mentions a release that just came out and the news hold it puts you in', () => {
     const text = newsImpact(intelOf([ev('Unemployment Claims', NOW - 5 * MIN), ...WEEK]), NOW, NY)
-    expect(text).toMatch(/^Unemployment Claims came out 5 minutes ago\. I don't get the actual number, so check the Intel tab/)
+    expect(text).toMatch(/^Unemployment Claims came out 5 minutes ago\. I don't have the number or the reaction yet, so check the Intel tab/)
     expect(text).toContain("You're inside the news hold now; the checklist opens again at 12:17 pm.")
     expect(text).not.toContain('Your checklist holds you out')
   })
@@ -107,7 +107,7 @@ describe('marketHours', () => {
     expect(marketHours(Date.UTC(2026, 11, 15, 22, 30), NY)).toBe('New York has closed for the day. Futures are closed; they reopen today at 6 pm.')
     expect(marketHours(Date.UTC(2026, 11, 18, 23, 0), NY)).toBe('New York has closed for the day. Futures are closed; they reopen on Sunday at 6 pm.')
     expect(marketHours(Date.UTC(2026, 11, 19, 17, 0), NY)).toBe('New York is closed for the weekend. Futures are closed; they reopen tomorrow at 6 pm.')
-    expect(marketHours(Date.UTC(2026, 11, 21, 0, 0), NY)).toBe('New York is closed for the weekend. Futures are open.')
+    expect(marketHours(Date.UTC(2026, 11, 21, 0, 0), NY)).toBe('New York is closed for the weekend. Futures are open. Heads up: New York closes early on Thursday for Christmas Eve.')
   })
   it('matches the futures hours', () => {
     expect(futuresClosed(NOW)).toBe(false)

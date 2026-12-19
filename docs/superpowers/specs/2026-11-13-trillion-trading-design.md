@@ -285,9 +285,9 @@ commands (a price, the bot, the next event, opening a tab) answer as before.
   and previous, and what that kind of release usually does to the Nasdaq, gold,
   the dollar or oil (a fixed playbook for Fed, inflation, jobs, claims, growth
   and oil releases; tendencies, not promises). Then the release after it within
-  36 hours, the checklist's news hold times, a release from the last 90 minutes
-  (the actual number isn't in the feed, so it points to Intel), and the newest
-  market headline.
+  36 hours, which of the five markets a surprise either way is bullish or
+  bearish for, the checklist's news hold times, the result of a release from
+  the last six hours (see News results below), and the newest market headline.
 - **Am I clear to trade?**: futures hours, the news hold, then the saved plan
   (trades and losses this session, the cooldown after a loss) and how much each
   live evaluation can lose today, plus any big release in the next hour. The
@@ -299,6 +299,41 @@ commands (a price, the bot, the next event, opening a tab) answer as before.
 - **Is the market open?**: New York's regular hours and the CME futures hours
   (daily 5–6 pm New York break, Friday close to Sunday 6 pm) in your time.
   Holidays aren't known.
+
+## News results and market holidays (added 2026-12-19)
+
+- **Numbers.** The free BLS public API (no key, 25 requests a day) gives CPI,
+  core CPI, CPI y/y, PPI, core PPI, payrolls, unemployment, hourly earnings and
+  job openings. Each Forex Factory title maps to one series and a calculation
+  (`BLS` in `src/news/results.ts`), rounded the way the calendar prints it.
+- **Never a wrong number.** Up to three hours before a release the job reads
+  each series and checks its number for the latest month against the
+  calendar's "previous". After the release it takes a number only once BLS
+  shows a newer month, and only for series that passed the check. A series
+  that failed is skipped, and the release gets the price reaction alone.
+- **Verdict and lean.** Each number is hotter or cooler (stronger or weaker)
+  than forecast, or in line. Several numbers together are mixed when they
+  disagree. Hotter inflation or a stronger job market is bearish for the
+  Nasdaq, the S&P 500, gold and bitcoin; softer is bullish. Before a release,
+  the same table says what a surprise either way would mean per market
+  (growth data: stocks and gold go opposite ways; oil stocks: oil only).
+- **Reaction.** For every high-impact US release, including the ones BLS
+  doesn't cover (claims, retail sales, the Fed), the five-minute move of the
+  Nasdaq, S&P 500, gold, oil and bitcoin perps since the release, measured
+  against the noise of the six hours before. A move counts when it is at least
+  two times the usual noise and above a small floor per market. The talking
+  bot says when the market moves against the usual reaction.
+- **Where it shows.** Runs on the bot's 5-minute tick (`netlify/lib/results.ts`,
+  stored in `cache/results`, served with `/api/intel`). One phone alert per
+  release (the "News results" switch in Settings, on by default): when the
+  numbers are in, or the reaction alone after 15 minutes (45 when numbers are
+  expected). The Intel calendar shows the actual, the verdict, the lean and the
+  moves; Home shows the latest result for six hours; the talking bot reads it.
+- **Holidays.** NYSE's published 2026 to 2027 holidays and 1 pm early closes
+  (`src/data/holidays.ts`). CME is treated as shut on Christmas and New Year's
+  Day, from the evening before; other holidays are a shortened futures
+  session. Market hours, "am I clear to trade", the next futures open and the
+  morning brief and wrap (skipped on full holidays, early close noted) use it.
 
 ## Not in this version
 

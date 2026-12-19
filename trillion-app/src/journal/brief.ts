@@ -3,6 +3,7 @@
  * alerts. Pure functions only; the server fetches the inputs (netlify/lib/day.ts).
  */
 import { localClock } from '../bot/alerts'
+import { NYSE_CLOSED, NYSE_EARLY, nyDate } from '../data/holidays'
 import type { Candle } from '../engine/types'
 import { evalStatus, isLive, localDate, sessionOf } from './eval'
 import { zonedToUtc, zoneOffset } from './imports'
@@ -32,6 +33,8 @@ export function isDue(at: number | null, now: number, tz: string, sentOn?: strin
   if (at === null) return false
   const { min, day } = localClock(now, tz)
   if (day < 1 || day > 5) return false
+  // Nothing to brief or wrap up on a day New York is shut.
+  if (NYSE_CLOSED[nyDate(now)]) return false
   if (sentOn === localDate(now, tz)) return false
   return min >= at && min < at + DUE_WINDOW_MIN
 }
@@ -121,6 +124,8 @@ export function briefText(x: BriefInput): { title: string; body: string } {
   const et = wall(now, 'America/New_York')
   const open = at(et.getUTCFullYear(), et.getUTCMonth(), et.getUTCDate(), 9, 30, 'America/New_York')
   const lines = [newsLine(x.news, now, tz)]
+  const early = NYSE_EARLY[nyDate(now)]
+  if (early) lines.unshift(`New York closes early today for ${early}, at ${clock(at(et.getUTCFullYear(), et.getUTCMonth(), et.getUTCDate(), 13, 0, 'America/New_York'), tz)} your time. Futures close early too.`)
 
   if (data) {
     const today = sessionOf(now)

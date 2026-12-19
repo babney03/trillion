@@ -56,6 +56,8 @@ export interface AlertPrefs {
   iccMarkets: BotMarket[]
   /** Prop firm evaluation warnings after trades are imported (close to failing, failed, passed). */
   evals: boolean
+  /** Big US news results: the number against the forecast and which markets it's bullish or bearish for. */
+  news: boolean
   /** Quiet outside these hours. Null means any time. */
   hours: AlertHours | null
   /** Morning brief before the New York open, minutes after midnight in `tz`, weekdays. Null is off. */
@@ -69,7 +71,7 @@ export interface AlertPrefs {
 /** Markets SCI ICC runs on: gold only, as a high-timeframe swing setup. */
 export const ICC_MARKETS = BOT_MARKETS.filter((m) => !STRATEGIES.icc.markets || STRATEGIES.icc.markets.includes(m))
 
-export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['GOLD'], evals: true, hours: null, brief: 360, wrap: 810, tz: 'UTC' }
+export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['GOLD'], evals: true, news: true, hours: null, brief: 360, wrap: 810, tz: 'UTC' }
 
 const isZone = (z: unknown): z is string => typeof z === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(z) && z.length <= 40
 
@@ -89,6 +91,7 @@ export function cleanPrefs(p: any): AlertPrefs {
     // Older settings named markets ICC no longer runs on: back to gold.
     iccMarkets: markets.length ? markets : DEFAULT_PREFS.iccMarkets,
     evals: p?.evals !== false,
+    news: p?.news !== false,
     hours: from !== null && to !== null ? { from, to, tz, weekdays: h.weekdays === true } : null,
     brief: p?.brief === null ? null : (mins(p?.brief) ?? DEFAULT_PREFS.brief),
     wrap: p?.wrap === null ? null : (mins(p?.wrap) ?? DEFAULT_PREFS.wrap),

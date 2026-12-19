@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MARKET_IDS, MARKETS, type MarketId } from '../../data/candles'
 import { answer, needsJournal, type TabId } from '../assistant'
 import { Notice } from '../bits'
+import { ResultLine } from '../NewsResult'
+import { resultPush } from '../../news/results'
 import type { JournalData } from '../../journal/model'
 import { useData, useNow } from '../data'
 import { ago, fmtPct, fmtPx, fmtSigned, fmtUsd, tone, until, clock } from '../format'
@@ -107,6 +109,7 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
   }, [respond])
 
   const bot = d.bot.data?.state
+  const latest = [...(d.intel.data?.sections.results?.data ?? [])].reverse().find((r) => r.t <= now && now - r.t < 6 * 3_600_000 && (r.rows.some((x) => x.actual) || Object.keys(r.moves).length))
   const events = (d.intel.data?.sections.calendar?.data ?? []).filter((e) => e.t > now && e.currency === 'USD' && e.impact === 'High').slice(0, 3)
   const headlines = (['markets', 'energy', 'crypto', 'ai', 'defense'] as const)
     .flatMap((k) => (d.intel.data?.sections[k]?.data ?? []).slice(0, 2))
@@ -205,6 +208,20 @@ export function Command({ go }: { go: (tab: TabId, market?: MarketId) => void })
               </button>
             )}
           </section>
+
+          {latest && (
+            <section className="section">
+              <div className="section-head">
+                <h2>News result</h2>
+                <button className="chip" type="button" onClick={() => go('intel')}>Calendar</button>
+              </div>
+              <div className="panel" style={{ padding: '12px 14px' }}>
+                <strong className="small">{resultPush(latest, (t) => clock(t)).title}</strong>
+                <span className="tiny muted" style={{ display: 'block' }}>Out {ago(latest.t, now)}, at {clock(latest.t)}</span>
+                <ResultLine r={latest} />
+              </div>
+            </section>
+          )}
 
           <section className="section">
             <div className="section-head">

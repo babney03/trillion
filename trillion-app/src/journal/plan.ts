@@ -5,6 +5,7 @@
  * Trades are grouped by account and by futures session (5 pm to 4 pm Chicago, see sessionOf), the way
  * prop firms count a day. A checklist is matched to the first trade entered within half an hour after it.
  */
+import { CME_CLOSED, nextDay } from '../data/holidays'
 import { sessionOf, tradeMs } from './eval'
 import { futuresRoot, POINT_VALUE, zonedToUtc, zoneOffset } from './imports'
 import { outcome, type JournalData, type JTrade } from './model'
@@ -305,13 +306,15 @@ export function planNow(trades: JTrade[], checks: PreCheck[], plan: Pick<PlanRul
   return { session, trades: n, losses, lastLossAt, waitMs, stop, open }
 }
 
-/** When the next futures session opens (5 pm Chicago, Sunday to Thursday). */
+/** When the next futures session opens (5 pm Chicago, Sunday to Thursday, skipping CME holidays). */
 export function nextSessionOpen(now: number): number {
   const local = new Date(now + zoneOffset('America/Chicago', now) * 60_000)
   for (let add = 0; add < 8; add++) {
     const d = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + add, 17))
     const day = d.getUTCDay()
     if (day === 5 || day === 6) continue
+    // No evening session for a trade date CME is shut on (Christmas, New Year's Day).
+    if (CME_CLOSED.has(nextDay(d.toISOString().slice(0, 10)))) continue
     const at = zonedToUtc(d.getTime(), 'America/Chicago')
     if (at > now) return at
   }

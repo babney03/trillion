@@ -1,8 +1,12 @@
 import { MARKETS, type MarketId } from '../data/candles'
+import { CME_CLOSED, NYSE_CLOSED, NYSE_EARLY, nextDay, nyDate } from '../data/holidays'
 import { evalStatus, isLive, sessionOf } from '../journal/eval'
 import type { JournalData } from '../journal/model'
 import { NEWS_GAP_MIN, newsHold, nextSessionOpen, planNow, planOf } from '../journal/plan'
+import { eventKind, groups, leanOf, names as joinNames, numbersLine, outlookLine, PLAYBOOK, reactionLine, verdictLine, type NewsResult } from '../news/results'
 import type { CalEvent, IntelPayload, NewsItem, Quote } from './data'
+
+export { eventKind, PLAYBOOK }
 
 /**
  * The talking bot's thinking answers, worked out on the phone from data the app already has. Free:
@@ -38,72 +42,60 @@ function nyNow(now: number) {
   return { day: p.weekday as string, min: (Number(p.hour) % 24) * 60 + Number(p.minute) }
 }
 
-/** CME futures are shut on Saturdays, Sunday until 6 pm New York, Friday from 5 pm, and 5 to 6 pm daily. */
+/**
+ * CME futures are shut on Saturdays, Sunday until 6 pm New York, Friday from 5 pm, 5 to 6 pm daily,
+ * and on Christmas and New Year's Day from the evening before.
+ */
 export function futuresClosed(now: number): boolean {
   const { day, min } = nyNow(now)
+  const date = nyDate(now)
+  if (CME_CLOSED.has(date) || (CME_CLOSED.has(nextDay(date)) && min >= 17 * 60)) return true
   return day === 'Sat' || (day === 'Sun' && min < 18 * 60) || (day === 'Fri' && min >= 17 * 60) || (min >= 17 * 60 && min < 18 * 60)
 }
 
-/** Whether New York and the futures are open, in the owner's time. Regular hours; holidays aren't known here. */
+/** Holidays and early closes in the next few days, for a heads-up. */
+function holidaysAhead(now: number): string {
+  const out: string[] = []
+  let d = nyDate(now)
+  for (let i = 1; i <= 4 && out.length < 2; i++) {
+    d = nextDay(d)
+    const when = i === 1 ? 'tomorrow' : `on ${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(Date.parse(`${d}T12:00:00Z`))}`
+    if (NYSE_EARLY[d]) out.push(`closes early ${when} for ${NYSE_EARLY[d]}`)
+    else if (NYSE_CLOSED[d]) out.push(`is shut ${when} for ${NYSE_CLOSED[d]}`)
+  }
+  return out.length ? ` Heads up: New York ${out.join(' and ')}.` : ''
+}
+
+/** Whether New York and the futures are open, in the owner's time, with holidays and early closes. */
 export function marketHours(now: number, tz: string): string {
   const { day, min } = nyNow(now)
   const at = (nyMin: number) => clockAt(now + (nyMin - min) * 60_000, tz)
+  const date = nyDate(now)
   const weekend = day === 'Sat' || day === 'Sun'
+  const holiday = NYSE_CLOSED[date]
+  const early = NYSE_EARLY[date]
   const open = 9 * 60 + 30
-  const close = 16 * 60
+  const close = early ? 13 * 60 : 16 * 60
   const stocks = weekend
     ? 'New York is closed for the weekend.'
-    : min < open
-      ? `New York opens at ${at(open)} your time, in ${spoken((open - min) * 60_000)}.`
-      : min < close
-        ? `New York is open until ${at(close)} your time, ${spoken((close - min) * 60_000)} from now.`
-        : 'New York has closed for the day.'
-  const fut = futuresClosed(now) ? `Futures are closed; they reopen ${dayClock(nextSessionOpen(now), now, tz)}.` : 'Futures are open.'
-  return `${stocks} ${fut}`
+    : holiday
+      ? `New York is closed today for ${holiday}.`
+      : min < open
+        ? `New York opens at ${at(open)} your time, in ${spoken((open - min) * 60_000)}${early ? `, and closes early at ${at(close)} for ${early}` : ''}.`
+        : min < close
+          ? `New York is open until ${at(close)} your time, ${spoken((close - min) * 60_000)} from now${early ? `, an early close for ${early}` : ''}.`
+          : 'New York has closed for the day.'
+  const fut = futuresClosed(now)
+    ? `Futures are closed; they reopen ${dayClock(nextSessionOpen(now), now, tz)}.`
+    : holiday && !weekend
+      ? 'Futures are trading a shortened holiday session.'
+      : early
+        ? 'Futures are open and close early today too.'
+        : 'Futures are open.'
+  return `${stocks} ${fut}${holidaysAhead(now)}`
 }
 
-type Kind = 'fed' | 'inflation' | 'claims' | 'jobs' | 'growth' | 'oil' | 'other'
-
-/** What kind of release a calendar title is, by how it usually moves markets. */
-export function eventKind(title: string): Kind {
-  const t = title.toLowerCase()
-  // Regional Fed surveys (Philly Fed, Empire State, Richmond...) are about growth, not rates.
-  if (/\b(philly|philadelphia|richmond|dallas|kansas city|chicago) fed\b|\bempire state\b|\bmanufacturing index\b/.test(t)) return 'growth'
-  if (/\b(fomc|federal funds|fed chair|powell|monetary policy)\b|\bfed\b/.test(t)) return 'fed'
-  if (/\b(cpi|ppi|pce|inflation|price index|hourly earnings)\b/.test(t)) return 'inflation'
-  if (/\b(unemployment|jobless|claims)\b/.test(t)) return 'claims'
-  if (/\b(non-farm|nonfarm|nfp|employment change|jolts|payrolls?|job openings)\b/.test(t)) return 'jobs'
-  if (/\b(crude|oil|natural gas|inventories)\b/.test(t)) return 'oil'
-  if (/\b(gdp|retail sales|ism|pmi|durable|consumer (sentiment|confidence)|industrial production|housing|home sales|building permits|philly fed|empire state)\b/.test(t)) return 'growth'
-  return 'other'
-}
-
-/** How each kind usually moves the owner's markets. General tendencies, not promises. */
-export const PLAYBOOK: Record<Kind, string> = {
-  fed: 'A hawkish tone, meaning fewer or later rate cuts, usually lifts the dollar and weighs on the Nasdaq and gold. A dovish tone usually helps them. The first few minutes are often choppy and can reverse.',
-  inflation: 'Hotter than forecast usually lifts yields and the dollar, which tends to push the Nasdaq and gold down. Cooler than forecast usually does the opposite.',
-  claims: 'Higher than forecast means a softer job market, which usually eases yields and helps the Nasdaq and gold. Lower than forecast usually does the opposite.',
-  jobs: 'Stronger than forecast usually lifts yields and the dollar, which tends to weigh on the Nasdaq and gold. Weaker usually helps them, unless it is weak enough to raise recession worries.',
-  growth: 'Stronger than forecast points to a firm economy, usually good for stocks unless it pushes yields up. Weaker points to slowing growth.',
-  oil: 'A bigger drop in stockpiles than forecast usually lifts oil, and a bigger build usually weighs on it. It matters most for oil, not the Nasdaq.',
-  other: 'The bigger the surprise against the forecast, the bigger the move.',
-}
-
-const PRIORITY: Kind[] = ['fed', 'inflation', 'jobs', 'claims', 'growth', 'oil', 'other']
-
-/** High-impact US releases, grouped when they come out at the same moment (CPI with core CPI). */
-function groups(cal: CalEvent[] | null | undefined): { t: number; events: CalEvent[]; kind: Kind }[] {
-  const by = new Map<number, CalEvent[]>()
-  for (const e of cal ?? []) if (e.currency === 'USD' && e.impact === 'High') by.set(e.t, [...(by.get(e.t) ?? []), e])
-  return [...by]
-    .sort((a, b) => a[0] - b[0])
-    .map(([t, events]) => ({ t, events, kind: PRIORITY.find((k) => events.some((e) => eventKind(e.title) === k)) ?? 'other' }))
-}
-
-const names = (events: CalEvent[]) => {
-  const titles = [...new Set(events.map((e) => e.title))].slice(0, 3)
-  return titles.length < 3 ? titles.join(' and ') : `${titles.slice(0, 2).join(', ')} and ${titles[2]}`
-}
+const names = (events: CalEvent[]) => joinNames(events.map((e) => e.title))
 
 function newest(intel: IntelPayload | null, keys: (keyof IntelPayload['sections'])[], test: (n: NewsItem) => boolean, since: number, n: number): NewsItem[] {
   const seen = new Set<string>()
@@ -122,17 +114,21 @@ export function newsImpact(intel: IntelPayload | null, now: number, tz: string):
   if (!intel?.sections.calendar?.data) return "I can't load the economic calendar right now, so I can't say what news is coming."
   const gap = NEWS_GAP_MIN * 60_000
   const all = groups(intel.sections.calendar.data)
-  const just = [...all].reverse().find((g) => g.t <= now && now - g.t < 90 * 60_000)
+  const recent = [...all].reverse().find((g) => g.t <= now && now - g.t < 6 * 3_600_000)
+  const result = recent && resultAt(intel, recent.t)
   const ahead = all.filter((g) => g.t > now)
   const soon = ahead.filter((g) => g.t - now < 36 * 3_600_000)
   const out: string[] = []
-  if (just) out.push(`${names(just.events)} came out ${spoken(now - just.t)} ago. I don't get the actual number, so check the Intel tab for how markets took it.`)
+  if (recent && result) out.push(resultWords(result, names(recent.events), now))
+  else if (recent && now - recent.t < 90 * 60_000) out.push(`${names(recent.events)} came out ${spoken(now - recent.t)} ago. I don't have the number or the reaction yet, so check the Intel tab in a few minutes.`)
   const first = soon[0] ?? ahead[0]
   if (!first) out.push('There are no more high-impact US releases this week, so headlines and the trend matter more than the calendar.')
   else {
     const fc = first.events.find((e) => e.forecast)
     out.push(`Next is ${names(first.events)}, ${dayClock(first.t, now, tz)}, in ${spoken(first.t - now)}.${fc ? ` Forecast ${fc.forecast}${fc.previous ? `, previous ${fc.previous}` : ''}.` : ''}`)
     out.push(PLAYBOOK[first.kind])
+    const lean = outlookLine(first.kind, fc?.forecast)
+    if (lean) out.push(lean)
     const second = soon[1]
     if (second) out.push(`Then ${names(second.events)}, ${dayClock(second.t, now, tz)}. ${PLAYBOOK[second.kind].split('. ')[0].replace(/\.$/, '')}.`)
   }
@@ -142,6 +138,19 @@ export function newsImpact(intel: IntelPayload | null, now: number, tz: string):
   const head = newest(intel, ['markets'], () => true, now - 24 * 3_600_000, 1)[0]
   if (head) out.push(`Latest market headline: ${tidy(head.title)}.`)
   return out.join(' ')
+}
+
+const resultAt = (intel: IntelPayload | null, t: number): NewsResult | undefined => (intel?.sections.results?.data ?? []).find((r) => r.t === t)
+
+/** A release that's out: its numbers, what they mean for each market, and how the markets took it. */
+function resultWords(r: NewsResult, title: string, now: number): string {
+  const ago = `${title} came out ${spoken(now - r.t)} ago.`
+  const nums = numbersLine(r)
+  const meaning = verdictLine(r)
+  const finished = r.movesAt - r.t >= 3 * 3_600_000 - 10 * 60_000
+  const react = reactionLine(r, finished ? 'In the three hours after it' : 'Since then')
+  const unread = !nums && r.rows.length ? ` ${r.rows.some((x) => !x.skip) ? "The number isn't in yet" : "I couldn't read the number safely"}, so here's the price reaction.` : !nums ? " I can't read that number, so here's how your markets took it." : ''
+  return [ago + unread, nums, meaning, react].filter(Boolean).join(' ')
 }
 
 const ABOUT: Record<MarketId, RegExp> = {
@@ -163,7 +172,12 @@ export function whyMoving(id: MarketId, q: Quote | undefined, intel: IntelPayloa
   const out = [move]
   out.push(news.length ? `The latest ${short} headlines: ${news.map((n) => tidy(n.title)).join('. ')}.` : `I have no headlines about ${short} from the last day.`)
   const just = [...groups(intel?.sections.calendar?.data)].reverse().find((g) => g.t <= now && now - g.t < 6 * 3_600_000)
-  if (just) out.push(`${names(just.events)} came out ${spoken(now - just.t)} ago, which often moves it.`)
+  if (just) {
+    const r = resultAt(intel, just.t)
+    const lean = r && leanOf(r.verdict)[id]
+    const word = r?.verdict === 'hot' || r?.verdict === 'soft' ? verdictLine(r).replace(/^Overall /, '').split(',')[0] : ''
+    out.push(lean ? `${names(just.events)} came out ${spoken(now - just.t)} ago, ${word}, which is ${lean} for ${short}.` : `${names(just.events)} came out ${spoken(now - just.t)} ago, which often moves it.`)
+  }
   return out.join(' ')
 }
 
