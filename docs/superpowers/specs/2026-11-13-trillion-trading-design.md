@@ -273,27 +273,35 @@ check that tunes on one window and scores on the next.
 - The weekly review runs `scripts/plan-report.ts` on its copy of the journal
   for the week's sessions, so its plan score matches the Stats view.
 
-## Talking bot answers with Claude (added 2026-12-15)
+## Smarter talking bot answers (added 2026-12-19)
 
-- Quick commands (a price, the bot's status, the next event, opening a tab)
-  keep their fixed, instant answers. Open questions (why, how will, what if,
-  should I, am I clear to trade, or anything long) and anything with no fixed
-  answer go to `/api/ask`, which needs the Trillion PIN.
-- The app sends a plain-text snapshot of what it already has: US stock and
-  CME futures sessions, the five perps, the biggest movers, this week's
-  calendar, the paper bot and the latest headlines (`liveBrief` in
-  `src/ui/ask.ts`). The function adds a short plan and evaluation summary from
-  the journal (`src/journal/standing.ts`; no trade list or account names) and
-  up to four earlier exchanges from the last ten minutes for follow-ups.
-- Claude Opus 5.5 at low effort, with web search (up to 3 per question) for
-  what the snapshot doesn't cover and the API's default refusal fallback. The
-  answer streams back as JSON lines; the phone shows it as it arrives and
-  speaks it a sentence at a time, with any web sources listed underneath.
-- The Anthropic key comes from the site's `ANTHROPIC_API_KEY` or is pasted in
-  Settings (checked with Anthropic, kept in `secrets/anthropic`). Without a key
-  or the PIN, the fixed answer is spoken with a note saying why. 100 questions
-  a day (`ASK_DAILY_LIMIT`); Settings shows today's count and rough cost.
+All worked out on the phone from data the app already has (`src/ui/smart.ts`,
+routed in `src/ui/assistant.ts`). Free: nothing calls an outside AI. Quick
+commands (a price, the bot, the next event, opening a tab) answer as before.
+
+- **How will the news affect the market?** (also "what matters today",
+  "how will CPI move gold"): the next high-impact US releases, grouped when
+  they come out together (CPI with core CPI), when in your time, the forecast
+  and previous, and what that kind of release usually does to the Nasdaq, gold,
+  the dollar or oil (a fixed playbook for Fed, inflation, jobs, claims, growth
+  and oil releases; tendencies, not promises). Then the release after it within
+  36 hours, the checklist's news hold times, a release from the last 90 minutes
+  (the actual number isn't in the feed, so it points to Intel), and the newest
+  market headline.
+- **Am I clear to trade?**: futures hours, the news hold, then the saved plan
+  (trades and losses this session, the cooldown after a loss) and how much each
+  live evaluation can lose today, plus any big release in the next hour. The
+  phone loads the journal with the PIN already saved on it only for these
+  questions; without it, it asks you to unlock My trades once.
+- **Why is gold (or the Nasdaq, oil, the S&P 500, bitcoin) moving?**: the
+  day's move, the two newest headlines from the last day that mention that
+  market, and any big US release in the last six hours.
+- **Is the market open?**: New York's regular hours and the CME futures hours
+  (daily 5–6 pm New York break, Friday close to Sunday 6 pm) in your time.
+  Holidays aren't known.
 
 ## Not in this version
 
-Real-money execution. Reading fomo's in-app leaderboard.
+Real-money execution. Reading fomo's in-app leaderboard. A conversational LLM
+behind the voice (tried on 2026-12-15 and removed: the owner doesn't want API
+costs).

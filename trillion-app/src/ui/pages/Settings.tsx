@@ -199,105 +199,19 @@ function VaultCard() {
   )
 }
 
-interface AskInfo {
-  connected: boolean
-  via: 'env' | 'app' | 'none'
-  limit: number
-  usage: { questions: number; searches: number; cost: number }
-}
-
-async function askCall(init?: { body: object }): Promise<{ ok: boolean; msg?: string; info?: AskInfo }> {
-  const pin = localStorage.getItem('trillion.pin') ?? (init ? prompt('Your Trillion PIN') : null) ?? ''
-  if (!pin) return { ok: false, msg: init ? 'Cancelled.' : undefined }
-  try {
-    const r = await fetch('/api/ask', init ? { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify(init.body) } : { headers: { 'x-trillion-pin': pin } })
-    const d = await r.json().catch(() => ({}))
-    if (r.status === 401) {
-      localStorage.removeItem('trillion.pin')
-      return { ok: false, msg: d.error ?? 'Wrong PIN.' }
-    }
-    localStorage.setItem('trillion.pin', pin)
-    if (!init) return { ok: true, info: d as AskInfo }
-    return { ok: !!d.ok, msg: d.msg ?? d.error ?? 'Done.' }
-  } catch {
-    return { ok: false, msg: 'Could not reach Trillion.' }
-  }
-}
-
-const ASK_STEPS = [
-  'Sign in to the Claude Console at platform.claude.com (an account separate from your Claude app subscription) and add some credit under Billing.',
-  'Under API keys, create a key named Trillion and copy it.',
-  'Paste it below and press Connect. Trillion checks it with Anthropic, keeps it on your Trillion site and never shows it again.',
-]
-
-function AskCard() {
-  const [info, setInfo] = useState<AskInfo | null | 'locked'>(null)
-  const [key, setKey] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
-  const load = async () => {
-    const r = await askCall()
-    setInfo(r.info ?? 'locked')
-  }
-  useEffect(() => { load() }, [])
-  if (info === null) return <div className="skeleton" style={{ height: 60 }} />
-  const run = async (body: object, after?: () => void) => {
-    setBusy(true)
-    setMsg(null)
-    const r = await askCall({ body })
-    setMsg({ text: r.msg ?? '', bad: !r.ok })
-    if (r.ok) after?.()
-    await load()
-    setBusy(false)
-  }
-  const on = info !== 'locked' && info.connected
-  return (
-    <div style={{ display: 'grid', gap: 12 }}>
-      <div className="cluster">
-        <span className={`tag ${on ? 'ok' : ''}`}><i className="dot" />{info === 'locked' ? 'Needs your PIN' : on ? `Full answers on (Claude Opus 5.5${info.via === 'env' ? ', key from the site settings' : ''})` : 'Fixed answers only'}</span>
-        {info !== 'locked' && on && (
-          <span className="small muted">
-            Today: {info.usage.questions} of {info.limit} questions{info.usage.searches ? `, ${info.usage.searches} web searches` : ''}, about ${info.usage.cost.toFixed(2)}
-          </span>
-        )}
-        {info !== 'locked' && on && info.via === 'app' && (
-          <button className="btn ghost small" type="button" disabled={busy} onClick={() => confirm('Remove the Anthropic key? The talking bot goes back to fixed answers.') && run({ action: 'clearKey' })}>Remove key</button>
-        )}
-      </div>
-      {!on && (
-        <>
-          <ol className="prose small muted" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{ASK_STEPS.map((x) => <li key={x}>{x}</li>)}</ol>
-          <form className="cluster" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run({ action: 'setKey', key }, () => setKey('')) }}>
-            <label className="field" style={{ minWidth: 280 }}>
-              Anthropic API key
-              <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk-ant-…" autoComplete="off" required />
-            </label>
-            <button className="btn primary small" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Connect'}</button>
-          </form>
-        </>
-      )}
-      <p className="tiny faint prose">
-        Open questions, like how the news will move the market, go to Claude on Anthropic's API with the live prices, calendar, headlines and bot state on screen, plus a short summary of your plan and evaluation (no trade list). Claude can search the web when the headlines don't cover it. A typical answer costs a few cents and is billed to your Anthropic account; Trillion stops at {info !== 'locked' ? info.limit : 100} questions a day. Quick commands, like the price of gold or opening a tab, still answer instantly and free.
-      </p>
-      {msg && msg.text && (msg.bad ? <Notice bad>{msg.text}</Notice> : <p className="small muted" role="status">{msg.text}</p>)}
-    </div>
-  )
-}
-
 export function Settings() {
   return (
     <div className="page">
       <div className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>Install Trillion as an app, lock it, choose your alerts, and connect the talking bot, Obsidian and your brokers.</p>
+          <p>Install Trillion as an app, lock it, choose your alerts, and connect Obsidian and your brokers.</p>
         </div>
       </div>
       <section className="section"><h2>Install the app</h2><div className="panel panel-body"><InstallCard /></div></section>
       <section className="section"><h2>App lock</h2><div className="panel panel-body"><LockCard /></div></section>
       <section className="section"><h2>Phone and desktop alerts</h2><AlertsPanel /></section>
       <section className="section"><h2>Broker connections</h2><div className="panel panel-body"><BrokerCard /></div></section>
-      <section className="section"><h2>Talking bot</h2><div className="panel panel-body"><AskCard /></div></section>
       <section className="section"><h2>Obsidian brain</h2><div className="panel panel-body"><VaultCard /></div></section>
       <section className="section"><h2>Offline data</h2><div className="panel panel-body"><DataCard /><p className="tiny faint" style={{ marginTop: 10 }}>Trillion keeps the last prices, news and bot state it loaded so it opens instantly and still shows something with no connection.</p></div></section>
       <section className="section">
