@@ -335,6 +335,31 @@ commands (a price, the bot, the next event, opening a tab) answer as before.
   session. Market hours, "am I clear to trade", the next futures open and the
   morning brief and wrap (skipped on full holidays, early close noted) use it.
 
+## Tilt pushes and trading around the news (added 2026-12-20)
+
+- **Tilt pushes** (`src/journal/tilt.ts`, `netlify/lib/tilt.ts`, state in
+  `cache/tilt`). Run whenever a trade or checklist is saved, on each broker
+  sync and on the bot's 5-minute tick, and only once a plan is saved. Three
+  pushes, each at most once a session:
+  - "Done for this session" when the plan says stop (trades or losses used),
+    with when the next session opens and, for each live evaluation, the room
+    above the drawdown and what is left to the target.
+  - "Loss logged: wait until …" after a new loss, with the plan's wait and
+    the trades and losses left.
+  - "The wait is over" when that wait ends (dropped if the session changed
+    or the wait ended over 30 minutes ago).
+  The "tilt" switch in Settings turns them off (on by default); quiet hours
+  apply. Losses are known only once they are in the journal: TradeLocker
+  syncs hourly, and Tradovate trades come from the CSV, so for Apex the
+  checklist's loss marks drive them.
+- **Trading around the news** (Stats on My trades). Entries within 30 minutes
+  of a high-impact US release, split into the run-up and right after, against
+  the rest, plus the same trades by kind of release, and a line comparing P&L
+  a trade. Past releases come from the archived daily calendars
+  (`netlify/lib/newshistory.ts`, cached in `cache/news-history`, served by
+  `/api/news-history`). The archive starts 7 December 2026, so earlier trades
+  aren't counted.
+
 ## Not in this version
 
 Real-money execution. Reading fomo's in-app leaderboard. A conversational LLM
