@@ -33,7 +33,8 @@ async function call(pin: string, init?: { method: 'POST'; body: unknown }): Prom
   const r = await fetch('/api/journal', {
     method: init?.method ?? 'GET',
     headers: { 'x-trillion-pin': pin, ...(init ? { 'content-type': 'application/json' } : {}) },
-    body: init ? JSON.stringify(init.body) : undefined,
+    // The device's zone, so the server reads trade times the way you wrote them (for the plan alerts).
+    body: init ? JSON.stringify({ ...(init.body as object), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) : undefined,
   })
   const j = await r.json().catch(() => null)
   if (r.status === 401 || r.status === 403) throw new AuthError(j?.error ?? 'Wrong PIN.')

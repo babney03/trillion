@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { evalStatus, sessionOf } from '../journal/eval'
 import { summarize, type JournalData, type JTrade } from '../journal/model'
 import { planCheck, planOf } from '../journal/plan'
-import { afterResult, byTimeOfDay, byWeekday, evalPace, filterTrades, planCurve, type Bucket, type Period } from '../journal/stats'
+import { afterResult, byTimeOfDay, byWeekday, evalPace, filterTrades, newsSplit, planCurve, type Bucket, type PastRelease, type Period } from '../journal/stats'
 import { LineChart, type Line } from './Chart'
 import { Seg } from './bits'
 import { fmtR, fmtSigned, tone } from './format'
@@ -100,6 +100,53 @@ export function Breakdown({ trades }: { trades: JTrade[] }) {
 }
 
 /** Your trading, looked at from every side: the plan against the extras, times, days, and what follows a loss. */
+/** Past big US releases, loaded once per visit. */
+function useNewsHistory(): { from: number; releases: PastRelease[] } | null | 'error' {
+  const [h, setH] = useState<{ from: number; releases: PastRelease[] } | null | 'error'>(null)
+  useEffect(() => {
+    let live = true
+    fetch('/api/news-history')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => live && setH(j?.from && Array.isArray(j.releases) ? j : 'error'))
+      .catch(() => live && setH('error'))
+    return () => {
+      live = false
+    }
+  }, [])
+  return h
+}
+
+const rate = (b: Bucket) => (b.wins + b.losses ? `${Math.round((b.wins / (b.wins + b.losses)) * 100)}% won` : 'none closed')
+
+/** Your trades near big US news against the rest, from the archived calendars. */
+function NewsStats({ trades, tz }: { trades: JTrade[]; tz: string }) {
+  const h = useNewsHistory()
+  const split = useMemo(() => (h && h !== 'error' ? newsSplit(trades, h.releases, h.from, tz) : null), [h, trades, tz])
+  if (h === 'error') return <p className="small muted">The calendar history couldn't be loaded, so trades near the news can't be shown right now.</p>
+  if (!split) return null
+  const [near, , , away] = split.rows
+  const since = new Date(h!.from).toLocaleDateString([], { month: 'short', day: 'numeric' })
+  const perNear = near.trades ? near.pnl / near.trades : 0
+  const perAway = away.trades ? away.pnl / away.trades : 0
+  return (
+    <>
+      <Bars
+        title="Trading around big US news"
+        note={`Entries within 30 minutes either side of a high-impact US release, since the calendar archive began on ${since}${split.uncounted ? `; ${plural(split.uncounted, 'earlier trade')} or trades without a time aren't counted` : ''}.`}
+        rows={split.rows}
+        indent={['before', 'after']}
+      />
+      {near.trades > 0 && (
+        <p className="small">
+          Near the news: <span className={tone(near.pnl)}>{fmtSigned(near.pnl, 0)}</span> on {plural(near.trades, 'trade')} ({rate(near)}), <span className={tone(perNear)}>{fmtSigned(perNear, 0)}</span> a trade. The rest: <span className={tone(away.pnl)}>{fmtSigned(away.pnl, 0)}</span> on {plural(away.trades, 'trade')} ({rate(away)}), <span className={tone(perAway)}>{fmtSigned(perAway, 0)}</span> a trade.
+          {near.trades >= 3 && perNear < perAway ? ' Your news trades do worse than the rest: the checklist\'s news hold is worth keeping.' : near.trades >= 3 && perNear > perAway ? ' Your news trades have done better so far, but the spreads and slippage are bigger then.' : ''}
+        </p>
+      )}
+      {split.byKind.length > 1 && <Bars title="Which news" note="The trades near the news, by the release they were near." rows={split.byKind} />}
+    </>
+  )
+}
+
 export function Stats({ data }: { data: JournalData }) {
   const tz = deviceZone()
   const today = sessionOf(Date.now())
@@ -215,6 +262,8 @@ export function Stats({ data }: { data: JournalData }) {
             <Bars title="Time of entry" note="Your time, in half hours." rows={byTimeOfDay(trades)} />
             <Bars title="Day of the week" note="By trading session: Sunday evening counts towards Monday." rows={byWeekday(trades, tz)} />
           </div>
+
+          <NewsStats trades={trades} tz={tz} />
 
           <Breakdown trades={trades} />
         </>

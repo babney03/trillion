@@ -58,6 +58,8 @@ export interface AlertPrefs {
   evals: boolean
   /** Big US news results: the number against the forecast and which markets it's bullish or bearish for. */
   news: boolean
+  /** When the plan says stop: done for the session, the wait after a loss, and when it's over. */
+  tilt: boolean
   /** Quiet outside these hours. Null means any time. */
   hours: AlertHours | null
   /** Morning brief before the New York open, minutes after midnight in `tz`, weekdays. Null is off. */
@@ -71,7 +73,7 @@ export interface AlertPrefs {
 /** Markets SCI ICC runs on: gold only, as a high-timeframe swing setup. */
 export const ICC_MARKETS = BOT_MARKETS.filter((m) => !STRATEGIES.icc.markets || STRATEGIES.icc.markets.includes(m))
 
-export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['GOLD'], evals: true, news: true, hours: null, brief: 360, wrap: 810, tz: 'UTC' }
+export const DEFAULT_PREFS: AlertPrefs = { mine: true, trials: true, closed: true, icc: true, iccEarly: true, iccMarkets: ['GOLD'], evals: true, news: true, tilt: true, hours: null, brief: 360, wrap: 810, tz: 'UTC' }
 
 const isZone = (z: unknown): z is string => typeof z === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(z) && z.length <= 40
 
@@ -92,6 +94,7 @@ export function cleanPrefs(p: any): AlertPrefs {
     iccMarkets: markets.length ? markets : DEFAULT_PREFS.iccMarkets,
     evals: p?.evals !== false,
     news: p?.news !== false,
+    tilt: p?.tilt !== false,
     hours: from !== null && to !== null ? { from, to, tz, weekdays: h.weekdays === true } : null,
     brief: p?.brief === null ? null : (mins(p?.brief) ?? DEFAULT_PREFS.brief),
     wrap: p?.wrap === null ? null : (mins(p?.wrap) ?? DEFAULT_PREFS.wrap),

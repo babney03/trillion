@@ -36,7 +36,7 @@ export function ImportPanel({ pin, data, onData, onClose }: { pin: string; data:
     setBusy(true)
     setMsg(null)
     try {
-      const r = await fetch('/api/journal', { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const r = await fetch('/api/journal', { method: 'POST', headers: { 'x-trillion-pin': pin, 'content-type': 'application/json' }, body: JSON.stringify({ ...body, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) })
       const j = await r.json().catch(() => null)
       if (!r.ok || !j) throw new Error(j?.error ?? `The journal could not be reached (${r.status}).`)
       onData(j.data)

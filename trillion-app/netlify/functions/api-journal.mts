@@ -5,6 +5,7 @@ import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '..
 import { cleanCheck, cleanPlan, DEFAULT_PLAN } from '../../src/journal/plan'
 import { store } from '../lib/cycle'
 import { checkEvals } from '../lib/push'
+import { checkTilt } from '../lib/tilt'
 
 const KEY = 'journal/v1'
 const BACKUP = 'journal/v1.bak'
@@ -120,6 +121,8 @@ export default async (req: Request) => {
     default:
       return json({ error: 'Unknown action.' }, 400)
   }
+  // A loss or new trades: the phone says so if the plan now says stop or wait.
+  if (['saveCheck', 'import', 'saveTrade'].includes(body.action)) await checkTilt(data, now, body.tz).catch((e) => console.error('tilt check failed', e))
   if (raw) await s.setJSON(BACKUP, raw)
   await s.setJSON(KEY, data)
   return json({ ok: true, saved, imported, data })

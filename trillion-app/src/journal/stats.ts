@@ -7,7 +7,8 @@
  */
 import { evalTrades, netPnl, type EvalRules, type EvalStatus } from './eval'
 import { outcome, summarize, type JournalData, type JTrade } from './model'
-import { FLAG_TEXT, planCheck, planOf, tradeSession, type PlanReport } from './plan'
+import { eventKind, type Kind } from '../news/results'
+import { entryMs, FLAG_TEXT, planCheck, planOf, tradeSession, type PlanReport } from './plan'
 
 export type Period = 'week' | 'month' | 'all'
 
@@ -203,4 +204,68 @@ export function reviewText(data: JournalData, from: string, to: string, tz: stri
   out.push('', 'By time of entry:', ...byTimeOfDay(trades).map(line))
   out.push('', 'By session weekday:', ...byWeekday(trades, tz).map(line))
   return out.join('\n')
+}
+
+/** A high-impact US release from the archived calendars. */
+export interface PastRelease {
+  title: string
+  t: number
+}
+
+const KIND_LABEL: Record<Kind, string> = {
+  inflation: 'Inflation (CPI, PPI, PCE)',
+  jobs: 'Jobs report and job openings',
+  claims: 'Jobless claims',
+  fed: 'The Fed',
+  growth: 'Growth (GDP, retail sales, surveys)',
+  oil: 'Oil stocks',
+  other: 'Other releases',
+}
+
+export interface NewsSplit {
+  /** Near the news, split before and after, then the rest. */
+  rows: Bucket[]
+  /** The trades near the news, by kind of release. */
+  byKind: Bucket[]
+  /** Trades before the calendar history starts, or without a time: not counted. */
+  uncounted: number
+}
+
+/**
+ * Your trades within `windowMin` minutes either side of a high-impact US release against the rest.
+ * Only trades after `from` (when the calendar archive starts) with an entry time count.
+ */
+export function newsSplit(trades: JTrade[], releases: PastRelease[], from: number, tz: string, windowMin = 30): NewsSplit {
+  const w = windowMin * 60_000
+  const sorted = [...releases].sort((a, b) => a.t - b.t)
+  const before: JTrade[] = [], after: JTrade[] = [], away: JTrade[] = []
+  const kinds = new Map<Kind, JTrade[]>()
+  let uncounted = 0
+  for (const t of trades) {
+    if (!closed(t)) continue
+    const at = entryMs(t, tz)
+    if (at === null || at < from) {
+      uncounted++
+      continue
+    }
+    let near: PastRelease | null = null
+    for (const r of sorted) if (Math.abs(r.t - at) <= w && (!near || Math.abs(r.t - at) < Math.abs(near.t - at))) near = r
+    if (!near) {
+      away.push(t)
+      continue
+    }
+    ;(at < near.t ? before : after).push(t)
+    const k = eventKind(near.title)
+    kinds.set(k, [...(kinds.get(k) ?? []), t])
+  }
+  return {
+    rows: [
+      bucket('near', `Within ${windowMin} min of big US news`, [...before, ...after]),
+      bucket('before', 'In the run-up', before),
+      bucket('after', 'Right after the release', after),
+      bucket('away', 'The rest of your trades', away),
+    ],
+    byKind: (Object.keys(KIND_LABEL) as Kind[]).filter((k) => kinds.has(k)).map((k) => bucket(k, KIND_LABEL[k], kinds.get(k)!)),
+    uncounted,
+  }
 }

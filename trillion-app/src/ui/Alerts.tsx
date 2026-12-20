@@ -147,6 +147,7 @@ export function AlertsPanel() {
                 ['closed', 'Paper trades closing, with the result'],
                 ['evals', 'Prop firm evaluation warnings when trades come in (close to failing, passed)'],
                 ['news', 'Big US news results: the number against the forecast, and which of your markets it is bullish or bearish for'],
+                ['tilt', 'When your plan says stop: done for the session, the wait after a loss, and when the wait is over'],
               ] as const
             ).map(([k, label]) => (
               <label key={k} className="check">

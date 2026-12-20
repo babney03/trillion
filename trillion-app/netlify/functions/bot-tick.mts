@@ -1,6 +1,7 @@
 import type { Config } from '@netlify/functions'
 import { cycle } from '../lib/cycle'
 import { updateResults } from '../lib/results'
+import { tickTilt } from '../lib/tilt'
 
 /** The paper-trading bot, then the news results. Netlify runs this on every 5-minute bar close. */
 export default async () => {
@@ -18,6 +19,8 @@ export default async () => {
   } catch (e) {
     console.error('news results failed', e)
   }
+  // "The wait is over" after a loss, when it is.
+  await tickTilt().catch((e) => console.error('tilt tick failed', e))
   return new Response('ok')
 }
 
