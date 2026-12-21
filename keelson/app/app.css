@@ -131,6 +131,15 @@
     width: 24px;
     height: 24px;
   }
+  /* The free Netlify plan adds a "Powered by Netlify" badge pinned to the
+     bottom-right corner, right over the Manual and Records tabs. Keep it
+     fully visible, just lifted to sit above the tab bar. */
+  #nl-badge-frame {
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+  }
+  .app {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  }
 }
 
 .sample {
@@ -1310,6 +1319,7 @@
     font-size: 11pt;
   }
   .no-print,
+  #nl-badge-frame,
   .bar,
   .tabs,
   .sample,
