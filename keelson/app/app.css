@@ -1360,3 +1360,118 @@
     break-inside: avoid;
   }
 }
+
+/* Crew sign-off */
+.signoff {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.signoff__status,
+.signoff__wait {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.signoff__status .mark {
+  margin-right: 4px;
+}
+.signoff__wait {
+  color: var(--ink-2);
+}
+.signoff__wait .btn {
+  margin-left: 4px;
+}
+.signoff__form {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  background: var(--sheet);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+}
+.signoff__form p {
+  margin: 0;
+  max-width: 62ch;
+}
+.signoff__form .actions {
+  flex-wrap: wrap;
+}
+
+/* Crew sign page (opened from a sign-off link on the crew member's phone) */
+.crewsign .screen {
+  width: min(100% - 2 * var(--gut), 680px);
+}
+.crewsign__form {
+  display: grid;
+  gap: 22px;
+}
+.crewsign__intro {
+  display: grid;
+  gap: 8px;
+}
+.crewsign__intro p {
+  margin: 0;
+}
+.crewsign__eyebrow {
+  font-size: var(--t-micro);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.crewsign__policy {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--ink);
+  line-height: 1.6;
+}
+.crewsign__list {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.crewsign__proc {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.crewsign__proc h3 {
+  font-size: var(--t-ui);
+  font-weight: 800;
+}
+.crewsign__proc ol {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+  line-height: 1.5;
+}
+.crewsign__ticks {
+  display: grid;
+  gap: 6px;
+}
+.crewsign__sign .btn--ink {
+  justify-self: start;
+  min-width: 140px;
+}
+.crewsign__sign p {
+  margin: 0;
+}
+.crewsign__done h1 {
+  margin: 0;
+}
+.crewsign__done p {
+  margin: 0;
+}
+.crewsign__foot {
+  margin: 0;
+  max-width: 60ch;
+}
+.pack__note {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--t-micro);
+}

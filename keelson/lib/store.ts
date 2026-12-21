@@ -57,6 +57,8 @@ export interface LogRecord {
   correction?: string;
   closed?: boolean;
   items?: { label: string; ok: boolean }[];
+  // Signed by the crew member on their own phone through a sign-off link.
+  signoff?: { id: string; at: string };
 }
 
 export interface Revision {

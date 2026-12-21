@@ -285,7 +285,7 @@ export default function Home() {
                 </tr>
                 <tr>
                   <td className="plan">Keeper, monthly</td>
-                  <td>Issue and print your manual, keep every record, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
+                  <td>Issue and print your manual, keep every record, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
                   <td className="amt">
                     $90<small>per vessel, per month</small>
                   </td>

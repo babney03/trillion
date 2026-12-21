@@ -8,6 +8,9 @@ import { useKeelson, SyncStatus } from "@/lib/useKeelson";
 import type { Account } from "@/lib/account";
 import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
 import FleetPanel from "./Fleet";
+import CrewSignoff from "./CrewSignoff";
+import { useSignoffs } from "@/lib/useSignoffs";
+import type { SignoffItem } from "@/lib/signoffs";
 import InspectionPack from "./InspectionPack";
 import { buildCalendar, downloadCalendar } from "@/lib/ics";
 import { coreItems } from "@/lib/upkeep";
@@ -68,6 +71,7 @@ const kindLabels: Record<RecordKind, string> = {
 
 export default function KeelsonApp() {
   const { state, ready, update, replace, account, setAccount, sync, signedIn, signedOut } = useKeelson();
+  const signoffs = useSignoffs(account, sync, state, update);
   const [tab, setTab] = useState<Tab>("today");
   const [recordIntent, setRecordIntent] = useState<{ kind: RecordKind; preset?: string } | null>(null);
 
@@ -162,7 +166,15 @@ export default function KeelsonApp() {
           />
         )}
         {tab === "boat" && (
-          <Boat state={state} vessel={vessel} update={update} replace={replace}>
+          <Boat
+            state={state}
+            vessel={vessel}
+            update={update}
+            replace={replace}
+            account={account}
+            links={signoffs.items}
+            setLinks={signoffs.setItems}
+          >
             <AccountPanel account={account} sync={sync} onSignedIn={signedIn} onSignedOut={signedOut} setAccount={setAccount} />
           </Boat>
         )}
@@ -516,6 +528,14 @@ function Help() {
           </p>
         </details>
         <details>
+          <summary>How do crew sign off on their own phones?</summary>
+          <p>
+            Walk the new crew member through the boat first. Then in Boat, under Crew, choose &ldquo;Send sign-off link&rdquo; and text it to them. They
+            read the safety policy, the safety equipment list and the emergency procedures for this vessel, tick each line and sign with their name. The
+            signed record shows up in Records on its own. You need a free account for this, and the link works once and expires after 30 days.
+          </p>
+        </details>
+        <details>
           <summary>What do I show an inspector?</summary>
           <p>
             Go to Manual and choose &ldquo;Prepare the pack&rdquo;. It puts the current manual, every record for the period you pick, your documents
@@ -561,12 +581,18 @@ function Boat({
   vessel,
   update,
   replace,
+  account,
+  links,
+  setLinks,
   children,
 }: {
   state: KeelsonState;
   vessel: Vessel;
   update: Update;
   replace: (s: KeelsonState) => void;
+  account: Account | null;
+  links: SignoffItem[];
+  setLinks: (fn: (l: SignoffItem[]) => SignoffItem[]) => void;
   children?: React.ReactNode;
 }) {
   const setVessel = (patch: Partial<Vessel>) =>
@@ -725,7 +751,7 @@ function Boat({
         </label>
       </section>
 
-      <CrewPanel state={state} update={update} />
+      <CrewPanel state={state} vessel={vessel} update={update} account={account} links={links} setLinks={setLinks} />
 
       <section className="panel">
         <h2>Drills</h2>
@@ -776,7 +802,21 @@ function Boat({
   );
 }
 
-function CrewPanel({ state, update }: { state: KeelsonState; update: Update }) {
+function CrewPanel({
+  state,
+  vessel,
+  update,
+  account,
+  links,
+  setLinks,
+}: {
+  state: KeelsonState;
+  vessel: Vessel;
+  update: Update;
+  account: Account | null;
+  links: SignoffItem[];
+  setLinks: (fn: (l: SignoffItem[]) => SignoffItem[]) => void;
+}) {
   const [draft, setDraft] = useState<Crew>({ id: "", name: "", role: "Deckhand", certs: [] });
   const setCrew = (id: string, patch: Partial<Crew>) => update((s) => ({ ...s, crew: s.crew.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
 
@@ -784,6 +824,15 @@ function CrewPanel({ state, update }: { state: KeelsonState; update: Update }) {
     <section className="panel">
       <h2>Crew</h2>
       {state.crew.length === 0 && <p className="muted">No crew yet. Add everyone who works on board, including yourself.</p>}
+      {state.crew.length > 0 && (
+        <p className="muted">
+          {state.sample
+            ? "On your own vessel you can send each crew member a link to sign their familiarization on their own phone."
+            : account
+              ? `After you walk someone through ${vessel.name}, send them a sign-off link. They read the safety policy and emergency procedures and sign on their own phone, and the record lands in Records.`
+              : "With a free account (Account and reminders, above) you can send each crew member a link to sign their familiarization on their own phone."}
+        </p>
+      )}
       <ul className="crew">
         {state.crew.map((c) => (
           <li key={c.id} className="crew__item">
@@ -794,6 +843,7 @@ function CrewPanel({ state, update }: { state: KeelsonState; update: Update }) {
                 Remove
               </button>
             </div>
+            <CrewSignoff state={state} vessel={vessel} crew={c} account={account} links={links} setLinks={setLinks} />
             <div className="certs">
               {c.certs.map((cert, i) => (
                 <div className="cert" key={i}>

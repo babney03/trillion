@@ -193,7 +193,10 @@ export default function InspectionPack({ state, vessel, from, to }: { state: Kee
                     <td>{c.name}</td>
                     <td>{c.role}</td>
                     <td>{c.certs.map((x) => (x.expires ? `${x.name} (expires ${formatDate(x.expires)})` : x.name)).join(", ") || "—"}</td>
-                    <td className="nowrap">{fam ? formatDate(fam.date) : "Not recorded"}</td>
+                    <td>
+                      {fam ? <span className="nowrap">{formatDate(fam.date)}</span> : "Not recorded"}
+                      {fam?.signoff && <small className="pack__note">Signed by {fam.signedBy} on their own phone</small>}
+                    </td>
                   </tr>
                 );
               })}

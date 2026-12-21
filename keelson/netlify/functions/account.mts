@@ -1,4 +1,5 @@
 import type { Config } from "@netlify/functions";
+import { listFor, signoffs, ownerKey, tokenKey } from "../lib/signoff.mts";
 import { guard, json, fail, currentUser, readJson, users, data, misc, publicAccount, sendVerification, checkPassword, clearCookie, sha256 } from "../lib/server.mts";
 
 export default async (req: Request) => {
@@ -29,6 +30,10 @@ export default async (req: Request) => {
   if (!body?.password || !(await checkPassword(body.password, user))) return fail("That password isn't right.", 401);
   for (const h of user.sessions) await misc().delete(`session/${h}`);
   await data().delete(`state/${user.id}`);
+  for (const so of await listFor(user.id)) {
+    await signoffs().delete(tokenKey(so.tokenHash));
+    await signoffs().delete(ownerKey(user.id, so.id));
+  }
   await users().delete(`email/${sha256(user.email)}`);
   await users().delete(`user/${user.id}`);
   return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
