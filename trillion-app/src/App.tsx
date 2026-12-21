@@ -3,7 +3,7 @@ import type { MarketId } from './data/candles'
 import type { TabId } from './ui/assistant'
 import { DataProvider, useData, useOnline } from './ui/data'
 import { ago, fmtPct, fmtUsd, tone } from './ui/format'
-import { IconBacktest, IconBot, IconCommand, IconIntel, IconJournal, IconMarkets, IconSettings, IconTrends, Mark } from './ui/icons'
+import { IconBot, IconCommand, IconJournal, IconMarkets, IconSettings, Mark } from './ui/icons'
 import { LockScreen, useAppLock } from './ui/Lock'
 import { clearBadge, haptic, isTouch, readLock } from './ui/native'
 import { Palette, type PaletteAction } from './ui/Palette'
@@ -11,22 +11,26 @@ import { Backtest } from './ui/pages/Backtest'
 import { Bot } from './ui/pages/Bot'
 import { Command } from './ui/pages/Command'
 import { Intel } from './ui/pages/Intel'
-import { Journal } from './ui/pages/Journal'
+import { Journal, type TradeView } from './ui/pages/Journal'
 import { Markets } from './ui/pages/Markets'
 import { Settings } from './ui/pages/Settings'
 import { Trends } from './ui/pages/Trends'
 
-const TABS: { id: TabId; label: string; short?: string; icon: ReactNode }[] = [
-  { id: 'command', label: 'Command', short: 'Home', icon: <IconCommand /> },
-  { id: 'markets', label: 'Markets', icon: <IconMarkets /> },
-  { id: 'intel', label: 'Intel', icon: <IconIntel /> },
-  { id: 'trends', label: 'Trends', icon: <IconTrends /> },
-  { id: 'bot', label: 'Bot', icon: <IconBot /> },
-  { id: 'trades', label: 'My trades', short: 'Trades', icon: <IconJournal /> },
-  { id: 'backtest', label: 'Backtest', short: 'Tests', icon: <IconBacktest /> },
+/** Every screen. 'trades' is the journal; plan, stats and goals live beside it under My trading. */
+export type View = TabId | 'plan' | 'stats' | 'goals'
+type SectionId = 'home' | 'markets' | 'trading' | 'lab'
+
+const SECTIONS: { id: SectionId; label: string; short?: string; icon: ReactNode; views: [View, string][] }[] = [
+  { id: 'home', label: 'Home', icon: <IconCommand />, views: [['command', 'Home']] },
+  { id: 'markets', label: 'Markets', icon: <IconMarkets />, views: [['markets', 'Prices'], ['intel', 'News'], ['trends', 'Trends']] },
+  { id: 'trading', label: 'My trading', short: 'Trading', icon: <IconJournal />, views: [['trades', 'Journal'], ['plan', 'Plan'], ['stats', 'Stats'], ['goals', 'Goals']] },
+  { id: 'lab', label: 'Lab', icon: <IconBot />, views: [['bot', 'Paper bot'], ['backtest', 'Backtests']] },
 ]
-const ALL: TabId[] = [...TABS.map((t) => t.id), 'settings']
-const isTab = (x: string): x is TabId => (ALL as string[]).includes(x)
+const ORDER: View[] = SECTIONS.flatMap((s) => s.views.map(([v]) => v))
+const ALL: View[] = [...ORDER, 'settings']
+const sectionOf = (v: View): SectionId | null => SECTIONS.find((s) => s.views.some(([x]) => x === v))?.id ?? null
+const fromHash = (h: string): View | null => (h === 'check' ? 'plan' : (ALL as string[]).includes(h) ? (h as View) : null)
+const TRADE_VIEW: Partial<Record<View, TradeView>> = { trades: 'journal', plan: 'plan', stats: 'stats', goals: 'goals' }
 
 function BotPill() {
   const { bot } = useData()
@@ -45,25 +49,51 @@ function BotPill() {
 /** Elements whose horizontal drags belong to them (charts, tables, segmented controls). */
 const OWN_GESTURES = '.chart, .table-wrap, .seg, input, textarea, select, .palette, .cal'
 
+/** The T mark inside a small violet light that breathes with the avatar. */
+function LiveMark({ size = 22 }: { size?: number }) {
+  return (
+    <span className="livemark" aria-hidden="true">
+      <Mark size={size} />
+    </span>
+  )
+}
+
+/** The screens inside the current section, as a strip of tabs under the header. */
+function SubNav({ tab, go }: { tab: View; go: (v: View) => void }) {
+  const sec = SECTIONS.find((s) => s.id === sectionOf(tab))
+  if (!sec || sec.views.length < 2) return null
+  return (
+    <nav className="subnav" aria-label={sec.label}>
+      {sec.views.map(([v, label]) => (
+        <button key={v} type="button" aria-current={tab === v ? 'page' : undefined} onClick={() => (haptic(6), go(v))}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 function Shell() {
   const data = useData()
   const online = useOnline()
   const { locked, lock, unlock } = useAppLock()
-  const [tab, setTab] = useState<TabId>(() => {
-    const h = location.hash.slice(1)
-    return h === 'check' || h === 'stats' ? 'trades' : isTab(h) ? h : 'command'
-  })
+  const [tab, setTab] = useState<View>(() => fromHash(location.hash.slice(1)) ?? 'command')
+  // Each section remembers the screen you were last on.
+  const [lastIn, setLastIn] = useState<Partial<Record<SectionId, View>>>({})
   const [market, setMarket] = useState<MarketId>('GOLD')
   const [palette, setPalette] = useState(false)
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
 
-  const go = useCallback((t: TabId, m?: MarketId) => {
+  const go = useCallback((t: View, m?: MarketId) => {
     if (m) setMarket(m)
     setTab(t)
+    const sec = sectionOf(t)
+    if (sec) setLastIn((x) => ({ ...x, [sec]: t }))
     history.replaceState(null, '', `#${t}`)
     window.scrollTo({ top: 0 })
   }, [])
+  const goSection = (id: SectionId) => go(lastIn[id] ?? SECTIONS.find((s) => s.id === id)!.views[0][0])
 
   const refresh = useCallback(async () => {
     setRefreshing(true)
@@ -74,9 +104,8 @@ function Shell() {
 
   useEffect(() => {
     const onHash = () => {
-      const h = location.hash.slice(1)
-      if (h === 'check' || h === 'stats') setTab('trades')
-      else if (isTab(h)) setTab(h)
+      const v = fromHash(location.hash.slice(1))
+      if (v) setTab(v)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -101,7 +130,8 @@ function Shell() {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLElement)?.isContentEditable
       if (typing || e.metaKey || e.ctrlKey || e.altKey || palette || locked) return
       const n = Number(e.key)
-      if (n >= 1 && n <= ALL.length) go(ALL[n - 1])
+      if (n >= 1 && n <= SECTIONS.length) goSection(SECTIONS[n - 1].id)
+      else if (n === SECTIONS.length + 1) go('settings')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -131,10 +161,9 @@ function Shell() {
     const dx = e.changedTouches[0].clientX - s.x
     const dy = e.changedTouches[0].clientY - s.y
     if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s.t < 600) {
-      const order = TABS.map((t) => t.id)
-      const i = order.indexOf(tab)
+      const i = ORDER.indexOf(tab)
       if (i < 0) return
-      const next = order[(i + (dx < 0 ? 1 : -1) + order.length) % order.length]
+      const next = ORDER[(i + (dx < 0 ? 1 : -1) + ORDER.length) % ORDER.length]
       haptic(8)
       go(next)
     }
@@ -153,12 +182,12 @@ function Shell() {
 
   const actions = useMemo<PaletteAction[]>(
     () => [
-      ...TABS.map((t, i) => ({ id: `go-${t.id}`, label: t.label, hint: `Screen · ${i + 1}`, keywords: 'go open screen tab', run: () => go(t.id) })),
-      { id: 'go-settings', label: 'Settings', hint: `Screen · ${ALL.length}`, keywords: 'install lock alerts preferences', run: () => go('settings') },
+      ...SECTIONS.flatMap((sec, i) => sec.views.map(([v, label]) => ({ id: `go-${v}`, label: sec.views.length > 1 ? `${sec.label}: ${label}` : label, hint: `${sec.label} · ${i + 1}`, keywords: `go open screen tab ${sec.label}`, run: () => go(v) }))),
+      { id: 'go-settings', label: 'Settings', hint: `Screen · ${SECTIONS.length + 1}`, keywords: 'install lock alerts preferences', run: () => go('settings') },
       ...(['GOLD', 'BTC', 'OIL', 'SP500', 'NAS100'] as MarketId[]).map((m) => ({ id: `chart-${m}`, label: `Chart: ${{ GOLD: 'Gold', BTC: 'Bitcoin', OIL: 'Crude oil', SP500: 'S&P 500', NAS100: 'Nasdaq 100' }[m]}`, hint: 'Markets', keywords: 'price chart', run: () => go('markets', m) })),
-      { id: 'add-trade', label: 'Log a trade', hint: 'My trades', keywords: 'journal add new trade', run: () => go('trades') },
-      { id: 'check', label: 'Before a trade: checklist', hint: 'My trades', keywords: 'plan checklist pre-trade discipline rules revenge', run: () => { location.hash = 'check' } },
-      { id: 'stats', label: 'My trading stats', hint: 'My trades', keywords: 'stats patterns time of day weekday revenge extra trades plan pace', run: () => { location.hash = 'stats' } },
+      { id: 'add-trade', label: 'Log a trade', hint: 'My trading', keywords: 'journal add new trade', run: () => go('trades') },
+      { id: 'check', label: 'Before a trade: checklist', hint: 'My trading', keywords: 'plan checklist pre-trade discipline rules revenge', run: () => { location.hash = 'check' } },
+      { id: 'goals-today', label: "Today's goals", hint: 'My trading', keywords: 'goals daily long term short term tick', run: () => go('goals') },
       { id: 'refresh', label: 'Refresh all data', hint: 'Prices, news, bot', keywords: 'reload update', run: refresh },
       ...(readLock() ? [{ id: 'lock', label: 'Lock Trillion now', hint: 'App lock', keywords: 'face id touch id hello', run: lock }] : []),
       { id: 'brief', label: 'Market brief', hint: 'Ask Trillion', keywords: 'voice summary', run: () => ask('Market brief') },
@@ -173,14 +202,26 @@ function Shell() {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Trillion programs">
-        <div className="brand"><Mark />TRILLION</div>
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className="nav-btn" aria-current={tab === t.id ? 'page' : undefined} onClick={() => (haptic(6), go(t.id))}>
-            {t.icon}
-            <span className="nav-long">{t.label}</span>
-            <span className="nav-short">{t.short ?? t.label}</span>
-          </button>
-        ))}
+        <div className="brand"><LiveMark />TRILLION</div>
+        {SECTIONS.map((sec) => {
+          const here = sectionOf(tab) === sec.id
+          return (
+            <div key={sec.id} className={`nav-group${here ? ' here' : ''}`}>
+              <button type="button" className="nav-btn" aria-current={here ? 'page' : undefined} onClick={() => (haptic(6), goSection(sec.id))}>
+                {sec.icon}
+                <span className="nav-long">{sec.label}</span>
+                <span className="nav-short">{sec.short ?? sec.label}</span>
+              </button>
+              {here && sec.views.length > 1 && (
+                <div className="nav-sub">
+                  {sec.views.map(([v, label]) => (
+                    <button key={v} type="button" aria-current={tab === v ? 'page' : undefined} onClick={() => go(v)}>{label}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
         <button type="button" className="nav-btn rail-only" aria-current={tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}>
           <IconSettings />
           <span className="nav-long">Settings</span>
@@ -196,7 +237,7 @@ function Shell() {
       </nav>
       <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         <header className="topbar">
-          <div className="brand"><Mark size={20} />TRILLION</div>
+          <div className="brand"><LiveMark size={20} />TRILLION</div>
           <div className="cluster" style={{ gap: 8 }}>
             <BotPill />
             <button type="button" className="icon-btn" aria-label="Settings" aria-current={tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}>
@@ -216,14 +257,15 @@ function Shell() {
           </div>
         )}
         <main className="main">
-          <div className="screen" key={tab}>
+          <SubNav tab={tab} go={go} />
+          <div className="screen" key={TRADE_VIEW[tab] ? 'trading' : tab}>
             {tab === 'command' && <Command go={go} />}
             {tab === 'markets' && <Markets market={market} setMarket={setMarket} />}
             {tab === 'intel' && <Intel />}
             {tab === 'trends' && <Trends />}
             {tab === 'bot' && <Bot />}
             {tab === 'backtest' && <Backtest />}
-            {tab === 'trades' && <Journal />}
+            {TRADE_VIEW[tab] && <Journal view={TRADE_VIEW[tab]!} setView={(v) => go(v === 'journal' ? 'trades' : v)} />}
             {tab === 'settings' && <Settings />}
           </div>
         </main>

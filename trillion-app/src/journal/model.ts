@@ -1,6 +1,7 @@
 /** The trading journal: trades you take yourself, and a note for each day. Pure functions only. */
 import type { EvalRules } from './eval'
 import type { PlanRules, PreCheck } from './plan'
+import type { Goal, GoalTicks } from './goals'
 
 export const SETUP_TAGS = ['ICC', 'Order flow', 'Daily bias', 'Sweep', 'Inducement', 'CSD', 'BOS', 'FVG', 'Equal highs/lows', 'News'] as const
 export const MARKET_PRESETS = ['XAUUSD', 'USOIL', 'BTCUSD', 'NAS100', 'US30', 'SPX500', 'EURUSD', 'GBPUSD'] as const
@@ -50,6 +51,9 @@ export interface JournalData {
   /** Your trading plan, and the checklists run before trades (see plan.ts). */
   plan?: PlanRules
   checks?: PreCheck[]
+  /** Your long term, short term and daily goals, and the daily ticks (see goals.ts). */
+  goals?: Goal[]
+  goalTicks?: GoalTicks
 }
 
 const num = (x: unknown): number | undefined => {

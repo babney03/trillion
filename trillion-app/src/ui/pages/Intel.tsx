@@ -131,7 +131,7 @@ export function Intel() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>Intel</h1>
+          <h1>News</h1>
           <p>What moves the markets you trade: scheduled data, new listings and the news.</p>
         </div>
         {sec && <Stale t={sec.t} why={sec.stale} />}

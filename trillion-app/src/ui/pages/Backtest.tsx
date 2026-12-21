@@ -191,7 +191,7 @@ export function Backtest() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>Backtest</h1>
+          <h1>Backtests</h1>
           <p>Run a strategy over real 5-minute history with costs, against simply buying and holding.</p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import type { Config } from '@netlify/functions'
 import { cleanEval, evalStatus, sessionOf } from '../../src/journal/eval'
 import { mergeImported } from '../../src/journal/imports'
+import { cleanGoal, tick, upsertGoal } from '../../src/journal/goals'
 import { cleanTrade, isDate, type JDay, type JournalData, type JTrade } from '../../src/journal/model'
 import { cleanCheck, cleanPlan, DEFAULT_PLAN } from '../../src/journal/plan'
 import { store } from '../lib/cycle'
@@ -109,6 +110,29 @@ export default async (req: Request) => {
       const before = data.trades.length
       data.trades = data.trades.filter((x) => x.id !== body.id)
       if (data.trades.length === before) return json({ error: 'No trade with that id.' }, 404)
+      break
+    }
+    case 'saveGoal': {
+      // A long term, short term or daily goal.
+      const g = cleanGoal(body.goal, now)
+      if (typeof g === 'string') return json({ error: g }, 400)
+      const r = upsertGoal(data.goals ?? [], g)
+      if (typeof r === 'string') return json({ error: r }, 400)
+      data.goals = r
+      break
+    }
+    case 'deleteGoal': {
+      const before = data.goals?.length ?? 0
+      data.goals = (data.goals ?? []).filter((x) => x.id !== body.id)
+      if (data.goals.length === before) return json({ error: 'No goal with that id.' }, 404)
+      for (const d of Object.keys(data.goalTicks ?? {})) data.goalTicks = tick(data.goalTicks!, d, body.id, false)
+      break
+    }
+    case 'tickGoal': {
+      // A daily goal ticked off (or unticked) on a day.
+      if (!isDate(body.date) || typeof body.id !== 'string') return json({ error: 'A tick needs a date and a goal.' }, 400)
+      if (!(data.goals ?? []).some((g) => g.id === body.id && g.horizon === 'daily')) return json({ error: 'No daily goal with that id.' }, 404)
+      data.goalTicks = tick(data.goalTicks ?? {}, body.date, body.id, body.done !== false)
       break
     }
     case 'saveDay': {
