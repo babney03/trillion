@@ -124,9 +124,9 @@ What they're like: working mariners, often older and paper-first, on phones at t
 | --- | --- |
 | **Setup** | Vessel name, number, type, size, the work it does, the ship manager. A sample vessel lets anyone look around first. |
 | **Today** | Everything overdue and due soon in one list: drills, crew sign-offs and certificate expiries, documents and equipment, open reports, the yearly review, an out-of-date manual, the Class 5 deadline, backups. Mark items done right there. "Add to my calendar" puts every due date in the phone's calendar with alerts two weeks and one day ahead. Quick-log buttons and a built-in help guide. |
-| **Boat** | Vessel details; **documents and equipment** (registration, insurance, inspections, permits, beacon registration, flares, extinguishers, lifejackets, liferaft, EPIRB, first aid, CO alarm, engine, steering, towing and lifting gear), each labelled as required by law, maker's interval, date on the document or good practice; ship manager, safety policy, crew and their certificates, drill frequency, backups. |
+| **Boat** | **Your vessels** (add, switch, remove; each boat has its own manual, hazards, records and due dates, with crew and policy shared); vessel details; **documents and equipment** (registration, insurance, inspections, permits, beacon registration, flares, extinguishers, lifejackets, liferaft, EPIRB, first aid, CO alarm, engine, steering, towing and lifting gear), each labelled as required by law, maker's interval, date on the document or good practice; ship manager, safety policy, crew and their certificates, drill frequency, backups. |
 | **Hazards** | A hazard register built from the work the boat does, each hazard rated for likelihood and severity, with controls you can edit. |
-| **Manual** | The full SMS manual, generated from all of the above, with revision control. Print it or save it as a PDF for the boat. |
+| **Manual** | The full SMS manual, generated from all of the above, with its own revision history per vessel. Print it or save it as a PDF. **Inspection pack:** one document with the manual, every record for a chosen period, documents and equipment, and crew certificates, ready to hand an inspector. |
 | **Records** | Drills (with a 12-month table), crew familiarization, pre-departure checks, incident and non-conformity reports, maintenance, yearly reviews. Print any list. |
 
 **How it's built:** a Next.js web app that works offline after the first visit, hosted on your Netlify account.
@@ -146,7 +146,7 @@ Be clear-eyed about these. They're the gap between a strong prototype and a prod
 3. **No payments.** The prices are shown but there's no checkout.
 4. **No receipts yet** (they come with payments).
 5. **No French.** Needed before selling in Quebec.
-6. **No multi-user fleets.** A ship manager can't share one boat's records with crew on their own phones yet.
+6. **No crew logins yet.** One account can run several boats, but crew can't sign things on their own phones yet.
 7. **No terms of service or privacy policy reviewed by a lawyer.**
 8. **The name "Keelson" isn't trademark-checked,** and there's no own domain yet.
 

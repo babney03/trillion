@@ -1,4 +1,4 @@
-import { KeelsonState, Vessel, formatDate } from "@/lib/store";
+import { KeelsonState, Vessel, formatDate, revisionsFor } from "@/lib/store";
 import { emergencyProcedures, operatingProcedures, forActivities, riskLevel, drillTypes, activities } from "@/lib/library";
 import { classify, answersFor } from "@/lib/classify";
 
@@ -17,7 +17,8 @@ export default function Manual({ state, vessel }: { state: KeelsonState; vessel:
   const cls = vesselClass(vessel);
   const ops = forActivities(operatingProcedures, vessel.activities);
   const ems = forActivities(emergencyProcedures, vessel.activities);
-  const rev = state.revisions[state.revisions.length - 1];
+  const revisions = revisionsFor(state, vessel.id);
+  const rev = revisions[revisions.length - 1];
   const actLabels = activities.filter((a) => vessel.activities.includes(a.key)).map((a) => a.label.toLowerCase());
   const drills = drillTypes.filter((d) => d.key !== "passengers" || vessel.activities.includes("passengers") || vessel.activities.includes("fishingGuests"));
   let n = 0;
@@ -320,14 +321,14 @@ export default function Manual({ state, vessel }: { state: KeelsonState; vessel:
             </tr>
           </thead>
           <tbody>
-            {state.revisions.length === 0 ? (
+            {revisions.length === 0 ? (
               <tr>
                 <td colSpan={4} className="blank">
                   Not issued yet
                 </td>
               </tr>
             ) : (
-              state.revisions.map((r) => (
+              revisions.map((r) => (
                 <tr key={r.rev}>
                   <td>{r.rev}</td>
                   <td className="nowrap">{formatDate(r.date)}</td>

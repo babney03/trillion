@@ -7,6 +7,8 @@ import AccountPanel, { SetupSignIn, SyncBadge } from "./AccountPanel";
 import { useKeelson, SyncStatus } from "@/lib/useKeelson";
 import type { Account } from "@/lib/account";
 import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
+import FleetPanel from "./Fleet";
+import InspectionPack from "./InspectionPack";
 import { buildCalendar, downloadCalendar } from "@/lib/ics";
 import { coreItems } from "@/lib/upkeep";
 import {
@@ -26,9 +28,11 @@ import {
   drillKeysFor,
   calendarEvents,
   manualHash,
+  revisionsFor,
   upkeepContext,
   formatDate,
   today,
+  addMonths,
   uid,
 } from "@/lib/store";
 import { activities, ActivityKey, drillTypes, predepartureChecklist, reviewChecklist, riskLevel, hazardLibrary, forActivities } from "@/lib/library";
@@ -351,7 +355,8 @@ function Today({
   const items = useMemo(() => dueItems(state, vessel, new Date(), { cloud: !!account && sync === "synced" }), [state, vessel, account, sync]);
   const doneToday = state.records.filter((r) => r.vesselId === vessel.id && r.date === today());
   const cls = vesselClass(vessel);
-  const rev = state.revisions[state.revisions.length - 1];
+  const vrevs = revisionsFor(state, vessel.id);
+  const rev = vrevs[vrevs.length - 1];
   const [days, setDays] = useState<number | null>(null);
   useEffect(() => setDays(daysUntil(CLASS5_DEADLINE)), []);
   const overdue = items.filter((i) => i.level === "overdue").length;
@@ -513,8 +518,8 @@ function Help() {
         <details>
           <summary>What do I show an inspector?</summary>
           <p>
-            The current manual (printed or on screen) and your records: drills, familiarization, checks, reports, maintenance and reviews. Each entry shows
-            its date and who signed it. Print any list from Records.
+            Go to Manual and choose &ldquo;Prepare the pack&rdquo;. It puts the current manual, every record for the period you pick, your documents
+            and equipment, and your crew&rsquo;s certificates into one document you can print or save as a PDF.
           </p>
         </details>
         <details>
@@ -523,6 +528,13 @@ function Help() {
             Everything is saved on this device, and works with no signal. With a free Keelson account (Boat, then Account and reminders) your records
             are also saved to your account, so they&rsquo;re safe if you lose your phone and you can sign in on any phone or computer. Without an
             account, save a backup file from Boat at least once a month and keep it somewhere off the boat.
+          </p>
+        </details>
+        <details>
+          <summary>I run more than one boat. How does that work?</summary>
+          <p>
+            In Boat, choose &ldquo;Add another vessel&rdquo;. Each boat gets its own manual, hazards, records and due dates, and you switch between them
+            at the top of the screen. Your crew list, ship manager and safety policy are shared.
           </p>
         </details>
         <details>
@@ -604,8 +616,10 @@ function Boat({
 
       {children}
 
+      <FleetPanel state={state} vessel={vessel} update={update} />
+
       <section className="panel">
-        <h2>Vessel</h2>
+        <h2>Vessel details</h2>
         <div className="form-grid">
           <label className="field">
             <span>Vessel name</span>
@@ -945,7 +959,28 @@ function Hazards({ vessel, update }: { vessel: Vessel; update: Update }) {
 function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: Vessel; update: Update }) {
   const [note, setNote] = useState("");
   const [by, setBy] = useState(state.company.shipManager);
-  const next = (state.revisions[state.revisions.length - 1]?.rev ?? 0) + 1;
+  const vrevs = revisionsFor(state, vessel.id);
+  const next = (vrevs[vrevs.length - 1]?.rev ?? 0) + 1;
+  const yearAgo = addMonths(today(), -12);
+  const [from, setFrom] = useState(yearAgo);
+  const [to, setTo] = useState(today());
+  const [pack, setPack] = useState<{ from: string; to: string } | null>(null);
+
+  if (pack) {
+    return (
+      <>
+        <div className="pack__bar no-print">
+          <button className="btn btn--quiet btn--small" onClick={() => setPack(null)}>
+            Back to the manual
+          </button>
+          <button className="btn btn--ink" onClick={() => window.print()}>
+            Print or save as PDF
+          </button>
+        </div>
+        <InspectionPack state={state} vessel={vessel} from={pack.from} to={pack.to} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -969,7 +1004,7 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
               ...s,
               revisions: [
                 ...s.revisions,
-                { rev: next, date: today(), by: by.trim(), note: note.trim() || (next === 1 ? "First issue" : "Revised"), hash: manualHash(s, vessel) },
+                { rev: next, date: today(), by: by.trim(), note: note.trim() || (next === 1 ? "First issue" : "Revised"), hash: manualHash(s, vessel), vesselId: vessel.id },
               ],
             }));
             setNote("");
@@ -992,6 +1027,35 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
             Print or save as PDF
           </button>
         </div>
+      </section>
+      <section className="panel no-print" aria-labelledby="pack-h">
+        <h2 id="pack-h">Inspection pack</h2>
+        <p className="muted">
+          One document with everything an inspector asks for: the manual, every record in the period you choose, your documents and equipment, and your
+          crew&rsquo;s certificates.
+        </p>
+        <form
+          className="form-grid form-grid--rev"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (from && to && from <= to) {
+              setPack({ from, to });
+              window.scrollTo({ top: 0 });
+            }
+          }}
+        >
+          <label className="field">
+            <span>Records from</span>
+            <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>To</span>
+            <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <button className="btn btn--ink" type="submit" disabled={!from || !to || from > to}>
+            Prepare the pack
+          </button>
+        </form>
       </section>
       <Manual state={state} vessel={vessel} />
     </>

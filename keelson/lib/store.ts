@@ -65,6 +65,14 @@ export interface Revision {
   by: string;
   note: string;
   hash?: string; // fingerprint of the manual's inputs when issued
+  vesselId?: string; // which vessel's manual this revision belongs to
+}
+
+// Each vessel has its own manual and revision history. Revisions saved
+// before fleets existed belong to the first vessel.
+export function revisionsFor(s: KeelsonState, vesselId: string): Revision[] {
+  const first = s.vessels[0]?.id;
+  return s.revisions.filter((r) => (r.vesselId ? r.vesselId === vesselId : vesselId === first));
 }
 
 export interface KeelsonState {
@@ -201,7 +209,7 @@ export function sampleState(): KeelsonState {
       { id: uid(), vesselId: v.id, kind: "familiarization", date: ago(200), title: "Sam Lee", people: "Sam Lee", notes: "Safety equipment, emergency procedures, duties.", signedBy: "Alex Morgan" },
       { id: uid(), vesselId: v.id, kind: "incident", date: ago(25), title: "Near miss: line in propeller during pen approach", people: "Alex Morgan", notes: "Floating rope fouled the prop at low speed. Cleared by hand at the dock.", signedBy: "Alex Morgan", ncType: "Near miss", section: "Operating procedures: lookout", rootCause: "Approach made with no bow lookout during hauling.", correction: "Bow lookout required on every pen approach.", closed: false },
     ],
-    revisions: [{ rev: 1, date: ago(210), by: "Alex Morgan", note: "First issue (sample)" }],
+    revisions: [{ rev: 1, date: ago(210), by: "Alex Morgan", note: "First issue (sample)", vesselId: v.id }],
   };
 }
 
@@ -222,8 +230,10 @@ function sampleUpkeep(v: Vessel, ago: (d: number) => string, inDays: (d: number)
 }
 
 export function migrate(s: KeelsonState): KeelsonState {
+  const first = s.vessels[0]?.id;
   return {
     ...s,
+    revisions: s.revisions.map((r) => (r.vesselId || !first ? r : { ...r, vesselId: first })),
     vessels: s.vessels.map((v) => (Array.isArray(v.upkeep) ? v : { ...v, upkeep: coreItems(upkeepContext(v), uid) })),
   };
 }
@@ -292,7 +302,8 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
 
   // Annual internal review
   const reviews = recs.filter((r) => r.kind === "review").sort((a, b) => b.date.localeCompare(a.date));
-  const base = reviews[0]?.date ?? s.revisions[0]?.date;
+  const revs = revisionsFor(s, vessel.id);
+  const base = reviews[0]?.date ?? revs[0]?.date;
   const cls = classify(answersFor(vessel));
   if (!base) {
     const left = cls.status === "due" ? diff(CLASS5_DEADLINE) : null;
@@ -322,7 +333,7 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
   }
 
   // Manual out of date since the last revision
-  const lastRev = s.revisions[s.revisions.length - 1];
+  const lastRev = revs[revs.length - 1];
   if (lastRev?.hash && lastRev.hash !== manualHash(s, vessel)) {
     items.push({
       id: "manual-stale",
@@ -361,7 +372,7 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
   for (const k of drillKeysFor(vessel)) {
     const last = recs.filter((r) => r.kind === "drill" && r.title === k).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (!last) {
-      const adopted = s.revisions.length > 0;
+      const adopted = revs.length > 0;
       items.push({
         id: `drill-${k}`,
         level: adopted ? "overdue" : "soon",
@@ -387,7 +398,7 @@ export function dueItems(s: KeelsonState, vessel: Vessel | undefined, now = new 
   for (const c of s.crew) {
     const fam = recs.find((r) => r.kind === "familiarization" && r.title === c.name);
     if (!fam) {
-      items.push({ id: `fam-${c.id}`, level: s.revisions.length > 0 ? "overdue" : "soon", title: `Familiarize ${c.name}`, detail: "No signed familiarization record", action: { tab: "records", kind: "familiarization", preset: c.name } });
+      items.push({ id: `fam-${c.id}`, level: revs.length > 0 ? "overdue" : "soon", title: `Familiarize ${c.name}`, detail: "No signed familiarization record", action: { tab: "records", kind: "familiarization", preset: c.name } });
     }
     for (const cert of c.certs) {
       if (!cert.expires) continue;
@@ -435,7 +446,7 @@ export function calendarEvents(s: KeelsonState, vessel: Vessel): CalendarEvent[]
     });
   }
   const cls = classify(answersFor(vessel));
-  if (cls.status === "due" && s.revisions.length === 0) {
+  if (cls.status === "due" && revisionsFor(s, vessel.id).length === 0) {
     events.push({
       uid: `${vessel.id}-class5-deadline@keelson`,
       date: CLASS5_DEADLINE,
