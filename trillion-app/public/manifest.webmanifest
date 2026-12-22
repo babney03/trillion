@@ -47,9 +47,9 @@
       ]
     },
     {
-      "name": "Paper bot",
-      "short_name": "Bot",
-      "url": "/#bot",
+      "name": "Today's goals",
+      "short_name": "Goals",
+      "url": "/#goals",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -58,8 +58,8 @@
       ]
     },
     {
-      "name": "My trades",
-      "short_name": "Trades",
+      "name": "Journal",
+      "short_name": "Journal",
       "url": "/#trades",
       "icons": [
         {
@@ -69,9 +69,9 @@
       ]
     },
     {
-      "name": "Markets",
-      "short_name": "Markets",
-      "url": "/#markets",
+      "name": "News",
+      "short_name": "News",
+      "url": "/#intel",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -80,9 +80,9 @@
       ]
     },
     {
-      "name": "Intel",
-      "short_name": "Intel",
-      "url": "/#intel",
+      "name": "Paper bot",
+      "short_name": "Bot",
+      "url": "/#bot",
       "icons": [
         {
           "src": "/icon-192.png",

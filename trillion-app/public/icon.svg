@@ -1,6 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0b0d12"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#f2b93f" stroke-opacity=".38" stroke-width="14"/>
-  <path d="M132 256a124 124 0 0 1 124-124" fill="none" stroke="#f2b93f" stroke-width="14" stroke-linecap="round"/>
-  <path d="M176 196h160M256 196v150" fill="none" stroke="#f2b93f" stroke-width="40" stroke-linecap="round"/>
+  <defs>
+    <radialGradient id="wash" cx="50%" cy="50%" r="60%">
+      <stop offset="0" stop-color="#7b4de8" stop-opacity=".30"/>
+      <stop offset=".55" stop-color="#a98bf2" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#faf8fd" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="256" cy="256" r="132" fx="212" fy="204" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f1eafe"/>
+      <stop offset=".34" stop-color="#9a6bf0"/>
+      <stop offset=".78" stop-color="#5326c9"/>
+      <stop offset="1" stop-color="#341a8c"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#faf8fd"/>
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
+    <circle cx="256" cy="256" r="250" fill="url(#wash)"/>
+    <path d="M462.0 256.0L474.0 256.0M463.8 292.6L470.7 293.9M454.3 328.2L460.9 330.6M434.4 359.0L444.8 365.0M417.6 391.6L423.0 396.1M391.6 417.6L396.1 423.0M359.0 434.4L365.0 444.8M328.2 454.3L330.6 460.9M292.6 463.8L293.9 470.7M256.0 462.0L256.0 474.0M219.4 463.8L218.1 470.7M183.8 454.3L181.4 460.9M153.0 434.4L147.0 444.8M120.4 417.6L115.9 423.0M94.4 391.6L89.0 396.1M77.6 359.0L67.2 365.0M57.7 328.2L51.1 330.6M48.2 292.6L41.3 293.9M50.0 256.0L38.0 256.0M48.2 219.4L41.3 218.1M57.7 183.8L51.1 181.4M77.6 153.0L67.2 147.0M94.4 120.4L89.0 115.9M120.4 94.4L115.9 89.0M153.0 77.6L147.0 67.2M183.8 57.7L181.4 51.1M219.4 48.2L218.1 41.3M256.0 50.0L256.0 38.0M292.6 48.2L293.9 41.3M328.2 57.7L330.6 51.1M359.0 77.6L365.0 67.2M391.6 94.4L396.1 89.0M417.6 120.4L423.0 115.9M434.4 153.0L444.8 147.0M454.3 183.8L460.9 181.4M463.8 219.4L470.7 218.1" stroke="#4b2aa8" stroke-opacity=".32" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M90.6 316.2A176 176 0 0 1 190.1 92.8M286.6 82.7A176 176 0 0 1 430.3 280.5M390.8 369.1A176 176 0 0 1 147.6 394.7" stroke="#5c2ed2" stroke-width="13" stroke-linecap="round" fill="none"/>
+    <circle cx="256" cy="268" r="122" fill="#6a3ae0" opacity=".55" filter="url(#glow)"/>
+    <circle cx="256" cy="256" r="128" fill="url(#core)"/>
+    <path d="M196 214h120M256 214v104" stroke="#ffffff" stroke-width="30" stroke-linecap="round" fill="none"/>
+  </g>
 </svg>

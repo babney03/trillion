@@ -1,6 +1,6 @@
 // App shell cache so Trillion opens instantly and survives a flaky connection.
 // Live data (prices, bot, news) is never cached here: stale numbers are worse than none.
-const CACHE = 'trillion-shell-v3'
+const CACHE = 'trillion-shell-v4'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon.svg'])).then(() => self.skipWaiting()))
