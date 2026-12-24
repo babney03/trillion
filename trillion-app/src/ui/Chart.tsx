@@ -149,7 +149,7 @@ export function CandleChart({
 export interface Line {
   name: string
   points: { t: number; v: number }[]
-  kind: 'primary' | 'baseline'
+  kind: 'primary' | 'secondary' | 'baseline'
 }
 
 export function LineChart({ lines, height = 300, money = true }: { lines: Line[]; height?: number; money?: boolean }) {
@@ -168,6 +168,8 @@ export function LineChart({ lines, height = 300, money = true }: { lines: Line[]
       const fmt = { priceFormat: { type: 'custom' as const, minMove: 0.01, formatter: (v: number) => (money ? `$${v.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : v.toFixed(2)) } }
       if (l.kind === 'primary') {
         c.addAreaSeries({ lineColor: token('--accent'), topColor: token('--accent', 0.22), bottomColor: token('--accent', 0), lineWidth: 2, title: l.name, ...fmt }).setData(data)
+      } else if (l.kind === 'secondary') {
+        c.addLineSeries({ color: token('--text-2'), lineWidth: 2, title: l.name, ...fmt }).setData(data)
       } else {
         c.addLineSeries({ color: token('--text-3'), lineWidth: 1, lineStyle: LineStyle.Dashed, title: l.name, ...fmt }).setData(data)
       }

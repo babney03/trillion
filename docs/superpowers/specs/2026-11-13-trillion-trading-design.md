@@ -360,6 +360,25 @@ commands (a price, the bot, the next event, opening a tab) answer as before.
   `/api/news-history`). The archive starts 7 December 2026, so earlier trades
   aren't counted.
 
+## Redesign, Goals and the meme bot (added 2026-12-24)
+
+**Redesign.** The app is now light: porcelain plates, violet-black ink and one deep ultraviolet. Navigation is four sections: Home, Markets (Prices, News, Trends), My trading (Journal, Plan, Stats, Goals), Lab (Paper bot, Meme bot, Backtests), plus Settings. Home is a trading-day cockpit: the breathing avatar beside a plain verdict, the plan's limits as notched gauges, today's goals, news, markets and the bot. The design system is in `trillion-app/DESIGN.md`; the product notes are in `trillion-app/PRODUCT.md`. The app icon and iPhone launch screens match.
+
+**Goals.** Long-term and short-term goals with target dates and progress, plus daily goals ticked off each day (repeating or today only) with a streak. They are stored in the PIN-protected journal (`journal/v1`) through the `saveGoal`, `deleteGoal` and `tickGoal` actions; logic in `src/journal/goals.ts`.
+
+**Meme bot (paper only).** A second paper bot for Solana meme coins, built to answer one question honestly: would this be profitable? Every 5 minutes (`meme-tick`, at 2, 7, 12… past the hour, clear of the main bot) six agents run in order:
+
+- Scanner: GeckoTerminal trending pools (5 minutes and 1 hour), the day's busiest pools, and DexScreener's latest boosted tokens and profiles; each token's most liquid pool against SOL or a dollar coin. Stablecoins and majors are excluded.
+- Rug check: RugCheck's full report. Blocked if rugged, mint or freeze authority is still on, there is a transfer tax, any "danger" risk, a risk score above 40, or the real liquidity is under 40% of what DexScreener shows.
+- Sizer: 15% of the account's available cash per trade, never more than 1% of the pool.
+- Executor: paper fills with constant-product price impact from the pool's depth, a 0.3% swap fee each way, 1% lost to delay and front-running each way, and $0.25 network fee per swap. Stops and targets are checked on 1-minute candles, assuming the worst inside each candle. Pulled liquidity (down 65%) sells into what is left; a pool missing from the feeds for three cycles is written off at zero.
+- Logger: the reason for every rug check, size, buy and sell.
+- Equity: each account valued at what it would really sell for.
+
+Three accounts start with $1,000 each: **Early breakout** (the owner's design: buy when 5-minute volume surges to 2.5× its hourly pace with buys 1.5× sells while the price is only up 1–10%; only the strongest setup each cycle; out at +18%, an 8% stop, a 5% trailing stop once up 8%, or 45 minutes), **Momentum** (late entry, for comparison) and a **Random baseline** with Early's exits. A strategy is only called profitable when the 90% range of its average trade is above zero after costs, over at least 100 trades, and a bootstrap shows it beats the random baseline. Holding SOL over the same period is shown alongside.
+
+Data is in Netlify Blobs `meme/state` and `meme/trades`; `/api/meme` reads it, `kick` restarts a stalled clock, and `reset` (PIN) starts over. Engine: `src/meme/` (pure, tested in `tests/meme.test.ts`). Paper cannot show honeypots that block selling after launch, being slower than snipers, or real emotion; a good paper record only justifies testing with very small money.
+
 ## Not in this version
 
 Real-money execution. Reading fomo's in-app leaderboard. A conversational LLM

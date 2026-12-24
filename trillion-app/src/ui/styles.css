@@ -2287,3 +2287,220 @@ table.bars .barcol {
     box-shadow: 0 0 22px 2px oklch(0.6 0.24 295 / 0.9);
   }
 }
+
+/* ---------- Meme bot ---------- */
+.flowplate {
+  display: grid;
+  gap: 14px;
+}
+.flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  position: relative;
+}
+/* The rail the cycle runs along, with a phosphor pulse travelling scan to log. */
+.flow::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line-soft);
+}
+.flow::after {
+  content: '';
+  position: absolute;
+  top: 19px;
+  left: 10%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 14px 3px var(--glow);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow::after {
+    animation: flowpulse 5s var(--ease) infinite;
+  }
+}
+@keyframes flowpulse {
+  0% { left: 10%; opacity: 0; }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { left: calc(90% - 8px); opacity: 0; }
+}
+.flow li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.flow-n {
+  position: relative;
+  z-index: 1;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px var(--glow);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+.flow-l {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+  font-weight: 560;
+}
+
+.verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.verdict-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.verdict-card.lead {
+  box-shadow: 0 0 0 1px oklch(0.47 0.225 293 / 0.35), var(--shadow-lift);
+}
+.verdict-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.verdict-card h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+.verdict-card header .num {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.vhead {
+  margin: 4px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.vhead::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.vhead.v-ok::before { background: var(--up); box-shadow: 0 0 0 4px var(--up-wash); }
+.vhead.v-warn::before { background: var(--warn); box-shadow: 0 0 0 4px var(--warn-wash); }
+.vhead.v-bad::before { background: var(--down); box-shadow: 0 0 0 4px var(--down-wash); }
+.vhead.v-idle::before { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-wash), 0 0 12px 1px var(--glow); }
+.mini {
+  margin: 4px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.mini div {
+  display: grid;
+  gap: 2px;
+}
+.mini dt {
+  font-size: 0.75rem;
+  color: var(--text-3);
+}
+.mini dd {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.agents {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.agent {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.agent header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.agent h3 {
+  margin: 0;
+  font-size: 1rem;
+  flex: 1;
+}
+.agent p {
+  margin: 0;
+}
+/* Each agent's light breathes a little out of step with the next, so the pipeline reads as alive. */
+.agent-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, oklch(0.85 0.09 300), var(--accent) 60%);
+  box-shadow: 0 0 10px 1px var(--glow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agent-mark {
+    animation: breathe 4.6s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.77s);
+  }
+}
+.decisions .row {
+  align-items: baseline;
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .verdicts,
+  .agents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .verdicts,
+  .agents {
+    grid-template-columns: 1fr;
+  }
+  .flow-n {
+    min-width: 40px;
+    height: 40px;
+    font-size: 0.9375rem;
+  }
+  .flow::before { top: 19px; }
+  .flow::after { top: 16px; }
+  .flow-l { font-size: 0.75rem; }
+}
+@media (max-width: 760px) {
+  .decisions .row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .decisions .row .grow {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
