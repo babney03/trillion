@@ -19,6 +19,18 @@ export interface Candidate {
   chg: { m5: number; h1: number; h6: number; h24: number }
 }
 
+/** How far a token got in one cycle. */
+export type Stage = 'scanned' | 'liquid' | 'shortlisted' | 'blocked' | 'passed' | 'bought'
+
+/** One token on the radar: what the scanner saw, and how far it got. */
+export interface BoardItem extends Candidate {
+  stage: Stage
+  /** Strategies that wanted it this cycle. */
+  by?: MemeStrategyId[]
+  /** Why the rug check said no. */
+  blocked?: string[]
+}
+
 export interface RugVerdict {
   mint: string
   at: number
@@ -79,6 +91,9 @@ export interface MemeTrade {
   exit: ExitKind
   reason: string
   exitReason: string
+  /** For the trade's chart; missing on the first few trades, closed before these were kept. */
+  pair?: string
+  signalPx?: number
 }
 
 export interface Account {
@@ -124,6 +139,8 @@ export interface MemeState {
   cooldown: Record<string, number>
   totals: { scanned: number; checked: number; blocked: number; entered: number; exited: number; logged: number }
   last: TickSummary | null
+  /** Every token read in the last cycle. */
+  board?: BoardItem[]
   /** Holding SOL instead, for comparison. */
   sol: { start: number; now: number } | null
   /** Decisions: rug checks, sizing, buys and sells. Newest last. */

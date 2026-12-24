@@ -164,6 +164,12 @@ Plan limits are rows of notches (one per trade or loss); used notches fill ultra
 ### Daily ticks
 Rows in a sunk well; the box fills ultraviolet and the check draws itself.
 
+### The radar
+A scatter people can use. Quiet lavender dots; ultraviolet only for what is chosen or held; a dashed violet wash marks the zone that matters. State never rests on colour alone: held dots carry a ring, blocked ones a cross. The nearest dot takes the tap, names sit on their own layer and never cover a dot, and every token is also in a plain list. Fresh data glides the dots to their new places and sends one pass of light across the plot.
+
+### Price track
+A held trade as a line from stop to target, a tick where it was bought and a glowing point where price is now, filled green or red between them. Always captioned with the three figures.
+
 ## Motion
 
 - **Changing screens** is the one authored moment: the page resolves out of a violet blur in 560ms.

@@ -1,6 +1,6 @@
 import { buyFill, COSTS, impact, sellFill, walkExits } from './sim'
 import { earlyScore, STRATEGIES, STRATEGY_IDS, tradable } from './strategies'
-import type { Account, Agent, Candidate, Candle, LogLine, MemeState, MemeStrategyId, MemeTrade, Position, RugVerdict } from './types'
+import type { Account, Agent, BoardItem, Candidate, Candle, LogLine, MemeState, MemeStrategyId, MemeTrade, Position, RugVerdict } from './types'
 
 export const START_USD = 1000
 export const RULES = {
@@ -18,6 +18,7 @@ export const RULES = {
   liqDrop: 0.65,
   /** Write the position off after the pool is missing this many cycles in a row. */
   missingTicks: 3,
+  boardMax: 90,
   logMax: 400,
   curveMax: 2000,
 }
@@ -207,6 +208,8 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
         exit: exit.kind,
         reason: p.reason,
         exitReason: exit.why,
+        pair: p.pair,
+        signalPx: p.signalPx,
       }
       closed.push(t)
       a.cash += exit.proceeds
@@ -269,6 +272,15 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
     say('sizer', `$${c.symbol}: ${money(size)}, ${((size / (a.cash + size)) * 100).toFixed(0)}% of available cash${size < (a.cash + size) * RULES.sizeFrac - 0.01 ? ' (capped at 1% of the pool)' : ''}, ${(impact(size, c.liqUsd) * 100).toFixed(2)}% price impact`, { strategy: pick.strategy, symbol: c.symbol })
     say('executor', `Bought $${c.symbol} at ${px(fill.entryPx)} after costs (market ${px(c.priceUsd)}). ${pick.why}`, { strategy: pick.strategy, symbol: c.symbol })
   }
+
+  // The board: every token read this cycle and how far it got.
+  s.board = inp.pools.slice(0, RULES.boardMax).map((c): BoardItem => {
+    const by = inp.picks.filter((p) => p.c.mint === c.mint).map((p) => p.strategy)
+    const v = s.rug[c.mint]
+    const bought = STRATEGY_IDS.some((id) => s.accounts[id].positions.some((p) => p.mint === c.mint && p.openedAt === now))
+    const stage = bought ? 'bought' : by.length ? (!v ? 'shortlisted' : v.ok ? 'passed' : 'blocked') : tradable(c) ? 'liquid' : 'scanned'
+    return { ...c, stage, ...(by.length ? { by } : {}), ...(v && !v.ok ? { blocked: v.reasons } : {}) }
+  })
 
   // The books.
   let total = 0

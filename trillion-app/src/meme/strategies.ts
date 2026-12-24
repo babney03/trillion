@@ -92,6 +92,40 @@ export function earlyScore(c: Candidate): number {
   return Math.min(surge(c), 8) * Math.min(buyRatio(c.txns.m5), 4) * Math.log10(Math.max(10, c.liqUsd))
 }
 
+export interface Check {
+  label: string
+  /** What the token shows now, and what the rule needs. */
+  value: string
+  need: string
+  ok: boolean
+}
+
+/** The early-breakout trigger, drawn on the radar as the buy zone. */
+export const ZONE = { m5Min: 1, m5Max: 10, surge: 2.5 }
+
+const signed = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(2)}%`
+/** Rounded down, so a rule that just misses never reads as if it had passed. */
+const times = (x: number) => `${(Math.floor(x * 10) / 10).toFixed(1)}×`
+
+/** Every rule of Early breakout, one by one. The bot buys only when all pass, and the screen shows the same list. */
+export function earlyChecks(c: Candidate): Check[] {
+  const m5 = c.txns.m5
+  const r = buyRatio(m5)
+  const sg = surge(c)
+  const h = c.ageMin / 60
+  return [
+    { label: 'Volume surge', value: times(sg), need: `${ZONE.surge}× or more`, ok: sg >= ZONE.surge },
+    { label: 'Buys against sells, 5 min', value: times(r), need: '1.5× or more', ok: r >= 1.5 },
+    { label: 'Number of buys, 5 min', value: `${m5.buys}`, need: '20 or more', ok: m5.buys >= 20 },
+    { label: 'Price, last 5 min', value: signed(c.chg.m5), need: `+${ZONE.m5Min}% to +${ZONE.m5Max}%`, ok: c.chg.m5 >= ZONE.m5Min && c.chg.m5 <= ZONE.m5Max },
+    { label: 'Price, last hour', value: signed(c.chg.h1), need: '−5% to +15%', ok: c.chg.h1 >= -5 && c.chg.h1 <= 15 },
+    { label: 'Liquidity', value: k(c.liqUsd), need: '$50K or more', ok: c.liqUsd >= 50_000 },
+    { label: 'Volume, 24 hours', value: k(c.vol.h24), need: '$50K or more', ok: c.vol.h24 >= 50_000 },
+    { label: 'Market value', value: c.fdv >= 1e9 ? `$${(c.fdv / 1e9).toFixed(1)}B` : k(c.fdv), need: 'under $2B', ok: c.fdv < 2e9 },
+    { label: 'Age', value: h < 48 ? `${h.toFixed(0)}h` : `${(h / 24).toFixed(0)}d`, need: '1 hour to 7 days', ok: c.ageMin >= 60 && c.ageMin <= 7 * 1440 },
+  ]
+}
+
 export const STRATEGIES: Record<MemeStrategyId, StrategyDef> = {
   early: {
     id: 'early',
@@ -103,10 +137,8 @@ export const STRATEGIES: Record<MemeStrategyId, StrategyDef> = {
       const m5 = c.txns.m5
       const r = buyRatio(m5)
       const sg = surge(c)
-      if (!tradable(c) || c.liqUsd < 50_000 || c.ageMin > 7 * 1440) return null
-      if (sg < 2.5 || m5.buys < 20 || r < 1.5) return null
       // Before the move: the hour is still quiet and the last 5 minutes have only just started to lift.
-      if (c.chg.h1 < -5 || c.chg.h1 > 15 || c.chg.m5 < 1 || c.chg.m5 > 10) return null
+      if (!earlyChecks(c).every((x) => x.ok)) return null
       return `Volume ${sg.toFixed(1)}× its hourly pace in the last 5 min, buys ${r.toFixed(1)}× sells, price only +${c.chg.m5.toFixed(1)}% so far, ${k(c.liqUsd)} liquidity`
     },
   },

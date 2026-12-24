@@ -379,6 +379,8 @@ Three accounts start with $1,000 each: **Early breakout** (the owner's design: b
 
 Data is in Netlify Blobs `meme/state` and `meme/trades`; `/api/meme` reads it, `kick` restarts a stalled clock, and `reset` (PIN) starts over. Engine: `src/meme/` (pure, tested in `tests/meme.test.ts`). Paper cannot show honeypots that block selling after launch, being slower than snipers, or real emotion; a good paper record only justifies testing with very small money.
 
+**Meme bot screen.** Built around the *breakout radar*: every token read in the last cycle is a dot (5-minute price change across, volume surge up, size for pool depth) against Early breakout's buy zone. Tapping one lists each buy rule with its current value; the list and the bot's own signal are the same function (`earlyChecks`), so the screen cannot disagree with the bot. The five steps (read, liquid, wanted, rug check, bought) filter the dots and can be replayed. Open positions move between stop and target, and closed trades open to a 1-minute chart. The avatar counts down to the next cycle. While the screen is visible the browser re-reads prices from DexScreener every 30 seconds and chart candles from GeckoTerminal, directly, so it costs no function time; that view never feeds the bot, which decides once per cycle. The last cycle's board is kept in `meme/state` (`board`), and trades now keep their pool and signal price for the chart.
+
 ## Not in this version
 
 Real-money execution. Reading fomo's in-app leaderboard. A conversational LLM

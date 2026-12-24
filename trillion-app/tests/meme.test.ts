@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { initState, RULES, shortlist, step, type TickInput } from '../src/meme/core'
 import { buyFill, COSTS, impact, sellFill, walkExits, type ExitRule } from '../src/meme/sim'
 import { diffInterval, meanInterval, statsFor, verdictFor } from '../src/meme/stats'
-import { fromDex, rugVerdict, STRATEGIES } from '../src/meme/strategies'
+import { earlyChecks, fromDex, rugVerdict, STRATEGIES } from '../src/meme/strategies'
 import type { Candidate, Candle, MemeTrade, Position, RugVerdict } from '../src/meme/types'
 
 // Made-up tokens and prices only.
@@ -98,6 +98,7 @@ describe('meme exits on 1-minute candles', () => {
     const w = walkExits(p, flat, QUICK, T0 + 50 * MIN)
     expect(w.hit).toMatchObject({ kind: 'time' })
     expect(w.hit!.t).toBe(T0 + 44 * MIN)
+    expect(w.hit!.why).toMatch(/^Time: 45 min without a result/)
     // The candle still forming is not used.
     const early = walkExits(pos(), [c(0, 1, 1.01, 0.5, 1)], QUICK, T0 + 30_000)
     expect(early.hit).toBeNull()
@@ -122,6 +123,26 @@ describe('meme rug check and signals', () => {
     expect(STRATEGIES.early.signal(cand({ chg: { m5: 4, h1: 40, h6: 50, h24: 80 } }))).toBeNull()
     expect(STRATEGIES.early.signal(cand({ txns: { m5: { buys: 30, sells: 30 }, h1: { buys: 400, sells: 300 } } }))).toBeNull()
     expect(STRATEGIES.early.signal(cand({ liqUsd: 20_000 }))).toBeNull()
+  })
+
+  it('the checklist on screen is the rule the bot trades: each broken rule alone stops the buy', () => {
+    expect(earlyChecks(cand()).every((x) => x.ok)).toBe(true)
+    const breaks: [string, Partial<Candidate>][] = [
+      ['Volume surge', { vol: { m5: 9_000, h1: 60_000, h24: 400_000 } }],
+      ['Buys against sells, 5 min', { txns: { m5: { buys: 30, sells: 25 }, h1: { buys: 400, sells: 300 } } }],
+      ['Number of buys, 5 min', { txns: { m5: { buys: 19, sells: 2 }, h1: { buys: 400, sells: 300 } } }],
+      ['Price, last 5 min', { chg: { m5: 11, h1: 6, h6: 10, h24: 30 } }],
+      ['Price, last hour', { chg: { m5: 4, h1: 16, h6: 10, h24: 30 } }],
+      ['Liquidity', { liqUsd: 49_000 }],
+      ['Volume, 24 hours', { vol: { m5: 30_000, h1: 60_000, h24: 49_000 } }],
+      ['Market value', { fdv: 3e9 }],
+      ['Age', { ageMin: 8 * 1440 }],
+      ['Age', { ageMin: 59 }],
+    ]
+    for (const [label, x] of breaks) {
+      expect(earlyChecks(cand(x)).filter((q) => !q.ok).map((q) => q.label)).toEqual([label])
+      expect(STRATEGIES.early.signal(cand(x))).toBeNull()
+    }
   })
 
   it('reads a DexScreener pair and refuses non-meme pools', () => {
@@ -162,6 +183,23 @@ describe('meme bot cycle', () => {
     step(s, input({ pools: [a], picks: shortlist(s, [a], T0, () => 0.99), verdicts: [{ mint: 'A', at: T0, ok: false, score: 80, reasons: ['Mint authority still on'] }] }))
     expect(s.accounts.early.positions.length).toBe(0)
     expect(s.log.some((l) => l.agent === 'rug' && /blocked: Mint authority/.test(l.msg))).toBe(true)
+  })
+
+  it('puts every token on the board with how far it got, and keeps what a trade chart needs', () => {
+    const s = initState(T0)
+    const buy = cand({ mint: 'A', pair: 'PA' })
+    const rug = cand({ mint: 'B', pair: 'PB' })
+    const quiet = cand({ mint: 'C', pair: 'PC', vol: { m5: 1_000, h1: 60_000, h24: 400_000 } })
+    const thin = cand({ mint: 'D', pair: 'PD', liqUsd: 5_000 })
+    const pools = [buy, rug, quiet, thin]
+    const picks = shortlist(s, pools, T0, () => 0.99).filter((p) => p.strategy === 'early')
+    step(s, input({ pools, picks, verdicts: [ok('A'), { mint: 'B', at: T0, ok: false, score: 80, reasons: ['Mint authority still on'] }] }))
+    expect(s.board!.map((b) => [b.mint, b.stage])).toEqual([['A', 'bought'], ['B', 'blocked'], ['C', 'liquid'], ['D', 'scanned']])
+    expect(s.board![1].blocked).toEqual(['Mint authority still on'])
+    const [t] = step(s, input({ now: T0 + 50 * MIN, held: { PA: { priceUsd: 0.0002, liqUsd: 9_000 } } }))
+    expect(t).toMatchObject({ pair: 'PA', signalPx: 0.001 })
+    // Next cycle's board is that cycle's, and A is no longer "bought".
+    expect(s.board).toEqual([])
   })
 
   it('treats pulled liquidity and a vanished pool as the losses they are, then cools down', () => {

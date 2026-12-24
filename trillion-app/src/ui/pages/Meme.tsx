@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { equityOf } from '../../meme/core'
-import { COSTS, sellFill } from '../../meme/sim'
-import { statsFor, verdictFor } from '../../meme/stats'
-import { STRATEGIES, STRATEGY_IDS } from '../../meme/strategies'
-import type { Agent, LogLine, MemeState, MemeStrategyId, MemeTrade } from '../../meme/types'
+import { COSTS } from '../../meme/sim'
+import { ENOUGH, statsFor, verdictFor } from '../../meme/stats'
+import { bestPools, STRATEGIES, STRATEGY_IDS } from '../../meme/strategies'
+import type { Agent, BoardItem, MemeState, MemeStrategyId, MemeTrade } from '../../meme/types'
 import { Notice, Skeleton } from '../bits'
 import { LineChart, type Line } from '../Chart'
 import { useNow } from '../data'
-import { ago, fmtPct, fmtSigned, fmtUsd, stamp, tone } from '../format'
+import { MemeRadar } from '../MemeRadar'
+import { ClosedTrades, OpenNow } from '../MemeTrades'
+import { haptic } from '../native'
+import { Orb } from '../Orb'
+import { ago, fmtPct, fmtUsd, stamp, tone } from '../format'
 
 interface Payload {
   now: number
@@ -39,24 +43,93 @@ function useMeme() {
   return { data, error, refresh: load }
 }
 
+/**
+ * Fresh prices for the radar and open positions, read by this browser straight from DexScreener every
+ * 30 seconds while the screen is visible. It is only a view: the bot itself decides once per cycle.
+ */
+function useLive(state: MemeState | undefined) {
+  const [live, setLive] = useState<{ at: number; pools: ReturnType<typeof bestPools>; quotes: Map<string, { px: number; liq: number }> }>({ at: 0, pools: new Map(), quotes: new Map() })
+  const mints = useMemo(() => {
+    const held = STRATEGY_IDS.flatMap((id) => state?.accounts[id].positions.map((p) => p.mint) ?? [])
+    return [...new Set([...held, ...(state?.board ?? []).map((c) => c.mint)])].join(',')
+  }, [state])
+  useEffect(() => {
+    if (!mints) return
+    let on = true
+    const load = async () => {
+      if (document.hidden) return
+      const all = mints.split(',')
+      const groups = Array.from({ length: Math.ceil(all.length / 30) }, (_, i) => all.slice(i * 30, i * 30 + 30))
+      try {
+        const pairs: any[] = (await Promise.all(groups.map((g) => fetch(`https://api.dexscreener.com/tokens/v1/solana/${g.join(',')}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))))).flat()
+        if (!on) return
+        const quotes = new Map<string, { px: number; liq: number }>()
+        for (const p of pairs) if (Number(p?.priceUsd) > 0) quotes.set(p.pairAddress, { px: Number(p.priceUsd), liq: Number(p.liquidity?.usd ?? 0) })
+        setLive({ at: Date.now(), pools: bestPools(pairs, Date.now()), quotes })
+      } catch {
+        // Keep the last prices; the tag shows how old they are.
+      }
+    }
+    load()
+    const id = setInterval(load, 30_000)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      on = false
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [mints])
+  return live
+}
+
+/** The schedule runs 2 minutes past every 5-minute mark. */
+const nextCycle = (now: number) => Math.ceil((now - 2 * 60_000 + 1) / 300_000) * 300_000 + 2 * 60_000
+
+/** The avatar counts down to the next cycle, and thinks while one is due. */
+function Pulse({ last, refresh }: { last: number; refresh: () => void }) {
+  const now = useNow(1000)
+  const left = Math.max(0, nextCycle(now) - now)
+  const due = nextCycle(now) - 300_000
+  // A cycle was due and its result has not arrived yet: look for it instead of waiting for the usual refresh.
+  const waiting = last > 0 && last < due && now - due < 90_000
+  const tried = useRef(0)
+  useEffect(() => {
+    if (waiting && now - due > 8000 && now - tried.current > 10_000) {
+      tried.current = now
+      refresh()
+    }
+  }, [waiting, now, due, refresh])
+  const m = Math.floor(left / 60_000)
+  const sec = Math.floor((left % 60_000) / 1000)
+  return (
+    <div className="pulse">
+      <span className="pulse-orb"><Orb state={waiting || left < 5000 ? 'thinking' : 'idle'} /></span>
+      <div>
+        <p className="tiny muted">{waiting ? 'Scanning now' : 'Next scan in'}</p>
+        <p className="pulse-t num">{waiting ? '0:00' : `${m}:${String(sec).padStart(2, '0')}`}</p>
+        <span className="pulse-bar" aria-hidden="true"><i style={{ transform: `scaleX(${waiting ? 1 : 1 - left / 300_000})` }} /></span>
+      </div>
+    </div>
+  )
+}
+
 const AGENTS: { id: Agent; name: string; job: string }[] = [
-  { id: 'scanner', name: 'Scanner', job: 'Reads trending, busiest and newly boosted Solana pools' },
-  { id: 'rug', name: 'Rug check', job: 'Mint and freeze authority, taxes, unlocked liquidity, fake depth' },
-  { id: 'sizer', name: 'Sizer', job: '15% of available cash, never more than 1% of the pool' },
-  { id: 'executor', name: 'Executor', job: 'Paper buys and sells with impact, delay and fees' },
-  { id: 'logger', name: 'Logger', job: 'Records the reason for every decision' },
-  { id: 'equity', name: 'Equity', job: 'Values each account at what it would really sell for' },
+  { id: 'scanner', name: 'Scanner', job: 'Finds tokens worth a look' },
+  { id: 'rug', name: 'Rug check', job: 'Blocks the traps' },
+  { id: 'sizer', name: 'Sizer', job: '15% of available cash' },
+  { id: 'executor', name: 'Executor', job: 'Buys and sells on paper' },
+  { id: 'logger', name: 'Logger', job: 'Keeps every reason' },
+  { id: 'equity', name: 'Equity', job: 'Values the accounts' },
 ]
-
-const FLOW = ['Scan', 'Rug check', 'Buy', 'Sell', 'Log'] as const
-
-const priceFmt = (x: number) => (x >= 1 ? x.toFixed(4) : x.toPrecision(3))
 
 export function Meme() {
   const { data, error, refresh } = useMeme()
   const now = useNow(15_000)
+  const live = useLive(data?.state)
   const [pin, setPin] = useState('')
   const [msg, setMsg] = useState('')
+  const [agent, setAgent] = useState<Agent>('logger')
+  const [which, setWhich] = useState<'all' | MemeStrategyId>('all')
 
   const byStrategy = useMemo(() => {
     const out = {} as Record<MemeStrategyId, MemeTrade[]>
@@ -67,6 +140,14 @@ export function Meme() {
     () => (data ? STRATEGY_IDS.map((id) => ({ name: STRATEGIES[id].name, kind: id === 'early' ? 'primary' : id === 'random' ? 'baseline' : 'secondary', points: data.state.accounts[id].curve })) : []),
     [data],
   )
+  const lastTick = data?.state.lastTickAt ?? 0
+  // Fresh prices over the last cycle's board; how far each token got stays as the bot decided it.
+  const board = useMemo<BoardItem[]>(() => {
+    const b = data?.state.board ?? []
+    return live.at > lastTick ? b.map((c) => ({ ...c, ...live.pools.get(c.mint) })) : b
+  }, [data, live, lastTick])
+  const open = useMemo(() => (data ? STRATEGY_IDS.flatMap((id) => data.state.accounts[id].positions) : []), [data])
+  const held = useMemo(() => new Set(open.map((p) => p.mint)), [open])
 
   if (!data) {
     return (
@@ -79,12 +160,19 @@ export function Meme() {
 
   const s = data.state
   const stalled = s.lastTickAt > 0 && data.now - s.lastTickAt > 11 * 60_000
-  const status = s.lastTickAt === 0 ? { cls: 'warn', text: 'Starting' } : stalled ? { cls: 'bad', text: 'Stalled' } : { cls: 'ok', text: 'Running' }
-  const open = STRATEGY_IDS.flatMap((id) => s.accounts[id].positions)
-  const last = s.last
-  const counts = [last?.scanned ?? 0, last?.checked ?? 0, last?.entered ?? 0, last?.exited ?? 0, s.totals.logged]
   const solPct = s.sol ? s.sol.now / s.sol.start - 1 : null
-  const recent = [...s.log].reverse().slice(0, 40)
+  const own = agent === 'rug' || agent === 'sizer' || agent === 'executor'
+  const recent = s.log.filter((l) => !own || l.agent === agent).slice(-(own ? 30 : 40)).reverse()
+  const agentNow = AGENTS.find((g) => g.id === agent)!
+  const latest = agent === 'logger' ? s.log[s.log.length - 1] : s.latest[agent]
+  const agentStat: Record<Agent, string> = {
+    scanner: `${s.totals.scanned.toLocaleString()} read`,
+    rug: `${s.totals.blocked} of ${s.totals.checked} blocked`,
+    sizer: '15% of cash',
+    executor: `${open.length} open`,
+    logger: `${s.totals.logged} logged`,
+    equity: fmtUsd(STRATEGY_IDS.reduce((n, id) => n + equityOf(s.accounts[id]), 0), 0),
+  }
 
   const reset = async () => {
     setMsg('')
@@ -103,29 +191,19 @@ export function Meme() {
       <div className="page-head">
         <div>
           <h1>Meme bot</h1>
-          <p>Paper-trades Solana meme coins through six agents, every 5 minutes, with $1,000 of simulated money per strategy. Nothing here is a real order.</p>
+          <p>Paper-trades Solana meme coins every 5 minutes, with $1,000 of simulated money per strategy. Nothing here is a real order.</p>
         </div>
-        <span className="cluster">
-          <span className="small faint">{s.lastTickAt ? `last cycle ${ago(s.lastTickAt, now)}` : 'first cycle pending'}</span>
-          <span className={`tag ${status.cls}`}><i className={`dot${status.cls === 'ok' ? ' live' : ''}`} />{status.text}</span>
-        </span>
+        <Pulse last={s.lastTickAt} refresh={refresh} />
       </div>
 
       {stalled && <Notice bad>No cycle for {Math.round((data.now - s.lastTickAt) / 60_000)} minutes. The app has asked the server to run one.</Notice>}
+      {s.last?.errors.length ? <p className="tiny faint">Feed trouble last cycle: {s.last.errors.join('; ')}</p> : null}
 
-      <section className="plate reveal flowplate" aria-label="Last cycle">
-        <ol className="flow">
-          {FLOW.map((f, i) => (
-            <li key={f}>
-              <span className="flow-n num">{counts[i]}</span>
-              <span className="flow-l">{f}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="small muted">
-          Last cycle: {last ? `${last.scanned} pools read, ${last.passed} liquid enough, ${last.checked} rug-checked (${last.blocked} blocked), ${last.entered} bought, ${last.exited} sold, in ${(last.ms / 1000).toFixed(1)}s` : 'waiting for the first one'}
-          {last?.errors.length ? <span className="tiny faint" style={{ display: 'block' }}>Feed trouble: {last.errors.join('; ')}</span> : null}
-        </p>
+      <MemeRadar board={board} at={s.lastTickAt} liveAt={live.at} held={held} now={now} />
+
+      <section className="section reveal">
+        <div className="section-head"><h2>Open now</h2></div>
+        <OpenNow open={open} quotes={live.quotes} now={now} />
       </section>
 
       <section className="section reveal">
@@ -144,117 +222,57 @@ export function Meme() {
                   <span className={`num ${tone(eq - a.start)}`}>{fmtUsd(eq)}</span>
                 </header>
                 <p className={`vhead v-${v.tone}`}>{v.head}</p>
+                <span className="proof" role="img" aria-label={`${st.n} of ${ENOUGH} trades`}><i style={{ transform: `scaleX(${Math.min(1, st.n / ENOUGH)})` }} /></span>
                 <p className="small muted">{v.line}</p>
                 <dl className="mini">
-                  <div><dt>Trades</dt><dd className="num">{st.n}</dd></div>
                   <div><dt>Won</dt><dd className="num">{st.n ? `${Math.round(st.winRate * 100)}%` : '—'}</dd></div>
                   <div><dt>Avg trade</dt><dd className={`num ${tone(st.avgPct)}`}>{st.n ? fmtPct(st.avgPct * 100, 1) : '—'}</dd></div>
-                  <div><dt>Costs paid</dt><dd className="num">{fmtUsd(st.friction)}</dd></div>
-                  <div><dt>Rugs hit</dt><dd className="num">{st.rugs}</dd></div>
                   <div><dt>Worst dip</dt><dd className="num">{st.maxDrawdown ? fmtPct(-st.maxDrawdown * 100, 1) : '—'}</dd></div>
                 </dl>
-                <p className="tiny faint">{STRATEGIES[id].about}</p>
+                <details className="more small">
+                  <summary>How it trades</summary>
+                  <p className="muted">{STRATEGIES[id].about}</p>
+                  <p className="muted">Costs paid so far <span className="num">{fmtUsd(st.friction)}</span>, rugs hit <span className="num">{st.rugs}</span>.</p>
+                </details>
               </article>
             )
           })}
         </div>
-        <p className="small muted">
-          {solPct === null ? 'Holding SOL instead will show here after the first cycle.' : <>Holding SOL instead over the same time: <span className={`num ${tone(solPct)}`}>{fmtPct(solPct * 100, 1)}</span>.</>} A strategy is only called profitable once the whole likely range of its average trade is above zero after costs, over at least 100 trades, and it beats the random baseline.
-        </p>
         {lines.some((l) => l.points.length > 2) && <LineChart lines={lines} height={240} />}
+        <p className="small muted">
+          {solPct === null ? 'Holding SOL instead will show here after the first cycle.' : <>Holding SOL instead over the same time: <span className={`num ${tone(solPct)}`}>{fmtPct(solPct * 100, 1)}</span>.</>} A strategy is only called profitable once the whole likely range of its average trade is above zero after costs, over at least {ENOUGH} trades, and it beats the random baseline.
+        </p>
       </section>
 
       <section className="section reveal">
-        <div className="section-head"><h2>Agents</h2><span className="small faint">{s.totals.logged} decisions logged</span></div>
-        <div className="agents">
-          {AGENTS.map((g, i) => {
-            // The logger's latest line is simply the newest decision it recorded.
-            const line = g.id === 'logger' ? s.log[s.log.length - 1] : s.latest[g.id]
-            const stat = { scanner: `${s.totals.scanned.toLocaleString()} pools read`, rug: `${s.totals.blocked} of ${s.totals.checked} blocked`, sizer: '15% of cash', executor: `${open.length} open`, logger: `#${s.totals.logged}`, equity: fmtUsd(STRATEGY_IDS.reduce((n, id) => n + equityOf(s.accounts[id]), 0)) }[g.id]
-            return (
-              <article key={g.id} className="plate agent" style={{ ['--i' as string]: i }}>
-                <header>
-                  <span className="agent-mark" aria-hidden="true" />
-                  <h3>{g.name}</h3>
-                  <span className="tag">{stat}</span>
-                </header>
-                <p className="tiny faint">{g.job}</p>
-                <p className="small">{line ? line.msg : 'Waiting for the first cycle.'}</p>
-                {line && <p className="tiny faint">{ago(line.t, now)}</p>}
-              </article>
-            )
-          })}
+        <ClosedTrades trades={data.trades} which={which} setWhich={setWhich} />
+      </section>
+
+      <section className="section reveal">
+        <div className="section-head"><h2>The six agents</h2><span className="small faint">Tap one to see its work</span></div>
+        <div className="crew" role="group" aria-label="Agents">
+          {AGENTS.map((g, i) => (
+            <button key={g.id} type="button" className="crew-b" aria-pressed={agent === g.id} style={{ ['--i' as string]: i }} onClick={() => (haptic(6), setAgent(g.id))}>
+              <span className="agent-mark" aria-hidden="true" />
+              <strong>{g.name}</strong>
+              <span className="tiny muted num">{agentStat[g.id]}</span>
+            </button>
+          ))}
         </div>
-      </section>
-
-      <section className="section reveal">
-        <div className="section-head"><h2>Open now</h2></div>
-        {open.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Token</th><th>Strategy</th><th className="r">Paid</th><th className="r">Now</th><th className="r">If sold now</th><th className="r">Stop</th><th>Held</th></tr></thead>
-              <tbody>
-                {open.map((p) => {
-                  const pnl = sellFill(p.lastPx, p.qty, p.lastLiq) - p.costUsd
-                  return (
-                    <tr key={p.id}>
-                      <td style={{ fontWeight: 560 }}>${p.symbol}<span className="tiny faint" style={{ display: 'block' }}>{p.reason}</span></td>
-                      <td>{STRATEGIES[p.strategy].name}</td>
-                      <td className="num r">{fmtUsd(p.costUsd)}</td>
-                      <td className="num r">{priceFmt(p.lastPx)}</td>
-                      <td className={`num r ${tone(pnl)}`}>{fmtSigned(pnl)}</td>
-                      <td className="num r">{priceFmt(p.stopPx)}</td>
-                      <td className="small">{ago(p.openedAt, now)}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty panel"><strong>Flat.</strong>Early breakout waits for trading to surge before the price moves. Most cycles find nothing worth buying, and that is the filter working.</div>
-        )}
-      </section>
-
-      <section className="section reveal">
-        <div className="section-head"><h2>Trade log</h2><span className="small faint">latest {Math.min(20, data.trades.length)} of {data.trades.length} closed</span></div>
-        {data.trades.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Closed</th><th>Token</th><th>Strategy</th><th>Why in, why out</th><th className="r">Result</th></tr></thead>
-              <tbody>
-                {[...data.trades].reverse().slice(0, 20).map((t) => (
-                  <tr key={t.id}>
-                    <td className="small">{stamp(t.closedAt)}</td>
-                    <td style={{ fontWeight: 560 }}>${t.symbol}</td>
-                    <td className="small">{STRATEGIES[t.strategy].name}</td>
-                    <td className="small">{t.reason}<span className="tiny faint" style={{ display: 'block' }}>{t.exitReason} · costs {fmtUsd(t.frictionUsd)}</span></td>
-                    <td className={`num r ${tone(t.pnl)}`}>{fmtSigned(t.pnl)}<span className="tiny" style={{ display: 'block' }}>{fmtPct(t.pct * 100, 1)}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="empty panel"><strong>No closed trades yet.</strong>Every exit lands here with the reason it was bought and the reason it was sold.</div>
-        )}
-      </section>
-
-      <section className="section reveal">
-        <div className="section-head"><h2>Decisions</h2></div>
-        {recent.length ? (
-          <ul className="list decisions">
-            {recent.map((l: LogLine, i) => (
-              <li key={i} className="row">
-                <span className="tag">{AGENTS.find((g) => g.id === l.agent)?.name}</span>
-                <span className="grow small">{l.strategy ? <strong>{STRATEGIES[l.strategy].name}: </strong> : null}{l.msg}</span>
-                <span className="tiny faint">{ago(l.t, now)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="empty panel"><strong>Nothing decided yet.</strong>Rug checks, sizing, buys and sells will appear here.</div>
-        )}
+        <div className="plate crew-out" key={agent}>
+          <p className="small"><strong>{agentNow.job}.</strong> {latest ? <>{latest.msg} <span className="faint">{ago(latest.t, now)}</span></> : 'Waiting for the first cycle.'}</p>
+          {agent !== 'scanner' && agent !== 'equity' && (recent.length ? (
+            <ul className="list decisions">
+              {recent.map((l, i) => (
+                <li key={`${l.t}-${i}`} className="row">
+                  {!own && <span className="tag">{AGENTS.find((g) => g.id === l.agent)?.name}</span>}
+                  <span className="grow small">{l.strategy ? <strong>{STRATEGIES[l.strategy].name}: </strong> : null}{l.msg}</span>
+                  <span className="tiny faint">{ago(l.t, now)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="small muted">Nothing decided yet.</p>)}
+        </div>
       </section>
 
       <section className="section reveal">

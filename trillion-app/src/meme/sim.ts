@@ -62,7 +62,7 @@ export function walkExits(p: Position, candles: Candle[], rule: ExitRule, now: n
       const tgt = ref * (1 + rule.target)
       if (h >= tgt) return { hit: { kind: 'target', px: Math.max(tgt, o), t, why: `Target: up ${(rule.target * 100).toFixed(0)}%` }, peakPx: Math.max(peak, h), stopPx: stop, checkedTo: t + 60_000 }
     }
-    if (t + 60_000 - p.openedAt >= rule.maxHoldMin * 60_000) return { hit: { kind: 'time', px: c, t, why: `Time: ${Math.round(rule.maxHoldMin / 60)}h without a result, out at ${pct(c / ref - 1)}` }, peakPx: peak, stopPx: stop, checkedTo: t + 60_000 }
+    if (t + 60_000 - p.openedAt >= rule.maxHoldMin * 60_000) return { hit: { kind: 'time', px: c, t, why: `Time: ${rule.maxHoldMin < 90 ? `${rule.maxHoldMin} min` : `${Math.round(rule.maxHoldMin / 60)}h`} without a result, out at ${pct(c / ref - 1)}` }, peakPx: peak, stopPx: stop, checkedTo: t + 60_000 }
     peak = Math.max(peak, h)
     if (rule.trail !== null && peak >= ref * (1 + rule.trailArm)) stop = Math.max(stop, peak * (1 - rule.trail))
     checkedTo = t + 60_000
