@@ -1,7 +1,7 @@
 import type { Config } from '@netlify/functions'
 import { initState } from '../../src/meme/core'
 import { store } from '../lib/cycle'
-import { loadMeme, MEME_STATE, MEME_TRADES, memeCycle } from '../lib/meme'
+import { loadMeme, loadMissed, MEME_STATE, MEME_TRADES, memeCycle } from '../lib/meme'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -25,6 +25,10 @@ export default async (req: Request) => {
         return json({ ok: true })
       }
       return json({ ok: false, reason: 'unknown action' }, 400)
+    }
+    if (new URL(req.url).searchParams.get('view') === 'missed') {
+      const { startedAt, open, done, tally, lost } = await loadMissed(s)
+      return json({ now: Date.now(), startedAt, following: open.length, done, tally, lost })
     }
     const { state, trades } = await loadMeme(s)
     // The rug cache is internal and large; the screen only needs recent verdicts, which are in the log.

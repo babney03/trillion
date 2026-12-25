@@ -7,6 +7,7 @@ import type { Agent, BoardItem, MemeState, MemeStrategyId, MemeTrade } from '../
 import { Notice, Skeleton } from '../bits'
 import { LineChart, type Line } from '../Chart'
 import { useNow } from '../data'
+import { MemeMissed } from '../MemeMissed'
 import { MemeRadar } from '../MemeRadar'
 import { ClosedTrades, OpenNow } from '../MemeTrades'
 import { haptic } from '../native'
@@ -242,6 +243,10 @@ export function Meme() {
         <p className="small muted">
           {solPct === null ? 'Holding SOL instead will show here after the first cycle.' : <>Holding SOL instead over the same time: <span className={`num ${tone(solPct)}`}>{fmtPct(solPct * 100, 1)}</span>.</>} A strategy is only called profitable once the whole likely range of its average trade is above zero after costs, over at least {ENOUGH} trades, and it beats the random baseline.
         </p>
+      </section>
+
+      <section className="section reveal">
+        <MemeMissed tick={s.lastTickAt} />
       </section>
 
       <section className="section reveal">

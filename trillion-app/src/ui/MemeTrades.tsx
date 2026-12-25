@@ -39,12 +39,12 @@ function bars(pair: string, from: number, to: number): Promise<Candle[]> {
   return p
 }
 
-function HeldChart({ pair, symbol, from, to, entry, exit, stop, target }: { pair: string; symbol: string; from: number; to: number; entry?: number; exit?: number; stop?: number; target?: number | null }) {
+export function HeldChart({ pair, symbol, from, to, entry, exit, stop, target, watched = false }: { pair: string; symbol: string; from: number; to: number; entry?: number; exit?: number; stop?: number; target?: number | null; /** Only followed, never bought. */ watched?: boolean }) {
   const [got, setGot] = useState<{ candles?: Candle[]; error?: string }>({})
   const end = Math.floor(to / MIN)
   useEffect(() => {
     let on = true
-    bars(pair, from, end * MIN + (exit === undefined ? 0 : 15 * MIN)).then(
+    bars(pair, from, end * MIN + (exit === undefined && !watched ? 0 : 15 * MIN)).then(
       (candles) => on && setGot({ candles }),
       (e) => on && setGot((g) => (g.candles ? g : { error: e instanceof Error ? e.message : String(e) })),
     )
@@ -58,18 +58,18 @@ function HeldChart({ pair, symbol, from, to, entry, exit, stop, target }: { pair
     // Quiet tokens skip minutes, so marks go on the last bar at or before the moment.
     const bar = (t: number) => ([...cs].reverse().find((b) => b.t <= t) ?? cs[0]).t
     const lines: PriceLine[] = []
-    if (entry) lines.push({ price: entry, label: 'Bought', kind: 'entry' })
+    if (entry) lines.push({ price: entry, label: watched ? 'Seen' : 'Bought', kind: 'entry' })
     if (exit) lines.push({ price: exit, label: 'Sold', kind: 'exit' })
     if (stop) lines.push({ price: stop, label: 'Stop', kind: 'stop' })
     if (target) lines.push({ price: target, label: 'Target', kind: 'target' })
-    const marks: BarMark[] = [{ t: bar(from), kind: 'buy', text: 'Buy' }]
+    const marks: BarMark[] = [{ t: bar(from), kind: 'buy', text: watched ? 'Seen' : 'Buy' }]
     if (exit !== undefined) marks.push({ t: bar(to), kind: 'exit', text: 'Out' })
     return { cs, lines, marks, d: decimalsFor(cs[cs.length - 1].c), focus: [bar(from), bar(to)] as [number, number] }
   }, [got.candles, entry, exit, stop, target, from, end]) // eslint-disable-line react-hooks/exhaustive-deps
   if (got.error) return <Notice bad>{got.error}</Notice>
   if (!got.candles) return <Skeleton rows={1} height={240} />
   if (!view) return <p className="small muted">The feed has no candles for this stretch.</p>
-  return <CandleChart candles={view.cs} decimals={view.d} lines={view.lines} marks={view.marks} focus={view.focus} height={240} past={exit !== undefined} label={`1-minute chart of ${symbol} while it was held`} />
+  return <CandleChart candles={view.cs} decimals={view.d} lines={view.lines} marks={view.marks} focus={view.focus} height={240} past={watched || exit !== undefined} label={`1-minute chart of ${symbol} ${watched ? 'after the bot passed on it' : 'while it was held'}`} />
 }
 
 /** An open position as a track from its stop to its target, with the price moving along it. */

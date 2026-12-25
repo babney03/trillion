@@ -2740,6 +2740,135 @@ text.name {
   background: var(--accent);
 }
 
+.missed {
+  display: grid;
+  gap: 16px;
+}
+.missed > p {
+  margin: 0;
+}
+.missed-lead {
+  font-size: 1.125rem;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+.outcomes {
+  display: flex;
+  gap: 6px;
+}
+.outcomes button {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 560;
+  text-align: left;
+  cursor: pointer;
+  transition: background 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+.outcomes button:hover {
+  background: var(--accent-wash);
+}
+.outcomes button[aria-pressed='true'] {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.outcomes .num {
+  margin-right: 8px;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 620;
+}
+.outcomes .meter {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+  overflow: hidden;
+}
+.outcomes .meter i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--text-3);
+  transform-origin: left;
+  transition: transform 700ms var(--ease);
+}
+.outcomes .meter i.gain {
+  background: var(--up);
+}
+.outcomes .meter i.loss {
+  background: var(--down);
+}
+.missed .closed {
+  margin: 0 -20px;
+}
+.missed .closed button {
+  grid-template-columns: 150px minmax(0, 1fr) 90px 110px 20px;
+}
+.missed-more {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+.missed-more h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+.missed-more p {
+  margin: 10px 0 0;
+}
+.stops {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+}
+.stops dt {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.stops dd {
+  margin: 2px 0 0;
+  font-size: 1.5rem;
+  font-weight: 620;
+}
+.why-out {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.why-out li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 88px 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 0;
+  font-size: 0.875rem;
+}
+.why-out li + li {
+  box-shadow: inset 0 1px 0 var(--line-soft);
+}
+.why-out .num {
+  text-align: right;
+}
+.why-out .head {
+  color: var(--text-3);
+  font-size: 0.75rem;
+  min-height: 0;
+}
+.why-out .head span:nth-child(n + 2):nth-child(-n + 3) {
+  text-align: right;
+}
+
 .held-grid {
   display: grid;
   align-items: start;
@@ -3028,6 +3157,9 @@ text.name {
   .rules li {
     break-inside: avoid;
   }
+  .missed-more {
+    grid-template-columns: 1fr;
+  }
   .verdicts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3088,6 +3220,29 @@ text.name {
   .closed-more dl div {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+  .missed .closed button {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+  }
+  .missed .closed .peak-c {
+    display: none;
+  }
+  .outcomes button {
+    padding: 10px;
+    font-size: 0.75rem;
+  }
+  .outcomes .num {
+    display: block;
+  }
+  .why-out li {
+    grid-template-columns: minmax(0, 1fr) 56px 48px;
+    gap: 2px 8px;
+  }
+  .why-out li > :last-child {
+    grid-column: 1 / -1;
+  }
+  .why-out .head > :last-child {
+    display: none;
   }
   .decisions .row {
     flex-wrap: wrap;

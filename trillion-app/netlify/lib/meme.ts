@@ -1,4 +1,5 @@
 import { initState, isMemeState, needsRugCheck, seeded, shortlist, step } from '../../src/meme/core'
+import { due, follow, initMissed, isMissedState, knownRug, MISSED, record, retry, settle, toFollow, type MissedState } from '../../src/meme/missed'
 import { bestPools, rugVerdict } from '../../src/meme/strategies'
 import type { Candle, MemeState, MemeTrade, RugVerdict } from '../../src/meme/types'
 import { store } from './cycle'
@@ -7,6 +8,7 @@ import { fetchJson } from './feeds'
 type Store = ReturnType<typeof store>
 export const MEME_STATE = 'meme/state'
 export const MEME_TRADES = 'meme/trades'
+export const MEME_MISSED = 'meme/missed'
 const TRADES_MAX = 5000
 const SOL_MINT = 'So11111111111111111111111111111111111111112'
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana'
@@ -112,4 +114,46 @@ export async function memeCycle(now = Date.now(), s: Store = store()): Promise<{
   if (closed.length) saves.push(s.setJSON(MEME_TRADES, [...trades, ...closed].slice(-TRADES_MAX)))
   await Promise.all(saves)
   return { state, closed }
+}
+
+export async function loadMissed(s: Store, now = Date.now()): Promise<MissedState> {
+  const raw = await readJson<unknown>(s, MEME_MISSED)
+  return isMissedState(raw) ? raw : initMissed(now)
+}
+
+/**
+ * Missed movers, run after the trading cycle has saved. It reads the bot's state and never writes it, and it keeps
+ * the candle requests under the feed's free limit by giving way to the open positions.
+ */
+export async function missedCycle(state: MemeState, now = Date.now(), s: Store = store()): Promise<MissedState> {
+  const m = await loadMissed(s, now)
+  const heldPairs = new Set(Object.values(state.accounts).flatMap((a) => a.positions.map((p) => p.pair))).size
+  const start = toFollow(m, state, state.board ?? [], now)
+  const end = due(m, now).slice(0, Math.max(0, 20 - heldPairs))
+  const [verdicts, candles, now_] = await Promise.all([
+    Promise.all(
+      start.map(
+        (c) =>
+          knownRug(m, state, c.mint, now) ??
+          fetchJson<any>(`https://api.rugcheck.xyz/v1/tokens/${c.mint}/report`, {}, 5000)
+            .then((r) => rugVerdict(r, c.mint, c.liqUsd, now))
+            .catch(() => null),
+      ),
+    ),
+    Promise.all(end.map((f) => candlesFor(f.pair, f.at, now).catch(() => null))),
+    end.length ? fetchJson<any>(`${DS}/latest/dex/pairs/solana/${end.map((f) => f.pair).join(',')}`, {}, 5000).catch(() => null) : null,
+  ])
+  const liq = new Map<string, number>()
+  for (const p of now_?.pairs ?? []) if (p?.pairAddress) liq.set(p.pairAddress, Number(p.liquidity?.usd ?? 0))
+  end.forEach((f, i) => {
+    const cs = candles[i]
+    // A pool missing from a feed that did answer is only called gone on the last try.
+    const gone = !!now_ && !liq.has(f.pair) && f.tries === MISSED.tries - 1
+    if (!now_ || (!liq.has(f.pair) && !gone) || (!cs?.length && !gone)) return retry(m, f)
+    record(m, settle(f, cs ?? [], liq.get(f.pair) ?? 0, now))
+  })
+  // Without a rug report there is no telling whether it was safe, so it waits for the next cycle.
+  start.forEach((c, i) => verdicts[i] && follow(m, state, c, verdicts[i]!, now))
+  await s.setJSON(MEME_MISSED, m)
+  return m
 }
