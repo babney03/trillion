@@ -20,8 +20,9 @@ export const MISSED = {
   minLiq: 10_000,
   /** The same token is not followed again for this long, so one busy coin cannot fill the record. */
   againMin: 120,
-  newPerTick: 8,
-  donePerTick: 8,
+  /** The price-history feed answers only about three requests a minute, so few are followed and few finished per scan. */
+  newPerTick: 3,
+  donePerTick: 3,
   /** Cycles to keep trying for a token's candles before giving up on it. */
   tries: 4,
   keep: 300,
@@ -155,7 +156,7 @@ export function follow(m: MissedState, bot: MemeState, c: Candidate, v: RugVerdi
 }
 
 /** Followed for the full hold, oldest first. */
-export const due = (m: MissedState, now: number): Follow[] => m.open.filter((f) => now - f.at >= (HOLD + 1) * MIN).sort((a, b) => a.at - b.at).slice(0, MISSED.donePerTick)
+export const due = (m: MissedState, now: number): Follow[] => m.open.filter((f) => now - f.at >= (HOLD + 1) * MIN).sort((a, b) => a.at - b.at)
 
 /** What buying it would have returned. endLiq is the pool's liquidity now, 0 if the pool is gone. */
 export function settle(f: Follow, candles: Candle[], endLiq: number, now: number): Missed {

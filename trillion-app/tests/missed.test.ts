@@ -176,4 +176,28 @@ describe('missed movers: the server job', () => {
     expect(saved).toEqual(['meme/missed'])
     expect(bot).toEqual(before)
   })
+
+  it('waits its turn when the price feed refuses, without using up a token or following more', async () => {
+    const now = T0 + 50 * MIN
+    const m0 = { ...initMissed(T0), open: ['P1', 'P2', 'P3', 'P4', 'P5'].map((pair, i) => f({ mint: pair, pair, at: T0 + i })) }
+    let candles = 0
+    const real = globalThis.fetch
+    globalThis.fetch = (async (u: string) => {
+      if (String(u).includes('dexscreener')) return new Response(JSON.stringify({ pairs: m0.open.map((x) => ({ pairAddress: x.pair, liquidity: { usd: 100_000 } })) }))
+      if (++candles > 1) return new Response('', { status: 429 })
+      return new Response(JSON.stringify({ data: { attributes: { ohlcv_list: [[(T0 + 5 * MIN) / 1000, 1, 1.01, 0.99, 1, 10]] } } }))
+    }) as typeof fetch
+    try {
+      const bot = initState(T0)
+      bot.board = [{ ...cand({ vol: calm }), stage: 'liquid' }]
+      bot.rug.A = { ...ok('A'), at: now }
+      const m = await missedCycle(bot, now, { get: async () => m0, setJSON: async () => {} } as any)
+      expect(m.done.map((x) => x.mint)).toEqual(['P1'])
+      expect(m.open.map((x) => [x.mint, x.tries])).toEqual([['P2', 0], ['P3', 0], ['P4', 0], ['P5', 0]])
+      expect(m.lost).toBe(0)
+      expect(candles).toBe(2)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
 })

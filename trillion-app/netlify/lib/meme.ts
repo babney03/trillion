@@ -65,6 +65,20 @@ async function candlesFor(pair: string, since: number, now: number): Promise<Can
   return list.map((c) => [c[0] * 1000, c[1], c[2], c[3], c[4]] as Candle).sort((a, b) => a[0] - b[0])
 }
 
+/** Price histories one at a time. Stops at the first "too many requests", so the result can be shorter than the list. */
+async function inTurn(list: { pair: string; at: number }[], now: number): Promise<(Candle[] | null)[]> {
+  const out: (Candle[] | null)[] = []
+  for (const f of list) {
+    try {
+      out.push(await candlesFor(f.pair, f.at, now))
+    } catch (e) {
+      if (/responded 429/.test(String(e))) break
+      out.push(null)
+    }
+  }
+  return out
+}
+
 /** One cycle of the meme bot. Nothing is saved if it throws, so the next cycle starts from the last good state. */
 export async function memeCycle(now = Date.now(), s: Store = store()): Promise<{ state: MemeState; closed: MemeTrade[] }> {
   const t0 = Date.now()
@@ -128,8 +142,10 @@ export async function loadMissed(s: Store, now = Date.now()): Promise<MissedStat
 export async function missedCycle(state: MemeState, now = Date.now(), s: Store = store()): Promise<MissedState> {
   const m = await loadMissed(s, now)
   const heldPairs = new Set(Object.values(state.accounts).flatMap((a) => a.positions.map((p) => p.pair))).size
-  const start = toFollow(m, state, state.board ?? [], now)
-  const end = due(m, now).slice(0, Math.max(0, 20 - heldPairs))
+  const waiting = due(m, now)
+  const end = waiting.slice(0, Math.max(1, MISSED.donePerTick - heldPairs))
+  // Nothing new is followed while finished tokens are still queueing for their prices.
+  const start = waiting.length > end.length ? [] : toFollow(m, state, state.board ?? [], now)
   const [verdicts, candles, now_] = await Promise.all([
     Promise.all(
       start.map(
@@ -140,12 +156,14 @@ export async function missedCycle(state: MemeState, now = Date.now(), s: Store =
             .catch(() => null),
       ),
     ),
-    Promise.all(end.map((f) => candlesFor(f.pair, f.at, now).catch(() => null))),
+    inTurn(end, now),
     end.length ? fetchJson<any>(`${DS}/latest/dex/pairs/solana/${end.map((f) => f.pair).join(',')}`, {}, 5000).catch(() => null) : null,
   ])
   const liq = new Map<string, number>()
   for (const p of now_?.pairs ?? []) if (p?.pairAddress) liq.set(p.pairAddress, Number(p.liquidity?.usd ?? 0))
   end.forEach((f, i) => {
+    // Refused for asking too often says nothing about the token, so it keeps its place and its tries.
+    if (i >= candles.length) return
     const cs = candles[i]
     // A pool missing from a feed that did answer is only called gone on the last try.
     const gone = !!now_ && !liq.has(f.pair) && f.tries === MISSED.tries - 1
