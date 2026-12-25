@@ -81,7 +81,7 @@ export function tradable(c: Candidate): boolean {
 }
 
 /** Quick exits for the early strategy and its baseline: bank the pop, cut a dud fast. */
-const QUICK: ExitRule = { stop: 0.08, target: 0.18, trail: 0.05, trailArm: 0.08, maxHoldMin: 45 }
+const QUICK: ExitRule = { stop: 0.05, target: 0.18, trail: 0.05, trailArm: 0.08, maxHoldMin: 45 }
 
 /** How strongly trading is surging in the last 5 minutes against the hour's pace: 1 is normal. */
 export const surge = (c: Candidate) => (c.vol.h1 > 0 ? c.vol.m5 / (c.vol.h1 / 12) : 0)
@@ -131,7 +131,7 @@ export const STRATEGIES: Record<MemeStrategyId, StrategyDef> = {
     id: 'early',
     name: 'Early breakout',
     short: 'EARLY',
-    about: 'Tries to get in before the big move: trading suddenly surges in the last 5 minutes with buyers in control, while the price has barely moved yet. Only the strongest setup each cycle. Out fast: +18% target, 8% stop, a 5% trailing stop once up 8%, 45 minutes at most.',
+    about: 'Tries to get in before the big move: trading suddenly surges in the last 5 minutes with buyers in control, while the price has barely moved yet. Only the strongest setup each cycle. Out fast: +18% target, 5% stop, a 5% trailing stop once up 8%, 45 minutes at most.',
     exits: QUICK,
     signal: (c) => {
       const m5 = c.txns.m5

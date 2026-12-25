@@ -36,7 +36,7 @@ const pos = (x: Partial<Position> = {}): Position => ({
   entryPx: 1.02,
   qty: 98,
   costUsd: 100,
-  stopPx: 0.92,
+  stopPx: 0.95,
   targetPx: 1.18,
   peakPx: 1,
   liqAtEntry: 100_000,
@@ -72,7 +72,10 @@ describe('meme fills', () => {
 describe('meme exits on 1-minute candles', () => {
   it('assumes the stop is hit first when one candle touches both', () => {
     const w = walkExits(pos(), [c(0, 1, 1.25, 0.9, 1.2)], QUICK, T0 + 10 * MIN)
-    expect(w.hit).toMatchObject({ kind: 'stop', px: 0.92 })
+    expect(w.hit).toMatchObject({ kind: 'stop', px: 0.95, why: 'Stop: down 5%' })
+    // A position bought under an older, wider stop keeps it, and says so.
+    const old = walkExits(pos({ stopPx: 0.92 }), [c(0, 1, 1.01, 0.94, 0.95), c(1, 0.95, 0.96, 0.91, 0.92)], QUICK, T0 + 10 * MIN)
+    expect(old.hit).toMatchObject({ kind: 'stop', px: 0.92, why: 'Stop: down 8%' })
   })
 
   it('fills a gap through the stop at the open, not the stop', () => {
@@ -169,6 +172,9 @@ describe('meme bot cycle', () => {
     expect(early.positions.length).toBe(1)
     expect(early.positions[0].costUsd).toBeCloseTo(RULES.sizeFrac * 1000)
     expect(early.cash).toBeCloseTo(850)
+    // 5% stop, and the baseline trades with the same exits so the comparison is fair.
+    expect(early.positions[0].stopPx / early.positions[0].signalPx).toBeCloseTo(0.95)
+    expect(STRATEGIES.random.exits).toEqual(STRATEGIES.early.exits)
     // A big account in a thin pool is capped at 1% of the pool.
     const s2 = initState(T0)
     s2.accounts.early.cash = 10_000

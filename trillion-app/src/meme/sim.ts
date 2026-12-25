@@ -57,7 +57,7 @@ export function walkExits(p: Position, candles: Candle[], rule: ExitRule, now: n
     if (t < checkedTo || t + 60_000 > now) continue
     const trailing = stop > ref * (1 - rule.stop) + 1e-12
     if (o <= stop) return { hit: { kind: trailing ? 'trail' : 'stop', px: o, t, why: `${trailing ? 'Trailing stop' : 'Stop'}: gapped through to ${pct(o / ref - 1)}` }, peakPx: peak, stopPx: stop, checkedTo: t + 60_000 }
-    if (l <= stop) return { hit: { kind: trailing ? 'trail' : 'stop', px: stop, t, why: trailing ? `Trailing stop: gave back ${(rule.trail! * 100).toFixed(0)}% from the ${pct(peak / ref - 1)} peak` : `Stop: down ${(rule.stop * 100).toFixed(0)}%` }, peakPx: peak, stopPx: stop, checkedTo: t + 60_000 }
+    if (l <= stop) return { hit: { kind: trailing ? 'trail' : 'stop', px: stop, t, why: trailing ? `Trailing stop: gave back ${(rule.trail! * 100).toFixed(0)}% from the ${pct(peak / ref - 1)} peak` : `Stop: down ${((1 - stop / ref) * 100).toFixed(0)}%` }, peakPx: peak, stopPx: stop, checkedTo: t + 60_000 }
     if (rule.target !== null) {
       const tgt = ref * (1 + rule.target)
       if (h >= tgt) return { hit: { kind: 'target', px: Math.max(tgt, o), t, why: `Target: up ${(rule.target * 100).toFixed(0)}%` }, peakPx: Math.max(peak, h), stopPx: stop, checkedTo: t + 60_000 }
