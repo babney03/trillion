@@ -24,7 +24,7 @@ export interface SignoffItem {
   expires: string;
   status: "waiting" | "signed" | "expired";
   imported: boolean;
-  signed?: { name: string; at: string; items: { label: string; ok: boolean }[]; note: string };
+  signed?: { name: string; at: string; items: { label: string; ok: boolean }[]; note: string; signature?: { d: string; w: number; h: number } };
 }
 
 export function signoffContent(state: KeelsonState, vessel: Vessel) {
@@ -86,6 +86,7 @@ export function recordsFromSignoffs(state: KeelsonState, items: SignoffItem[]): 
         signedBy: s.name,
         items: s.items,
         signoff: { id: i.id, at: s.at },
+        signature: s.signature,
       };
     });
 }

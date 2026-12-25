@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { listFor, signoffs, ownerKey, tokenKey } from "../lib/signoff.mts";
-import { guard, json, fail, currentUser, readJson, users, data, misc, publicAccount, sendVerification, checkPassword, clearCookie, sha256 } from "../lib/server.mts";
+import { guard, json, fail, currentUser, readJson, users, data, misc, photos, publicAccount, sendVerification, checkPassword, clearCookie, sha256 } from "../lib/server.mts";
 
 export default async (req: Request) => {
   const bad = guard(req, ["PATCH", "POST", "DELETE"]);
@@ -34,6 +34,8 @@ export default async (req: Request) => {
     await signoffs().delete(tokenKey(so.tokenHash));
     await signoffs().delete(ownerKey(user.id, so.id));
   }
+  const { blobs } = await photos().list({ prefix: `u/${user.id}/` });
+  for (const b of blobs) await photos().delete(b.key);
   await users().delete(`email/${sha256(user.email)}`);
   await users().delete(`user/${user.id}`);
   return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });

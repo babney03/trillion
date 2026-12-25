@@ -9,6 +9,10 @@ import type { Account } from "@/lib/account";
 import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
 import FleetPanel from "./Fleet";
 import CrewSignoff from "./CrewSignoff";
+import SignaturePad, { SignatureView } from "./SignaturePad";
+import { PhotoPicker, PhotoStrip } from "./Photos";
+import { usePhotoSync } from "@/lib/usePhotoSync";
+import { deletePhotos, deletePhotoLocal, photosForBackup, restorePhotos } from "@/lib/photos";
 import { useSignoffs } from "@/lib/useSignoffs";
 import type { SignoffItem } from "@/lib/signoffs";
 import InspectionPack from "./InspectionPack";
@@ -72,6 +76,7 @@ const kindLabels: Record<RecordKind, string> = {
 export default function KeelsonApp() {
   const { state, ready, update, replace, account, setAccount, sync, signedIn, signedOut } = useKeelson();
   const signoffs = useSignoffs(account, sync, state, update);
+  usePhotoSync(account, state.sample);
   const [tab, setTab] = useState<Tab>("today");
   const [recordIntent, setRecordIntent] = useState<{ kind: RecordKind; preset?: string } | null>(null);
 
@@ -525,13 +530,15 @@ function Help() {
           <p>
             Log each drill, sign off each new crew member, record pre-departure checks and maintenance, and report every incident or near miss with its
             cause and fix. Today shows what is due. Once a year, do the internal review in Records and issue a new revision if anything changed.
+            Any record can carry photos (a defect, a flare label, a repair) and a signature drawn with your finger. Both go into the inspection
+            pack.
           </p>
         </details>
         <details>
           <summary>How do crew sign off on their own phones?</summary>
           <p>
             Walk the new crew member through the boat first. Then in Boat, under Crew, choose &ldquo;Send sign-off link&rdquo; and text it to them. They
-            read the safety policy, the safety equipment list and the emergency procedures for this vessel, tick each line and sign with their name. The
+            read the safety policy, the safety equipment list and the emergency procedures for this vessel, tick each line, type their name and sign with their finger. The
             signed record shows up in Records on its own. You need a free account for this, and the link works once and expires after 30 days.
           </p>
         </details>
@@ -601,8 +608,10 @@ function Boat({
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
 
-  const exportData = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const exportData = async () => {
+    const ids = state.records.flatMap((r) => (r.photos ?? []).map((p) => p.id));
+    const photos = ids.length ? await photosForBackup(ids) : {};
+    const blob = new Blob([JSON.stringify(ids.length ? { ...state, photos } : state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `keelson-backup-${today()}.json`;
@@ -615,9 +624,10 @@ function Boat({
   const importData = (file: File) => {
     file
       .text()
-      .then((t) => {
-        const parsed = JSON.parse(t) as KeelsonState;
+      .then(async (t) => {
+        const { photos, ...parsed } = JSON.parse(t) as KeelsonState & { photos?: Record<string, string> };
         if (parsed.version !== 1 || !Array.isArray(parsed.vessels)) throw new Error("bad");
+        if (photos && typeof photos === "object") await restorePhotos(photos);
         replace(migrate({ ...emptyState(), ...parsed }));
         setMsg("Backup restored.");
       })
@@ -769,7 +779,7 @@ function Boat({
 
       <section className="panel">
         <h2>Backup</h2>
-        <p className="muted">Your records live on this device. Save a backup file regularly and keep a copy off the boat.</p>
+        <p className="muted">Your records and photos live on this device. Save a backup file regularly (photos are included) and keep a copy off the boat.</p>
         <div className="actions">
           <button className="btn btn--small" onClick={exportData}>
             Save backup file
@@ -1246,8 +1256,12 @@ function Records({
                 )}
               </dl>
             )}
+            {r.photos && r.photos.length > 0 && <PhotoStrip photos={r.photos} />}
             <footer className="rec__foot">
-              <span>Signed: {r.signedBy || "—"}</span>
+              <span className="rec__signed">
+                Signed: {r.signedBy || "—"}
+                {r.signature && <SignatureView sig={r.signature} name={r.signedBy} />}
+              </span>
               <span className="no-print rec__btns">
                 {r.kind === "incident" && !r.closed && (
                   <button
@@ -1260,7 +1274,9 @@ function Records({
                 <button
                   className="btn btn--quiet btn--small"
                   onClick={() => {
-                    if (confirm("Delete this record?")) update((s) => ({ ...s, records: s.records.filter((x) => x.id !== r.id) }));
+                    if (!confirm(r.photos?.length ? "Delete this record and its photos?" : "Delete this record?")) return;
+                    if (r.photos?.length) deletePhotos(r.photos.map((p) => p.id));
+                    update((s) => ({ ...s, records: s.records.filter((x) => x.id !== r.id) }));
                   }}
                 >
                   Delete
@@ -1371,7 +1387,7 @@ function RecordForm({
       className="panel recform"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onSave({ ...r, title: r.title.trim() });
+        if (valid) onSave({ ...r, title: r.title.trim(), photos: r.photos?.map((p) => ({ ...p, caption: p.caption.trim() })) });
       }}
     >
       <h2>New {kindLabels[kind].toLowerCase().replace(/s$/, "")} record</h2>
@@ -1465,15 +1481,26 @@ function RecordForm({
         </>
       )}
 
+      <PhotoPicker photos={r.photos ?? []} onChange={(photos) => set({ photos: photos.length ? photos : undefined })} />
+
       <label className="field">
         <span>Signed by</span>
         <input type="text" value={r.signedBy} onChange={(e) => set({ signedBy: e.target.value })} required />
       </label>
+      <SignaturePad label={`Signature${r.signedBy.trim() ? ` of ${r.signedBy.trim()}` : ""} (optional)`} value={r.signature} onChange={(signature) => set({ signature })} />
       <div className="actions">
         <button className="btn btn--ink" type="submit" disabled={!valid}>
           Save record
         </button>
-        <button className="btn btn--quiet" type="button" onClick={onCancel}>
+        <button
+          className="btn btn--quiet"
+          type="button"
+          onClick={() => {
+            // Photos taken for a record that was never saved.
+            (r.photos ?? []).forEach((p) => deletePhotoLocal(p.id).catch(() => {}));
+            onCancel();
+          }}
+        >
           Cancel
         </button>
       </div>

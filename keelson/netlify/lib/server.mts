@@ -22,6 +22,8 @@ export interface User {
 export const users = () => getStore({ name: "keelson-users", consistency: "strong" });
 export const data = () => getStore({ name: "keelson-data", consistency: "strong" });
 export const misc = () => getStore({ name: "keelson-misc", consistency: "strong" });
+// Photos on records, one per key, private to the account that took them.
+export const photos = () => getStore({ name: "keelson-photos", consistency: "strong" });
 
 export const SESSION_DAYS = 60;
 const COOKIE = "keelson_session";

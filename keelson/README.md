@@ -37,7 +37,7 @@ Any static host can serve `out/`.
 
 ## Accounts and email reminders
 
-Server code lives in `netlify/functions` (one file per API route) and `netlify/lib`. Data is stored in Netlify Blobs: `keelson-users` (accounts), `keelson-data` (each account's records), `keelson-misc` (sessions, reset links, sign-in attempts) and `keelson-signoffs` (crew sign-off links).
+Server code lives in `netlify/functions` (one file per API route) and `netlify/lib`. Data is stored in Netlify Blobs: `keelson-users` (accounts), `keelson-data` (each account's records), `keelson-misc` (sessions, reset links, sign-in attempts) `keelson-signoffs` (crew sign-off links) and `keelson-photos` (photos on records). Photos are also kept on the device in IndexedDB, and backup files include them.
 
 | Route | What it does |
 | --- | --- |
@@ -48,6 +48,7 @@ Server code lives in `netlify/functions` (one file per API route) and `netlify/l
 | `POST /api/forgot`, `/api/reset` | Password reset by email |
 | `GET /api/verify`, `/api/unsubscribe` | Links in emails |
 | `GET/POST /api/signoffs` | The master's crew sign-off links: list, create, cancel, mark imported |
+| `GET/PUT/DELETE /api/photo?id=` | Photos on records (JPEG/PNG/WebP up to 2.5 MB, checked by their first bytes; private to the account) |
 | `GET/POST /api/sign?t=` | Public: the crew member opens and signs a sign-off link (the token is the key; only its hash is stored) |
 | `reminders` (scheduled, 15:30 UTC daily) | Sends reminder emails |
 

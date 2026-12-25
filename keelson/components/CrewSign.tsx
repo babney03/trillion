@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from "react";
 import Brand from "./Brand";
+import SignaturePad from "./SignaturePad";
+import type { Signature } from "@/lib/store";
 import { api } from "@/lib/account";
 import { formatDate } from "@/lib/store";
 
@@ -32,6 +34,7 @@ export default function CrewSign() {
   const [ticks, setTicks] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  const [sig, setSig] = useState<Signature | undefined>();
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -58,7 +61,7 @@ export default function CrewSign() {
     try {
       const res = await api<{ signed: { name: string; at: string } }>(`/api/sign?t=${encodeURIComponent(token)}`, {
         method: "POST",
-        body: { name, items: ticks, note },
+        body: { name, items: ticks, note, signature: sig },
       });
       setView({ ...view, status: "signed", signed: res.signed });
       window.scrollTo({ top: 0 });
@@ -71,6 +74,8 @@ export default function CrewSign() {
 
   const first = view?.crewName.split(" ")[0] ?? "";
   const allTicked = !!view && view.content.items.every((i) => ticks.includes(i));
+  const lines = `Tick all ${view?.content.items.length ?? 0} lines`;
+  const hint = !allTicked && !sig ? `${lines} and draw your signature to sign.` : !allTicked ? `${lines} to sign.` : !sig ? "Draw your signature to sign." : "";
 
   return (
     <div className="app crewsign">
@@ -180,8 +185,8 @@ export default function CrewSign() {
               <label className="field">
                 <span>Your full name</span>
                 <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
-                <small>Typing your name here is your signature.</small>
               </label>
+              <SignaturePad label="Sign with your finger" value={sig} onChange={setSig} />
               <label className="field">
                 <span>Anything to add? (optional)</span>
                 <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="A question, or something you'd like shown again" />
@@ -191,16 +196,16 @@ export default function CrewSign() {
                   {formError}
                 </p>
               )}
-              <button className="btn btn--ink" type="submit" disabled={busy || !allTicked || name.trim().length < 2}>
+              <button className="btn btn--ink" type="submit" disabled={busy || !allTicked || name.trim().length < 2 || !sig}>
                 {busy ? "Signing…" : "Sign"}
               </button>
-              {!allTicked && <p className="muted small">Tick all {view.content.items.length} lines to sign.</p>}
+              {hint && <p className="muted small">{hint}</p>}
             </section>
           </form>
         )}
 
         <p className="muted small crewsign__foot">
-          Keelson keeps safety records for small commercial boats. Only your name, the time you signed and any note you add are saved, in this
+          Keelson keeps safety records for small commercial boats. Only your name, your signature, the time you signed and any note you add are saved, in this
           vessel&rsquo;s records.
         </p>
       </main>

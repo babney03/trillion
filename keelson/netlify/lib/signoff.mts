@@ -35,7 +35,7 @@ export interface Signoff {
   status: "waiting" | "signed" | "cancelled";
   imported?: boolean;
   content: SignoffContent;
-  signed?: { name: string; at: string; items: { label: string; ok: boolean }[]; note: string };
+  signed?: { name: string; at: string; items: { label: string; ok: boolean }[]; note: string; signature?: { d: string; w: number; h: number } };
 }
 
 export const ownerKey = (userId: string, id: string) => `u/${userId}/${id}`;

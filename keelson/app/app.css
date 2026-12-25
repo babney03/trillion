@@ -1359,6 +1359,24 @@
   .pack .grid tr {
     break-inside: avoid;
   }
+  /* Chrome mis-places grid items after a row is pushed to the next page,
+     so print the pack as plain blocks. */
+  .pack,
+  .pack__part,
+  .pack__records,
+  .pack__cover {
+    display: block;
+  }
+  .pack__part > * + *,
+  .pack__records > * + * {
+    margin-top: 10px;
+  }
+  .pack__cover > * + * {
+    margin-top: 14px;
+  }
+  .pack__records + .pack__records {
+    margin-top: 22px;
+  }
 }
 
 /* Crew sign-off */
@@ -1474,4 +1492,211 @@
   display: block;
   color: var(--ink-2);
   font-size: var(--t-micro);
+}
+
+/* Signatures */
+.sigpad {
+  display: grid;
+  gap: 6px;
+}
+.sigpad__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+}
+.sigpad__label,
+.photos__label {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.sigpad__box {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 3 / 1;
+  background: #fff;
+  border: 1.5px solid var(--ink-3);
+  border-radius: var(--r);
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sigpad__box:focus-visible {
+  outline: 3px solid var(--mandatory);
+  outline-offset: 2px;
+}
+.sigpad__line {
+  stroke: var(--rule);
+  stroke-width: 2;
+}
+.sigpad__hint {
+  fill: var(--ink-3);
+  font-size: 22px;
+  font-family: inherit;
+}
+.sigpad__ink {
+  fill: none;
+  stroke: #111416;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sigview {
+  display: block;
+  width: 150px;
+  height: 50px;
+  color: var(--ink);
+}
+.rec__signed {
+  display: grid;
+  gap: 2px;
+}
+
+/* Photos */
+.photos {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.photos__head {
+  display: grid;
+  gap: 2px;
+}
+.photos__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.photos__item {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: start;
+}
+.photos__item input {
+  width: 100%;
+  min-width: 0;
+}
+.photos__add {
+  cursor: pointer;
+}
+.photos__add.is-busy {
+  opacity: 0.7;
+  cursor: progress;
+}
+.thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: cover;
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  background: var(--film);
+}
+.thumb--loading,
+.thumb--missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-height: 160px;
+  padding: 8px;
+  color: var(--ink-3);
+  font-size: var(--t-micro);
+  text-align: center;
+}
+.thumb__btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--r);
+}
+.thumb__btn:focus-visible {
+  outline: 3px solid var(--mandatory);
+  outline-offset: 2px;
+}
+.photostrip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+.photostrip figure,
+.pack__photos figure,
+.lightbox figure {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.photostrip figcaption,
+.pack__photos figcaption {
+  font-size: var(--t-micro);
+  color: var(--ink-2);
+}
+.lightbox {
+  width: min(96vw, 1100px);
+  max-height: 94vh;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--sheet);
+}
+.lightbox::backdrop {
+  background: rgb(17 20 22 / 0.8);
+}
+.lightbox .thumb {
+  max-height: 78vh;
+  object-fit: contain;
+  border: 0;
+}
+.lightbox form {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.pack__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+.pack__photos .thumb {
+  max-height: 200px;
+  object-fit: contain;
+}
+@media print {
+  .pack__photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3mm;
+  }
+  .pack__photos figure {
+    display: block;
+    width: 50mm;
+    break-inside: avoid;
+  }
+  .pack__photos .thumb {
+    width: 50mm;
+    height: auto;
+    max-height: 50mm;
+  }
+  .photostrip .thumb {
+    max-height: 45mm;
+  }
+  .sigview {
+    width: 40mm;
+    height: 13mm;
+  }
 }

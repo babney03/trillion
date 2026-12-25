@@ -41,6 +41,22 @@ export interface Vessel {
 
 export type RecordKind = "drill" | "familiarization" | "check" | "incident" | "maintenance" | "review";
 
+// A signature drawn with a finger: an SVG path inside a w × h box.
+export interface Signature {
+  d: string;
+  w: number;
+  h: number;
+}
+
+// A photo kept with a record. The picture itself lives in the device's photo
+// store (and the account, when signed in), not in this state.
+export interface PhotoRef {
+  id: string;
+  caption: string;
+  w: number;
+  h: number;
+}
+
 export interface LogRecord {
   id: string;
   vesselId: string;
@@ -59,6 +75,8 @@ export interface LogRecord {
   items?: { label: string; ok: boolean }[];
   // Signed by the crew member on their own phone through a sign-off link.
   signoff?: { id: string; at: string };
+  signature?: Signature;
+  photos?: PhotoRef[];
 }
 
 export interface Revision {

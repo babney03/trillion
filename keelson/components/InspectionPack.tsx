@@ -1,3 +1,5 @@
+import { SignatureView } from "./SignaturePad";
+import { Thumb } from "./Photos";
 import { KeelsonState, Vessel, LogRecord, RecordKind, formatDate, today, revisionsFor } from "@/lib/store";
 import { basisLabel } from "@/lib/upkeep";
 import Manual, { vesselClass } from "./Manual";
@@ -29,6 +31,16 @@ function RecordRow({ r }: { r: LogRecord }) {
           </div>
         )}
         {r.notes && <div>{r.notes}</div>}
+        {r.photos && r.photos.length > 0 && (
+          <div className="pack__photos">
+            {r.photos.map((p) => (
+              <figure key={p.id}>
+                <Thumb photo={p} />
+                {p.caption && <figcaption>{p.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        )}
         {r.kind === "incident" && (
           <div className="pack__nc">
             {r.ncType && <span>Type: {r.ncType}. </span>}
@@ -39,7 +51,10 @@ function RecordRow({ r }: { r: LogRecord }) {
           </div>
         )}
       </td>
-      <td>{r.signedBy || "—"}</td>
+      <td>
+        {r.signedBy || "—"}
+        {r.signature && <SignatureView sig={r.signature} name={r.signedBy} />}
+      </td>
     </tr>
   );
 }
