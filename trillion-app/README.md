@@ -21,7 +21,7 @@ Design and exact strategy rules: [`../docs/superpowers/specs/2026-11-13-trillion
 | `src/vault/` | Turns Trillion's data into Obsidian notes, each kind of data in its own folder. |
 | `src/journal/` | The journal's data model: trades you log yourself, daily notes, summaries. |
 | `src/ui/` | The React interface: Command, Markets, Intel, Trends, Bot, My trades, Backtest. |
-| `netlify/functions/` | `bot-tick` (scheduled every 5 min), `api-bot`, `api-intel`, `api-trends`, `api-journal` (PIN-protected), `api-history` (oil history from MEXC), `api-alerts` (phone alert sign-up, PIN-protected), `fomo-track` (scheduled, off without a key), `vault-archive` (hourly: keeps every day's news, calendar, IPOs, trends, prices, bot trades and lessons), `vault-sync` (hourly: pushes changed notes to the private Obsidian vault and pulls its Inbox), `api-vault` (sync status and Sync now, PIN-protected). |
+| `netlify/functions/` | `bot-tick` (scheduled every 5 min), `api-bot`, `api-intel`, `api-trends`, `api-journal` (PIN-protected), `api-history` (oil history from MEXC), `api-alerts` (phone alert sign-up, PIN-protected), `meme-tick` (scheduled every 5 min) and `api-meme` (the meme paper bot), `vault-archive` (hourly: keeps every day's news, calendar, IPOs, trends, prices, bot trades and lessons), `vault-sync` (hourly: pushes changed notes to the private Obsidian vault and pulls its Inbox), `api-vault` (sync status and Sync now, PIN-protected). |
 | `tests/` | Engine, bot, vault, journal, alerts and assistant tests. |
 | `../research/` | The research lab the agents use: an experimental copy of the engine, ES/NQ history loaders, the regime backtester and the testing protocol. |
 | `scripts/` | `backtest.ts`, `diagnose.ts`, `seed.ts`, `replay.ts`. |
@@ -71,8 +71,7 @@ Environment variables on the Netlify site:
 
 | Name | Purpose |
 | --- | --- |
-| `TRILLION_PIN` | Unlocks the My trades journal and Pause / Resume on the Bot screen. Without it both are locked. |
-| `BITQUERY_TOKEN` | Switches on the fomo wallet tracker. Optional. |
+| `TRILLION_PIN` | Unlocks the My trading journal and Pause / Resume on the Bot screen. Without it both are locked. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Signing keys for phone alerts (web push). The private key is a production-only secret. |
 | `GITHUB_VAULT_TOKEN`, `VAULT_REPO` | Optional: the private Obsidian vault repository (`owner/name`) and a fine-grained token for it alone (Contents: read and write). The easier way is Settings → Obsidian brain in the app, which checks the token with GitHub and keeps it on the site (PIN-protected, never shown again). Environment variables win if both are set. Trillion refuses public repositories. |
 
@@ -115,4 +114,3 @@ netlify blobs:get trillion bot/state
   really trade, then re-run the seed script.
 - Fills are simulated from 5-minute bars. If a bar touches both stop and
   target, the stop is assumed first.
-- The fomo wallet tracker has not been run against live data.

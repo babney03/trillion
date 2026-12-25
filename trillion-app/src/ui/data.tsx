@@ -173,20 +173,9 @@ export interface Pool {
   vol: { h1: number | null; h6: number | null; h24: number | null }
   tx: { h1: { buys: number; sells: number; buyers: number; sellers: number } | null; h24: { buys: number; sells: number; buyers: number; sellers: number } | null }
 }
-export interface FomoView {
-  enabled: boolean
-  t?: number
-  since?: number
-  tracked?: { wallets: number; trades: number }
-  topTokens?: { symbol: string; name: string; mint: string; buys: number; buyers: number }[]
-  leaders?: { wallet: string; pnl: number; volume: number; closed: number; winRate: number }[]
-  leaderBuys?: { t: number; wallet: string; symbol: string; mint: string; usd: number }[]
-  error?: string
-}
 export interface TrendsPayload {
   now: number
   sections: { coins?: Section<TrendCoin[]>; trending?: Section<Pool[]>; solana?: Section<Pool[]>; fresh?: Section<Pool[]> }
-  fomo: FomoView
 }
 export interface Mover {
   coin: string

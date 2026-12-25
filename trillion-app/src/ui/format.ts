@@ -54,4 +54,3 @@ export function until(t: number, now = Date.now()): string {
 export const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 export const dayLabel = (t: number) => new Date(t).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })
 export const stamp = (t: number) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-export const shortAddr = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a)

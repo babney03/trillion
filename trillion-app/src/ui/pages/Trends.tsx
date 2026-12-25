@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Notice, Seg, Skeleton, Stale } from '../bits'
 import { useData, useNow, type Pool } from '../data'
-import { ago, fmtAuto, fmtCompact, fmtPct, fmtUsd, shortAddr, tone } from '../format'
+import { fmtAuto, fmtCompact, fmtPct, tone } from '../format'
 import { ageLabel, readTrend } from '../trend'
 
 type PoolView = 'trending' | 'solana' | 'fresh'
@@ -53,7 +53,6 @@ export function Trends() {
   const now = useNow(30_000)
   const [view, setView] = useState<PoolView>('solana')
   const t = trends.data
-  const f = t?.fomo
   const sec = t?.sections[view]
 
   return (
@@ -80,75 +79,6 @@ export function Trends() {
             <p className="small faint prose">
               Score is a 0–100 read of activity: how many distinct buyers, buy pressure, turnover against liquidity, measured momentum and how new the pool is. It describes attention, not value. Most new tokens go to zero.
             </p>
-          </section>
-
-          <section className="section">
-            <div className="section-head">
-              <h2>fomo wallets</h2>
-              {f?.enabled && f.t ? <span className="small faint">updated {ago(f.t, now)}</span> : null}
-            </div>
-            {!f?.enabled ? (
-              <div className="panel panel-body prose" style={{ display: 'grid', gap: 10 }}>
-                <p style={{ color: 'var(--text)' }}><strong>The wallet tracker is off until a Bitquery key is added.</strong></p>
-                <p>
-                  fomo has no public API and its leaderboard is behind login, so Trillion cannot read it. fomo trades on Solana are visible on-chain, though. With a free Bitquery key the tracker records them, ranks wallets by the profit it has seen them realise, and shows what the best ones buy as they buy it.
-                </p>
-                <p>To switch it on: create a free key at bitquery.io, then in Netlify open this site’s environment variables and add <span className="num">BITQUERY_TOKEN</span>. It starts on the next 15-minute cycle. This part has not been run against live data yet.</p>
-              </div>
-            ) : (
-              <>
-                {f.error && <Notice bad>Tracker error on the last cycle: {f.error}</Notice>}
-                <p className="small muted">
-                  Tracking since {f.since ? new Date(f.since).toLocaleDateString() : '—'}: {f.tracked?.wallets ?? 0} wallets, {f.tracked?.trades ?? 0} trades. Rankings use only profit realised on buys seen since tracking began, so they sharpen over days.
-                </p>
-                <div className="cols">
-                  <section className="section">
-                    <h3>What top wallets are buying</h3>
-                    {f.leaderBuys?.length ? (
-                      <div className="list">
-                        {f.leaderBuys.slice(0, 15).map((b) => (
-                          <a className="row" key={b.t + b.wallet + b.mint} href={fomoLink(b.mint)} target="_blank" rel="noreferrer noopener">
-                            <span className="grow"><span style={{ fontWeight: 580 }}>{b.symbol || shortAddr(b.mint)}</span><span className="tiny faint" style={{ display: 'block' }}>{shortAddr(b.wallet)} · {ago(b.t, now)}</span></span>
-                            <span className="num">{fmtUsd(b.usd, 0)}</span>
-                          </a>
-                        ))}
-                      </div>
-                    ) : <p className="small muted">No buys from ranked wallets in the last six hours.</p>}
-                  </section>
-                  <section className="section">
-                    <h3>Most bought on fomo, last hour</h3>
-                    {f.topTokens?.length ? (
-                      <div className="list">
-                        {f.topTokens.slice(0, 12).map((x) => (
-                          <a className="row" key={x.mint} href={fomoLink(x.mint)} target="_blank" rel="noreferrer noopener">
-                            <span className="grow clip"><span style={{ fontWeight: 580 }}>{x.symbol || shortAddr(x.mint)}</span> <span className="small faint">{x.name}</span></span>
-                            <span className="num small muted">{x.buyers} buyers</span>
-                          </a>
-                        ))}
-                      </div>
-                    ) : <p className="small muted">No data yet.</p>}
-                  </section>
-                </div>
-                {!!f.leaders?.length && (
-                  <div className="table-wrap">
-                    <table>
-                      <thead><tr><th>Wallet</th><th className="r">Realised profit, 7d</th><th className="r">Closed</th><th className="r">Win rate</th><th className="r">Volume</th></tr></thead>
-                      <tbody>
-                        {f.leaders.map((l) => (
-                          <tr key={l.wallet}>
-                            <td className="num"><a href={`https://solscan.io/account/${l.wallet}`} target="_blank" rel="noreferrer noopener">{shortAddr(l.wallet)}</a></td>
-                            <td className="num r up">{fmtUsd(l.pnl, 0)}</td>
-                            <td className="num r">{l.closed}</td>
-                            <td className="num r">{(l.winRate * 100).toFixed(0)}%</td>
-                            <td className="num r">{fmtCompact(l.volume)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </>
-            )}
           </section>
 
           <section className="section">

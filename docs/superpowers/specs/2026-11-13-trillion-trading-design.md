@@ -19,7 +19,6 @@ browser (React PWA)                    Netlify
   Backtest worker ────────────────┘──► Binance public archive (deep 5m history)
 
   bot-tick (scheduled */5)  ──► candles ──► engine ──► Blobs (state, journal, equity)
-  fomo-track (scheduled, off until BITQUERY_TOKEN is set)
 ```
 
 ## Data
@@ -31,7 +30,6 @@ browser (React PWA)                    Netlify
 | Recent history | Hyperliquid, ~17 days of 5m | Same instrument the bot trades. |
 | Calendar / IPOs / news | ForexFactory weekly JSON, IPOScoop public lists, RSS | Server-side, cached 10 min (IPOs 3 h). |
 | Trends | CoinGecko trending, GeckoTerminal trending + new pools, DexScreener boosts | Cached 5 min. |
-| fomo | No public API; leaderboard is behind login. | On-chain tracker via Bitquery, Solana only, off until a key is set. |
 
 ## Strategies
 
@@ -385,6 +383,7 @@ Data is in Netlify Blobs `meme/state` and `meme/trades`; `/api/meme` reads it, `
 
 ## Not in this version
 
-Real-money execution. Reading fomo's in-app leaderboard. A conversational LLM
+Real-money execution. Tracking fomo wallets (removed on 2026-12-24: it needed a
+Bitquery key and the meme bot covers that ground). A conversational LLM
 behind the voice (tried on 2026-12-15 and removed: the owner doesn't want API
 costs).
