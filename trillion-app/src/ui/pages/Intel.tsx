@@ -82,15 +82,15 @@ function Ipos({ sec }: { sec: Section<Ipo[]> }) {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Company</th><th>Symbol</th><th>Exchange</th><th className="r">Price</th><th className="r">Offer size</th><th className="r">Date</th></tr>
+              <tr><th>Company</th><th>Symbol</th><th className="r">Price</th><th className="r">Shares</th><th className="r">Offer size</th><th className="r">Date</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.company + r.date}>
                   <td className="wrap" style={{ fontWeight: 540 }}>{r.company}</td>
                   <td className="num">{r.symbol || '—'}</td>
-                  <td className="muted">{r.exchange || '—'}</td>
-                  <td className="num r">{r.price ? `$${r.price}` : '—'}</td>
+                  <td className="num r">{r.price ? `$${r.price.replace(' to ', ' to $')}` : '—'}</td>
+                  <td className="num r">{r.shares || '—'}</td>
                   <td className="num r">{r.value || '—'}</td>
                   <td className="num r">{r.date || '—'}</td>
                 </tr>
@@ -99,7 +99,7 @@ function Ipos({ sec }: { sec: Section<Ipo[]> }) {
           </table>
         </div>
       ) : (
-        <div className="empty panel"><strong>No {status === 'priced' ? 'recently priced' : status} IPOs listed.</strong>The Nasdaq calendar for this month and next has none in this group.</div>
+        <div className="empty panel"><strong>No {status === 'priced' ? 'recently priced' : status} IPOs listed.</strong>{status === 'upcoming' ? 'New listings usually pause around holidays and pick up again after.' : 'Nothing in this group lately.'}</div>
       )}
     </section>
   )

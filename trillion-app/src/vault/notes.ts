@@ -226,7 +226,7 @@ function home(i: VaultInput): string {
     '| `Markets` | S&P 500, Nasdaq, gold, oil, bitcoin: daily candles by month and your daily bias | Trillion |',
     '| `Intel` | Daily news by topic, economic calendar, IPOs | Trillion |',
     '| `Trends` | Trending coins and pools, by day | Trillion |',
-    '| `Journal` | Your trades and daily notes, by month and day | Trillion, from the My trades page |',
+    '| `Journal` | Your trades and daily notes, by month and day | Trillion, from the My trading page |',
     '| `Strategies` | Exact rules and test results of every strategy | Research agent |',
     '| `Research` | Agenda, session reports, experiments, ideas, the running log | Research agent, twice a day |',
     '| `Reviews` | Weekly bot and journal reviews | Sunday review |',
@@ -287,7 +287,7 @@ export function safeNotePath(p: string): string | null {
 
 export interface NewsItemLite { title: string; link: string; t: number; source: string }
 export interface CalEvent { title: string; currency: string; t: number; impact: string; forecast: string; previous: string }
-export interface IpoRow { symbol: string; company: string; exchange: string; price: string; shares?: string; value?: string; date: string; status: string }
+export interface IpoRow { symbol: string; company: string; exchange?: string; price: string; shares?: string; value?: string; date: string; status: string }
 export interface NewsDay { sections: Record<string, NewsItemLite[]>; calendar: CalEvent[]; ipos: IpoRow[] }
 export interface TrendCoin { name: string; symbol: string; rank: number | null; change24h: number | null; price: number | null; seen: number }
 export interface TrendPool { name: string; symbol: string; network: string; fdv: number | null; liquidity: number | null; h24: number | null; seen: number }
@@ -311,7 +311,7 @@ export function newsNote(date: string, d: NewsDay): string {
     if (!items.length) continue
     parts.push(`## ${SECTION_NAMES[k] ?? k}`, '', ...[...items].sort((a, b) => b.t - a.t).map((i) => `- [${cellText(i.title).replace(/[[\]]/g, '')}](${i.link}) · ${i.source}`), '')
   }
-  if (d.ipos.length) parts.push('## IPO calendar as seen this day', '', table(['Company', 'Ticker', 'Exchange', 'Price', 'Date', 'Status'], d.ipos.slice(0, 40).map((r) => [r.company, r.symbol, r.exchange, r.price || '-', r.date || '-', r.status])), '')
+  if (d.ipos.length) parts.push('## IPO calendar as seen this day', '', table(['Company', 'Ticker', 'Exchange', 'Price', 'Date', 'Status'], d.ipos.slice(0, 40).map((r) => [r.company, r.symbol, r.exchange || '-', r.price || '-', r.date || '-', r.status])), '')
   return parts.join('\n')
 }
 

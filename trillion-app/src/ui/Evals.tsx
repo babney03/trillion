@@ -262,7 +262,7 @@ function EvalForm({ initial, accounts, firstDay, post, onDone }: { initial: Eval
   )
 }
 
-/** Prop firm evaluations on the My trades page: distance to the target and to failing, from imported trades. */
+/** Prop firm evaluations on the My trading page: distance to the target and to failing, from imported trades. */
 export function Evals({ data, post, adding, onAdding }: { data: JournalData; post: Post; adding: boolean; onAdding: (v: boolean) => void }) {
   const [editing, setEditing] = useState<string | null>(null)
   const today = sessionOf(Date.now())

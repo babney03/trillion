@@ -182,7 +182,7 @@ export function wrapText(now: number, tz: string, data: JournalData | null): { t
       lines.push(`This session: ${pn.trades} of ${plural(plan.maxTrades, 'trade', 'trades')}${pn.losses ? `, ${plural(pn.losses, 'loss', 'losses')}` : ''}.${pn.trades > plan.maxTrades ? ' Over your plan: write down why.' : ''}`)
     }
     const tradovate = data.trades.some((t) => t.source === 'tradovate') || (data.evals ?? []).some((r) => /tradovate/i.test(r.account))
-    if (tradovate) lines.push('Import today’s Tradovate trades (My trades, Import) so the plan check and your evaluation stay right.')
+    if (tradovate) lines.push('Import today’s Tradovate trades (My trading, Import) so the plan check and your evaluation stay right.')
   }
   lines.push('Then two lines in today’s journal: what you did well, and what you would change.')
   return { title: 'Session wrap', body: lines.join('\n') }

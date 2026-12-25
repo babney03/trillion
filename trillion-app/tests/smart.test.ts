@@ -187,8 +187,8 @@ describe('answer routes the thinking questions', () => {
       expect(answer(q, snap).text, q).toContain('Next is CPI m/m and Core CPI m/m')
     }
   })
-  it('asks you to unlock My trades for plan questions, and loads the journal for them', () => {
-    expect(answer('Am I clear to trade?', snap).text).toBe('Unlock My trades once on this device so I can check your plan.')
+  it('asks you to unlock My trading for plan questions, and loads the journal for them', () => {
+    expect(answer('Am I clear to trade?', snap).text).toBe('Unlock My trading once on this device so I can check your plan.')
     expect(needsJournal('Am I clear to trade?')).toBe(true)
     expect(needsJournal('can I take another trade')).toBe(true)
     expect(needsJournal("What's the price of gold?")).toBe(false)

@@ -48,6 +48,19 @@ export function parseFeed(xml: string, source: string): NewsItem[] {
   return out
 }
 
+/** Header text as a key: "Shares<br>(millions)" and "Shares (Millions)" are both "sharesmillions". */
+const slug = (s: string) => clean(s).toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** Rows of the first HTML table that has the given header key, as one object per row. */
+export function parseTable(html: string, header: string): Record<string, string>[] {
+  for (const [, body] of html.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rows = [...body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) => clean(c[1])))
+    const head = (rows[0] ?? []).map(slug)
+    if (head.includes(header)) return rows.slice(1).filter((r) => r.length === head.length).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])))
+  }
+  return []
+}
+
 const UA = 'Mozilla/5.0 (compatible; TrillionDashboard/1.0)'
 
 export async function fetchText(url: string, headers: Record<string, string> = {}, timeoutMs = 7000): Promise<string> {

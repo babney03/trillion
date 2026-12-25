@@ -18,7 +18,7 @@ const snap: Snapshot = {
         { title: 'Core CPI m/m', currency: 'USD', t: now + 45 * 60_000, impact: 'High', forecast: '0.3%', previous: '0.2%' },
         { title: 'ECB speech', currency: 'EUR', t: now + 10 * 60_000, impact: 'High', forecast: '', previous: '' },
       ] },
-      ipos: { t: now, data: [{ symbol: 'ACME', company: 'Acme Robotics', exchange: 'NASDAQ', price: '18', shares: '', value: '', date: '11/20/2026', status: 'upcoming' }] },
+      ipos: { t: now, data: [{ symbol: 'ACME', company: 'Acme Robotics', price: '18', shares: '', value: '', date: '11/20/2026', status: 'upcoming' }] },
     },
   },
   trends: null,

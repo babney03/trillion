@@ -110,7 +110,7 @@ describe('session wrap', () => {
     expect(wrapText(now, TZ, data).body.split('\n')).toEqual([
       'Mark how your 7:42 am NQ short went.',
       'This session: 1 of 1 trade.',
-      'Import today’s Tradovate trades (My trades, Import) so the plan check and your evaluation stay right.',
+      'Import today’s Tradovate trades (My trading, Import) so the plan check and your evaluation stay right.',
       'Then two lines in today’s journal: what you did well, and what you would change.',
     ])
   })

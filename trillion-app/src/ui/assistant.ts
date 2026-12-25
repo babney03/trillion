@@ -98,7 +98,7 @@ export function answer(input: string, s: Snapshot): Reply {
     return { text: 'Ask me how the news will affect the market, why gold or the Nasdaq is moving, whether you are clear to trade, or if the market is open. I can also give a market brief, any price, how the bot is doing, what it has learned, the next news event, top movers, trending coins or upcoming IPOs, and open any tab.' }
   }
   if (PLAN_Q.test(q)) {
-    if (!s.journal) return { text: 'Unlock My trades once on this device so I can check your plan.' }
+    if (!s.journal) return { text: 'Unlock My trading once on this device so I can check your plan.' }
     return { text: clearToTrade(s.journal, s.intel?.sections.calendar?.data, s.now, tz) }
   }
   if (IMPACT_Q.test(q)) return { text: newsImpact(s.intel, s.now, tz) }
@@ -131,7 +131,7 @@ export function answer(input: string, s: Snapshot): Reply {
   if (/\b(bot|pnl|p and l|profit|equity|account|how are we doing|performance)\b/.test(q)) return { text: botLine(s.bot, s.now), go: 'bot' }
   if (/\b(ipos?|listings?|going public)\b/.test(q)) {
     const up = (s.intel?.sections.ipos?.data ?? []).filter((i) => i.status === 'upcoming').slice(0, 4)
-    return { text: up.length ? `Upcoming IPOs: ${up.map((i) => `${i.company}${i.date ? ` on ${i.date}` : ''}`).join('; ')}.` : 'I see no upcoming IPOs on the Nasdaq calendar right now.', go: 'intel' }
+    return { text: up.length ? `Upcoming IPOs: ${up.map((i) => `${i.company}${i.date ? ` on ${i.date}` : ''}`).join('; ')}.` : 'I see no upcoming IPOs on the calendar right now.', go: 'intel' }
   }
   if (/\b(event|calendar|cpi|fomc|nfp|payrolls|fed|data release|next news|news today|red folder)\b/.test(q)) return { text: nextEvents(s.intel, s.now), go: 'intel' }
   if (/\b(trending|hot coins?|meme ?coins?|fomo|new coins?)\b/.test(q)) {

@@ -760,6 +760,13 @@ td.r {
 .row:last-child {
   border-bottom: 0;
 }
+button.list {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
 a.row {
   text-decoration: none;
   transition: background 160ms var(--ease);
@@ -1164,6 +1171,9 @@ dl {
 }
 .quote:hover {
   background: var(--surface-2);
+}
+.quote .num {
+  justify-self: end;
 }
 .quote .px {
   font-size: 1.125rem;
@@ -1918,7 +1928,7 @@ body {
   font-size: 0.6875rem;
 }
 
-/* ---------- Trade charts and stats (My trades) ---------- */
+/* ---------- Trade charts and stats (My trading) ---------- */
 .viewswitch {
   display: flex;
 }

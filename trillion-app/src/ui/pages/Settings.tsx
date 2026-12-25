@@ -218,7 +218,7 @@ export function Settings() {
         <h2>Shortcuts</h2>
         <div className="panel panel-body small muted prose" style={{ display: 'grid', gap: 6 }}>
           <p><span className="kbd">Ctrl</span>/<span className="kbd">⌘</span> + <span className="kbd">K</span> opens the command menu: jump anywhere, refresh, lock, or ask Trillion.</p>
-          <p>Number keys <span className="kbd">1</span>–<span className="kbd">8</span> switch screens. On a phone, swipe left or right to switch screens and pull down to refresh.</p>
+          <p>Number keys <span className="kbd">1</span>–<span className="kbd">5</span> switch screens. On a phone, swipe left or right to switch screens and pull down to refresh.</p>
         </div>
       </section>
     </div>

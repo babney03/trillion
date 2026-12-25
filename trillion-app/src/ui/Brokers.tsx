@@ -237,14 +237,14 @@ export function BrokerCard() {
         </form>
       )}
       <p className="tiny faint prose">
-        Trillion reads your TradeLocker accounts every hour and adds each closed position to My trades, tagged with its account. It only reads: it never places, changes or closes an order.
+        Trillion reads your TradeLocker accounts every hour and adds each closed position to My trading, tagged with its account. It only reads: it never places, changes or closes an order.
         Your password is used once to sign in and is not kept; Trillion stores only TradeLocker's session tokens, on your site. P&amp;L is worked out from the fills and lot size, before commission and swap.
         The server name is the one you pick on TradeLocker's sign-in page.
       </p>
       {msg && (msg.bad ? <Notice bad>{msg.text}</Notice> : <p className="small muted" role="status">{msg.text}</p>)}
       <h3 style={{ marginTop: 8 }}>Tradovate (prop evaluation)</h3>
       <p className="small muted prose">
-        Tradovate does not give prop or evaluation accounts API access, so there is nothing to connect here. Download the Orders report from Tradovate as a CSV and use <strong>Import</strong> on the My trades page. Re-importing is safe and keeps your tags and notes.
+        Tradovate does not give prop or evaluation accounts API access, so there is nothing to connect here. Download the Orders report from Tradovate as a CSV and use <strong>Import</strong> on the My trading page. Re-importing is safe and keeps your tags and notes.
       </p>
     </div>
   )

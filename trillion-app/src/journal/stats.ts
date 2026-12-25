@@ -1,5 +1,5 @@
 /**
- * Patterns in your own trading, for the Stats view on My trades and for the weekly review.
+ * Patterns in your own trading, for the Stats view on My trading and for the weekly review.
  * Pure functions only, shared by the app and the review script.
  *
  * Sessions are futures sessions (5 pm to 4 pm Chicago, see sessionOf), the way prop firms count a day.

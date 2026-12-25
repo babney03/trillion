@@ -201,9 +201,14 @@ export function isValidState(s: any): s is BotState {
 function incident(state: BotState, now: number, level: Incident['level'], msg: string, healed: boolean) {
   // Collapse repeats of an ongoing problem instead of filling the log with it.
   const again = state.incidents.slice(-8).find((x) => x.msg === msg && now - x.t < 3_600_000)
-  if (again) again.t = now
+  if (again) Object.assign(again, { t: now, healed })
   else state.incidents.push({ t: now, level, msg, healed })
   if (state.incidents.length > 60) state.incidents.splice(0, state.incidents.length - 60)
+}
+
+/** Closes a problem's own entry once it is over, so the health list never calls a finished outage unresolved. */
+function resolve(state: BotState, start: string) {
+  for (const i of state.incidents) if (!i.healed && i.msg.startsWith(start)) i.healed = true
 }
 
 function lessons(state: BotState, items: Lesson[]) {
@@ -247,6 +252,7 @@ async function loadHourly(state: BotState, market: BotMarket, source: SourceId, 
     const c = sanitize(await deps.hourly(market, source, H.window), H.tfMs, now).candles
     if (c.length < H.minBars) throw new Error(`only ${c.length} hourly bars`)
     if (c[c.length - 1].t < newest - H.tfMs) throw new Error(`stale by ${Math.round((newest - c[c.length - 1].t) / 3_600_000)} h`)
+    resolve(state, `${market}: no hourly prices`)
     if (feed.failures >= 12) incident(state, now, 'info', `${market}: hourly prices are back; SCI ICC is up to date again.`, true)
     return c
   } catch (e) {
@@ -379,6 +385,7 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
       return
     }
     const { candles: c, source } = data
+    resolve(state, `${market}: no usable price data`)
     if (feed.failures > 0 && feed.lastOkAt > 0) {
       incident(state, started, 'info', `${market}: price data is back after ${feed.failures} failed cycle${feed.failures > 1 ? 's' : ''}.`, true)
     }

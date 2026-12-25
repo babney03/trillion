@@ -1,7 +1,7 @@
 import type { Config } from '@netlify/functions'
 import { newsHistory } from '../lib/newshistory'
 
-/** Past high-impact US releases, for the news stats on My trades. Public calendar data only. */
+/** Past high-impact US releases, for the news stats on My trading. Public calendar data only. */
 export default async () => {
   try {
     const h = await newsHistory()

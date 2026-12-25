@@ -186,7 +186,7 @@ export function clearToTrade(data: JournalData, cal: CalEvent[] | null | undefin
   if (futuresClosed(now)) return `Futures are closed right now. They reopen ${dayClock(nextSessionOpen(now), now, tz)}.`
   const hold = newsHold(cal, now)
   if (hold) return `Not yet. ${hold.titles.join(' and ')} ${hold.at > now ? `is due at ${clockAt(hold.at, tz)}` : 'just came out'}, and your checklist opens again at ${clockAt(hold.until, tz)}.`
-  if (!data.plan) return "You haven't saved a trading plan yet, so I can't check it. Set one up at the top of My trades."
+  if (!data.plan) return "You haven't saved a trading plan yet, so I can't check it. Set one up under My trading, Plan."
   const plan = planOf(data)
   const p = planNow(data.trades, data.checks ?? [], plan, tz, now)
   if (p.stop) return `No. ${p.stop} You're done for this session; the next one opens ${dayClock(nextSessionOpen(now), now, tz)}.`

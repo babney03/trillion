@@ -348,7 +348,7 @@ export function Command({ go }: { go: (tab: View, market?: MarketId) => void }) 
             ) : !bot ? (
               <div className="skeleton" style={{ height: 76 }} />
             ) : (
-              <button type="button" className="list" style={{ padding: 0, textAlign: 'left', cursor: 'pointer' }} onClick={() => go('bot')}>
+              <button type="button" className="list" onClick={() => go('bot')}>
                 <span className="row">
                   <span className="grow">
                     <span className="num" style={{ fontSize: '1.25rem', fontWeight: 560 }}>{fmtUsd(bot.equity)}</span>

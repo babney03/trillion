@@ -30,10 +30,13 @@ export function Orb({ state, size: fixed }: { state: OrbState; size?: number }) 
       size = canvas.clientWidth
       canvas.width = canvas.height = Math.round(size * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // Resizing wipes the canvas. With reduced motion there is no next frame, so draw the still one again.
+      if (reduce) {
+        cancelAnimationFrame(raf)
+        raf = requestAnimationFrame(draw)
+      }
     }
-    fit()
     const ro = new ResizeObserver(fit)
-    ro.observe(canvas)
     const look = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect()
       const dx = e.clientX - (r.left + r.width / 2)
@@ -144,6 +147,9 @@ export function Orb({ state, size: fixed }: { state: OrbState; size?: number }) 
       }
       if (!reduce) raf = requestAnimationFrame(draw)
     }
+    fit()
+    ro.observe(canvas)
+    cancelAnimationFrame(raf)
     raf = requestAnimationFrame(draw)
     return () => {
       cancelAnimationFrame(raf)

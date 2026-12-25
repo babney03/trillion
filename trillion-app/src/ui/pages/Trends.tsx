@@ -39,7 +39,7 @@ function Pools({ pools, now }: { pools: Pool[]; now: number }) {
               <td className="num r">{fmtCompact(p.vol.h1)}</td>
               <td className="num r">{fmtCompact(p.liquidity)}</td>
               <td className="num r">{ageLabel(r.ageH)}</td>
-              <td className="small">{r.flags.length ? <span className="down">{r.flags.join(', ')}</span> : <span className="faint">—</span>}</td>
+              <td className="small" style={{ whiteSpace: 'normal', minWidth: 110 }}>{r.flags.length ? <span className="down">{r.flags.join(', ')}</span> : <span className="faint">—</span>}</td>
             </tr>
           ))}
         </tbody>

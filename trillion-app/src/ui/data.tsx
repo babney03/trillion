@@ -136,7 +136,6 @@ export interface CalEvent {
 export interface Ipo {
   symbol: string
   company: string
-  exchange: string
   price: string
   shares: string
   value: string

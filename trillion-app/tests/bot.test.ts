@@ -328,6 +328,11 @@ describe('self-healing', () => {
     expect(state.markets.GOLD.failures).toBe(0)
     expect(state.incidents.some((i) => /GOLD: price data is back after 4 failed cycles/.test(i.msg))).toBe(true)
     expect(state.incidents.some((i) => /GOLD: caught up 5 bars/.test(i.msg))).toBe(true)
+    // The outage's own entries are closed, and the same outage starting again reopens its entry.
+    expect(state.incidents.filter((i) => !i.healed)).toHaveLength(0)
+    w.down.add('hyperliquid').add('binance').add('mexc')
+    await run(w, 1, 1, state, journal)
+    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(BOT_MARKETS.length)
   })
 
   it('rejects stale data instead of trading on it', async () => {

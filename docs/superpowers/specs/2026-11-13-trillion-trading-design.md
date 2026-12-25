@@ -13,7 +13,7 @@ live paper bot run identical rules.
 browser (React PWA)                    Netlify
   Command  voice orb + brief     ─┐
   Markets  live charts ───────────┼──► Hyperliquid public API (REST + WS)
-  Intel    calendar/IPO/news ─────┼──► /api/intel   (RSS, ForexFactory, Nasdaq; cached)
+  Intel    calendar/IPO/news ─────┼──► /api/intel   (RSS, ForexFactory, IPOScoop; cached)
   Trends   trending coins ────────┼──► /api/trends  (CoinGecko, GeckoTerminal, DexScreener; cached)
   Bot      journal, health ───────┼──► /api/bot     (reads Blobs state)
   Backtest worker ────────────────┘──► Binance public archive (deep 5m history)
@@ -29,7 +29,7 @@ browser (React PWA)                    Netlify
 | Live BTC, gold, S&P 500, Nasdaq-100 | Hyperliquid `BTC`, `xyz:GOLD`, `xyz:SP500`, `xyz:XYZ100` | Perpetual contracts that track the underlying; 24/7; no key. Not the official cash index print. |
 | Deep history for backtests | Binance public archive `BTCUSDT`, `PAXGUSDT` (tokenised gold) | 5m candles back to 2017 / 2020. |
 | Recent history | Hyperliquid, ~17 days of 5m | Same instrument the bot trades. |
-| Calendar / IPOs / news | ForexFactory weekly JSON, Nasdaq IPO calendar, RSS | Server-side, cached 10 min. |
+| Calendar / IPOs / news | ForexFactory weekly JSON, IPOScoop public lists, RSS | Server-side, cached 10 min (IPOs 3 h). |
 | Trends | CoinGecko trending, GeckoTerminal trending + new pools, DexScreener boosts | Cached 5 min. |
 | fomo | No public API; leaderboard is behind login. | On-chain tracker via Bitquery, Solana only, off until a key is set. |
 
