@@ -33,10 +33,20 @@ The design system behind that page, split for reuse:
 | `js/site.js` | Sticky header, mobile drawer, scroll reveal, call bar, form handling. No dependencies. |
 
 ### `templates/home-services/`
-**Incomplete.** A contractor one-pager started and then set aside. The markup
-uses `{{token}}` placeholders that expect a fill script which was never
-written, so it does not render as-is. Kept for the section structure and the
-local-business schema markup; treat it as notes, not a working template.
+A one-page contractor site. Each client is one `site.json` (colours, services,
+towns, questions, hours); the build turns it into a single HTML file.
+`clients/demo-plumber/` is a made-up sample company. This repository is public,
+so keep real client details and prospect lists out of it.
+
+```bash
+node templates/home-services/build.mjs clients/demo-plumber/site.json
+```
+
+The page lands in `clients/<name>/dist/index.html` (not committed). For a real
+client set `"demo": false`, the site `url`, and `form.action` to the address
+that receives quote requests; the build refuses a live site without one. Add
+only real customer reviews to `reviews`. The cutaway house in `house.svg` suits
+plumbing and heating; other trades need their own drawing.
 
 ## Notes
 
@@ -44,4 +54,4 @@ local-business schema markup; treat it as notes, not a working template.
   generated in CSS instead. Exports from either tool can still be dropped in
   via `--bg-hero-image` / `--bg-section-image` / `--bg-cta-image`.
 - No imagery is generated here — client photos go into the marked slots.
-- Forms have no backend; they need an endpoint wired up before launch.
+- Forms have no backend; until an endpoint is set they tell the visitor nothing was sent.
