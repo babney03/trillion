@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Keelson: what it does</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --ink: #111416; --ink-2: #3a4145; --ink-3: #59626a; --rule: #cdd2cf; --soft: #e3e6e3; --film: #f4f5f2; --fire: #c41e1c; --caution: #f2c200; --life: #08703f; }
+html, body { width: 8.5in; height: 11in; }
+body { font-family: "Archivo", system-ui, sans-serif; color: var(--ink); font-size: 9pt; line-height: 1.34; background: #fff; }
+.page { width: 8.5in; height: 11in; padding: 0.4in 0.5in 0.34in; display: flex; flex-direction: column; }
+header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid var(--ink); padding-bottom: 9px; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-stretch: 112%; letter-spacing: 0.08em; text-transform: uppercase; font-size: 15pt; }
+.brand svg { width: 26px; height: 26px; }
+.tag { text-align: right; font-size: 8.4pt; color: var(--ink-3); line-height: 1.4; }
+h1 { font-size: 21pt; line-height: 1.04; font-weight: 800; font-stretch: 108%; letter-spacing: -0.01em; margin: 12px 0 6px; max-width: 6.9in; }
+.lead { font-size: 10pt; color: var(--ink-2); max-width: 7.4in; }
+.rule { margin-top: 10px; display: grid; grid-template-columns: 1.15in 1fr; border: 1.5px solid var(--ink); }
+.rule b.k { background: var(--caution); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 800; padding: 8px; border-right: 1.5px solid var(--ink); }
+.rule p { padding: 6px 11px; font-size: 8.9pt; }
+h2 { font-size: 8pt; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 800; color: var(--ink-3); margin: 12px 0 5px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; border-top: 1.5px solid var(--ink); }
+.f { display: grid; grid-template-columns: 22px 1fr; gap: 0 8px; padding: 5px 0; border-bottom: 1px solid var(--soft); }
+.f i { font-style: normal; font-weight: 800; font-size: 8.4pt; width: 20px; height: 20px; border: 1.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.f b { display: block; font-size: 9.5pt; font-weight: 750; margin-bottom: 1px; }
+.f span { color: var(--ink-2); }
+.helps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.h { background: var(--film); border-top: 3px solid var(--ink); padding: 6px 9px 7px; }
+.h b { display: block; font-size: 8.9pt; margin-bottom: 3px; }
+.h span { color: var(--ink-2); font-size: 8.2pt; }
+.bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 3.5px 0; border-bottom: 1px solid var(--soft); vertical-align: top; }
+td:first-child { font-weight: 750; width: 0.8in; }
+td.amt { text-align: right; font-weight: 800; white-space: nowrap; font-size: 10pt; padding-left: 10px; }
+td small { display: block; font-weight: 400; color: var(--ink-3); font-size: 7.8pt; }
+.pt { border-top: 1.5px solid var(--ink); }
+.partner { border: 1.5px solid var(--ink); padding: 8px 11px; }
+.partner b { display: block; font-size: 10pt; margin-bottom: 3px; }
+.partner p { color: var(--ink-2); font-size: 8.9pt; }
+.partner p + p { margin-top: 5px; }
+.cta { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2.5px solid var(--ink); padding-top: 9px; }
+.cta .go { font-size: 12pt; font-weight: 800; }
+.cta .go span { display: block; font-size: 9pt; font-weight: 500; color: var(--ink-2); margin-top: 2px; }
+.cta .who { text-align: right; font-size: 9pt; line-height: 1.45; }
+.fine { font-size: 7.4pt; color: var(--ink-3); margin-top: 8px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9 L29 9 L22 26 Q16 29 10 26 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="12.5" y="17" width="7" height="4.5" fill="currentColor"/><path d="M16 26.5 V30" stroke="currentColor" stroke-width="2.4"/></svg>
+      Keelson
+    </div>
+    <div class="tag">Safety management systems<br>for small commercial vessels</div>
+  </header>
+
+  <h1>Your boat&rsquo;s safety system, written for you and kept up from your phone.</h1>
+  <p class="lead">Keelson drafts the SMS manual Transport Canada now requires, then keeps it working: reminders before anything expires, records logged on deck, crew sign-off on their own phones, and an inspection pack in one tap.</p>
+
+  <div class="rule">
+    <b class="k">The rule</b>
+    <p>Under the Marine Safety Management System Regulations (SOR/2024-133), Canadian commercial vessels need a documented safety management system. <b>Most small vessels (Class 5) must have one on board by July 2, 2027.</b> It applies on every coast and on inland waters across Canada.</p>
+  </div>
+
+  <h2>What Keelson does</h2>
+  <div class="grid">
+    <div class="f"><i>1</i><div><b>Finds your class and deadline</b><span>A few questions about the boat and the work. Free, no account.</span></div></div>
+    <div class="f"><i>2</i><div><b>Drafts your SMS manual</b><span>Policy, hazard register, procedures, emergencies, drills and checklists, built on Transport Canada&rsquo;s guide (TP 15566). You edit it, then issue it.</span></div></div>
+    <div class="f"><i>3</i><div><b>Reminds you before things come due</b><span>Drills, crew certificates, flares, extinguishers, lifejackets, liferaft, EPIRB, insurance and registration. By email and in your phone&rsquo;s calendar.</span></div></div>
+    <div class="f"><i>4</i><div><b>Records on deck, even with no signal</b><span>Drills, pre-departure checks, maintenance and incidents, with photos and drawn signatures. Saves on the phone and syncs later.</span></div></div>
+    <div class="f"><i>5</i><div><b>Crew sign off on their own phones</b><span>Text a new deckhand a link. They read the procedures and sign with a finger, and the familiarization record files itself.</span></div></div>
+    <div class="f"><i>6</i><div><b>An inspection pack in one tap</b><span>The manual, every record for the period you choose, equipment status and crew certificates, in one PDF.</span></div></div>
+    <div class="f"><i>7</i><div><b>Print it, or open it in Word</b><span>A clean copy for the binder on board, or an editable Word file to add your own pages.</span></div></div>
+    <div class="f"><i>8</i><div><b>One boat, a fleet, or many clients</b><span>Each vessel gets its own manual and records. Consultants keep a separate file for every client.</span></div></div>
+  </div>
+
+  <h2>What it helps with</h2>
+  <div class="helps">
+    <div class="h"><b>Not knowing where to start</b><span>A complete draft from your answers, in plain words, ready to read tonight.</span></div>
+    <div class="h"><b>The binder nobody updates</b><span>Reminders and quick entries keep the system in use, not just on the shelf.</span></div>
+    <div class="h"><b>Inspection day</b><span>Every drill, check and sign-off dated, signed and in one place.</span></div>
+    <div class="h"><b>Crew turnover</b><span>New crew familiarized and signed off in minutes, wherever they are.</span></div>
+  </div>
+
+  <div class="bottom">
+    <div>
+      <h2 style="margin-top:0">Pricing <span style="font-weight:500;letter-spacing:0;text-transform:none">(CAD, before GST)</span></h2>
+      <table class="pt">
+        <tr><td>Draft</td><td>Your class and your full draft manual.</td><td class="amt">Free</td></tr>
+        <tr><td>Keeper</td><td>Everything above, for one vessel.</td><td class="amt">$300<small>per vessel, per year</small></td></tr>
+        <tr><td>Monthly</td><td>The same, cancel any month.</td><td class="amt">$30<small>per vessel, per month</small></td></tr>
+        <tr><td>Fleet</td><td>Up to 10 vessels or clients&rsquo; boats; $150 each after 10.</td><td class="amt">$1,500<small>per year</small></td></tr>
+      </table>
+      <p class="fine" style="margin-top:6px">Transport Canada estimates that keeping an SMS takes a one-boat operator about $1,250 a year of their own time.</p>
+    </div>
+    <div>
+      <h2 style="margin-top:0">For schools, trainers and consultants</h2>
+      <div class="partner">
+        <b>Partner with Keelson</b>
+        <p>Your SVOP and small vessel students are the people who now need an SMS. Recommend Keelson and share in what they pay.</p>
+        <p>Consultants can run every client&rsquo;s system from one account, and Keelson points operators who want hands-on help to independent professionals.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="go">Start a free draft at keelson-sms.netlify.app<span>Find your class in a minute. See your whole manual before you pay anything.</span></div>
+    <div class="who"><b>Braxton Abney</b>, Keelson<br>250-619-6910<br>Based in Calgary, working with operators across Canada</div>
+  </div>
+  <p class="fine">Keelson is an independent product. It is not approved or endorsed by Transport Canada, which does not approve SMS software or consultants. You review and sign your system and remain responsible for compliance. General guidance, not legal advice.</p>
+</div>
+</body>
+</html>
