@@ -6,6 +6,35 @@ About 30 to 45 minutes, best done on the laptop. Everything here is free.
 says your card "will not be charged unless you upgrade your account"
 ([source](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm)).
 
+## On a Chromebook, start here
+
+Check these two first, because a school or work Chromebook may block them:
+
+1. **Linux terminal:** Settings > **About ChromeOS** > **Developers** > **Linux
+   development environment** > **Set up**. It takes about 10 minutes and ends with
+   a terminal window.
+2. **Tailscale:** install it from the **Play Store** and sign in.
+
+Then make a key in the Linux terminal. This replaces downloading one from Oracle:
+
+```bash
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N ""
+```
+
+```bash
+cat ~/.ssh/id_rsa.pub
+```
+
+The second command shows one long line starting with `ssh-rsa`. In step 2, under
+**SSH keys**, choose **Paste public keys** and paste that whole line. It is safe to
+share; the other file, `id_rsa`, is not. In step 3, connect with:
+
+```bash
+ssh ubuntu@YOUR-IP
+```
+
+To paste in the terminal, use Ctrl + Shift + V.
+
 ## 1. Make the three accounts ready
 
 1. **Tailscale** (free Personal plan): sign up at <https://tailscale.com>, then
@@ -29,7 +58,7 @@ In Oracle: menu > **Compute** > **Instances** > **Create instance**.
 | Shape | Change shape > Virtual machine > **Ampere** > `VM.Standard.A1.Flex` |
 | Size | **1 OCPU, 2 GB memory** |
 | Networking | Leave as is, with a **public IPv4 address** |
-| SSH keys | **Generate a key pair for me**, then **Save private key** |
+| SSH keys | **Generate a key pair for me**, then **Save private key** (Chromebook: **Paste public keys**, see above) |
 
 The shape should be marked **Always Free-eligible**. Press **Create**, wait for
 **Running**, and copy the **Public IP address**.
@@ -43,8 +72,8 @@ another availability domain if there is one, or try again later in the day.
 
 ## 3. Install Trillion
 
-Open **Terminal** (Mac) or **PowerShell** (Windows) and connect, using your own
-key file name and IP address:
+On a Chromebook, connect as shown at the top. Otherwise open **Terminal** (Mac) or
+**PowerShell** (Windows) and connect, using your own key file name and IP address:
 
 ```bash
 ssh -i Downloads/YOUR-KEY.key ubuntu@YOUR-IP
