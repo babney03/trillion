@@ -141,9 +141,8 @@ export async function loadMissed(s: Store, now = Date.now()): Promise<MissedStat
  */
 export async function missedCycle(state: MemeState, now = Date.now(), s: Store = store()): Promise<MissedState> {
   const m = await loadMissed(s, now)
-  const heldPairs = new Set(Object.values(state.accounts).flatMap((a) => a.positions.map((p) => p.pair))).size
   const waiting = due(m, now)
-  const end = waiting.slice(0, Math.max(1, MISSED.donePerTick - heldPairs))
+  const end = waiting.slice(0, MISSED.donePerTick)
   // Nothing new is followed while finished tokens are still queueing for their prices.
   const start = waiting.length > end.length ? [] : toFollow(m, state, state.board ?? [], now)
   const [verdicts, candles, now_] = await Promise.all([

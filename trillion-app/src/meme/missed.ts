@@ -20,9 +20,9 @@ export const MISSED = {
   minLiq: 10_000,
   /** The same token is not followed again for this long, so one busy coin cannot fill the record. */
   againMin: 120,
-  /** The price-history feed answers only about three requests a minute, so few are followed and few finished per scan. */
-  newPerTick: 3,
-  donePerTick: 3,
+  /** At most this many per scan. The price-history feed often refuses sooner; the rest wait for the next scan. */
+  newPerTick: 8,
+  donePerTick: 8,
   /** Cycles to keep trying for a token's candles before giving up on it. */
   tries: 4,
   keep: 300,

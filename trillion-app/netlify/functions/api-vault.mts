@@ -35,7 +35,7 @@ export default async (req: Request) => {
   }
   if (body.action === 'disconnect') {
     const cfg = await vaultConfig()
-    if (cfg.from === 'env') return json({ error: 'This connection is set in the Netlify site settings; remove it there.' }, 400)
+    if (cfg.from === 'env') return json({ error: 'This connection is set in the server settings; remove it there.' }, 400)
     await disconnectVault()
     return json({ ok: true })
   }

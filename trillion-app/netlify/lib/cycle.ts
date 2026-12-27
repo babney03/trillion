@@ -1,12 +1,12 @@
-import { getStore } from '@netlify/blobs'
 import { ensureTracks, initState, isValidState, logIncident, maybeRetune, runTick, syncCandidates, type Deps, type Seed } from '../../src/bot/core'
 import seed from '../../src/bot/seed.json'
 import { BOT, type BotMarket, type BotState, type JournalEntry, type SourceId } from '../../src/bot/types'
 import { binanceCandles, deepHistory, hlCandles, MARKETS, mexcCandles } from '../../src/data/candles'
 import { STRATEGIES } from '../../src/engine/strategies'
+import { store, type BlobStore } from './store'
 
-export const store = () => getStore({ name: 'trillion', consistency: 'strong' })
-type Store = ReturnType<typeof store>
+export { store }
+type Store = BlobStore
 
 const STATE = 'bot/state'
 const BACKUP = 'bot/state.bak'
