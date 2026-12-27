@@ -287,14 +287,14 @@ export default function Home() {
                   <td className="plan">Keeper, monthly</td>
                   <td>Issue and print your manual, keep every record, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
                   <td className="amt">
-                    $90<small>per vessel, per month</small>
+                    $40<small>per vessel, per month</small>
                   </td>
                 </tr>
                 <tr className="feature">
                   <td className="plan">Keeper, yearly</td>
-                  <td>Everything in Keeper, paid once a year. Saves $280 against monthly.</td>
+                  <td>Everything in Keeper, paid once a year. Saves $80 against monthly.</td>
                   <td className="amt">
-                    $800<small>per vessel, per year</small>
+                    $400<small>per vessel, per year</small>
                   </td>
                 </tr>
               </tbody>

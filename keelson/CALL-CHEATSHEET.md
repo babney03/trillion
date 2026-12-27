@@ -21,7 +21,7 @@ Keep this open during the call. You don't need to memorize it.
 | The rules | Marine Safety Management System Regulations, in force July 3, 2024 |
 | Smallest boats (Class 5) | Grace period ends July 2, 2027 |
 | Who's covered | About 16,000 vessels across Canada, all coasts and inland waters |
-| Price | Free to draft; $90 a month or $800 a year per boat |
+| Price | Free to draft; $40 a month or $400 a year per boat |
 | Where it's at | Live and working, not selling yet; content review first |
 | You | Based in Calgary; you build and run the business side |
 
