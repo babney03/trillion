@@ -8,6 +8,8 @@ import { useKeelson, SyncStatus } from "@/lib/useKeelson";
 import type { Account } from "@/lib/account";
 import UpkeepPanel, { markUpkeepDone } from "./Upkeep";
 import FleetPanel from "./Fleet";
+import ClientsPanel from "./Clients";
+import { allClients, hasClients, openClient } from "@/lib/clients";
 import CrewSignoff from "./CrewSignoff";
 import SignaturePad, { SignatureView } from "./SignaturePad";
 import { PhotoPicker, PhotoStrip } from "./Photos";
@@ -16,6 +18,7 @@ import { deletePhotos, deletePhotoLocal, photosForBackup, restorePhotos } from "
 import { useSignoffs } from "@/lib/useSignoffs";
 import type { SignoffItem } from "@/lib/signoffs";
 import InspectionPack from "./InspectionPack";
+import { downloadDocx } from "@/lib/docx";
 import { buildCalendar, downloadCalendar } from "@/lib/ics";
 import { coreItems } from "@/lib/upkeep";
 import {
@@ -117,6 +120,15 @@ export default function KeelsonApp() {
       <header className="bar no-print">
         <Brand />
         <div className="bar__vessel">
+          {hasClients(state) && (
+            <select aria-label="Client" className="bar__client" value={state.activeClientId} onChange={(e) => update((s) => openClient(s, e.target.value))}>
+              {allClients(state).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label || "Unnamed client"}
+                </option>
+              ))}
+            </select>
+          )}
           {state.vessels.length > 1 ? (
             <select
               aria-label="Vessel"
@@ -565,6 +577,21 @@ function Help() {
           </p>
         </details>
         <details>
+          <summary>I look after boats for other operators. Can I keep them apart?</summary>
+          <p>
+            Yes. In Boat, choose &ldquo;Set up client files&rdquo;. Each client gets their own company, ship manager, crew, vessels and records, and you
+            switch clients at the top of the screen. Reminder emails cover every client. &ldquo;Download file&rdquo; saves one client&rsquo;s file on its
+            own, which they can restore in their own Keelson.
+          </p>
+        </details>
+        <details>
+          <summary>Can I edit the manual in Word?</summary>
+          <p>
+            Yes. In Manual, choose &ldquo;Download for Word&rdquo;. The inspection pack has an &ldquo;Open in Word&rdquo; button too. Edits made in Word stay
+            in that file: to change the manual Keelson keeps, change your answers, crew or hazards in the app and issue a new revision.
+          </p>
+        </details>
+        <details>
           <summary>Is this legal advice? Who checks it?</summary>
           <p>
             No. Keelson drafts your SMS from Transport Canada&rsquo;s guide (TP 15566) and the regulations (SOR/2024-133), but you review it, adapt it and
@@ -609,7 +636,7 @@ function Boat({
   const [msg, setMsg] = useState("");
 
   const exportData = async () => {
-    const ids = state.records.flatMap((r) => (r.photos ?? []).map((p) => p.id));
+    const ids = allClients(state).flatMap((c) => c.data.records.flatMap((r) => (r.photos ?? []).map((p) => p.id)));
     const photos = ids.length ? await photosForBackup(ids) : {};
     const blob = new Blob([JSON.stringify(ids.length ? { ...state, photos } : state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -653,6 +680,7 @@ function Boat({
       {children}
 
       <FleetPanel state={state} vessel={vessel} update={update} />
+      <ClientsPanel state={state} update={update} />
 
       <section className="panel">
         <h2>Vessel details</h2>
@@ -1025,6 +1053,9 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
   const [from, setFrom] = useState(yearAgo);
   const [to, setTo] = useState(today());
   const [pack, setPack] = useState<{ from: string; to: string } | null>(null);
+  const docRef = useRef<HTMLDivElement>(null);
+  const fileBase = (vessel.name || "vessel").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "vessel";
+  const word = (name: string) => downloadDocx(docRef.current?.firstElementChild ?? null, `${vessel.name || "Vessel"} ${name}`, `${fileBase}-${name.replace(/ /g, "-")}.docx`);
 
   if (pack) {
     return (
@@ -1033,11 +1064,16 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
           <button className="btn btn--quiet btn--small" onClick={() => setPack(null)}>
             Back to the manual
           </button>
+          <button className="btn btn--quiet btn--small" onClick={() => word("inspection pack")}>
+            Open in Word
+          </button>
           <button className="btn btn--ink" onClick={() => window.print()}>
             Print or save as PDF
           </button>
         </div>
-        <InspectionPack state={state} vessel={vessel} from={pack.from} to={pack.to} />
+        <div ref={docRef}>
+          <InspectionPack state={state} vessel={vessel} from={pack.from} to={pack.to} />
+        </div>
       </>
     );
   }
@@ -1086,7 +1122,11 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
           <button className="btn btn--small" onClick={() => window.print()}>
             Print or save as PDF
           </button>
+          <button className="btn btn--small btn--quiet" onClick={() => word("SMS manual")}>
+            Download for Word
+          </button>
         </div>
+        <p className="fine">The Word copy is for editing wording or adding your own pages. Keelson keeps its own copy; changes made in Word don&rsquo;t come back into the app.</p>
       </section>
       <section className="panel no-print" aria-labelledby="pack-h">
         <h2 id="pack-h">Inspection pack</h2>
@@ -1117,7 +1157,9 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
           </button>
         </form>
       </section>
-      <Manual state={state} vessel={vessel} />
+      <div ref={docRef}>
+        <Manual state={state} vessel={vessel} />
+      </div>
     </>
   );
 }

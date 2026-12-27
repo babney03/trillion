@@ -1,6 +1,7 @@
 // Decides what goes in a skipper's reminder email. Pure: no storage or network.
 
 import { dueItems, formatDate, type KeelsonState, type DueItem } from "../../lib/store.ts";
+import { allClients, asState } from "../../lib/clients.ts";
 import { esc, emailShell } from "./server.mts";
 
 const dayDiff = (iso: string, today: string) =>
@@ -20,13 +21,18 @@ export function composeReminder(state: KeelsonState, today: string, unsubscribe:
   const sections: { vessel: string; items: (DueItem & { days: number })[] }[] = [];
   let trigger = false;
 
-  for (const v of state.vessels) {
-    const items = dueItems(state, v, new Date(today + "T12:00:00Z"))
+  // With client files, every client's vessels are checked, labelled by client.
+  const files = allClients(state);
+  const many = files.length > 1;
+  for (const f of files)
+  for (const v of f.data.vessels) {
+    const items = dueItems(asState(state, f.data), v, new Date(today + "T12:00:00Z"))
       .filter((i) => i.due && i.level !== "ok")
       .map((i) => ({ ...i, days: dayDiff(i.due!, today) }));
     if (items.some((i) => i.days === 14 || i.days === 1 || i.days === 0)) trigger = true;
     if (monday && items.length) trigger = true;
-    if (items.length) sections.push({ vessel: v.name || "Your vessel", items: items.sort((a, b) => a.days - b.days) });
+    const name = v.name || "Your vessel";
+    if (items.length) sections.push({ vessel: many ? `${f.label}: ${name}` : name, items: items.sort((a, b) => a.days - b.days) });
   }
   if (!trigger || sections.length === 0) return null;
 
@@ -38,7 +44,7 @@ export function composeReminder(state: KeelsonState, today: string, unsubscribe:
   const text = [
     "Hi,",
     "",
-    "Here's what's coming due on your boat:",
+    `Here's what's coming due on your boat${sections.length > 1 ? "s" : ""}:`,
     "",
     ...sections.flatMap((s) => [s.vessel.toUpperCase(), ...s.items.map((i) => `- ${i.title}: ${when(i.days)} (${formatDate(i.due!)})`), ""]),
     `Open Keelson to log what's done: ${appUrl}`,

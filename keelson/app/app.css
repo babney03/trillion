@@ -1700,3 +1700,33 @@
     height: 13mm;
   }
 }
+
+/* Client files */
+.fleet__item > .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+.clients__name {
+  font-weight: 700;
+  min-height: 38px;
+  padding: 4px 8px;
+  max-width: 320px;
+}
+.bar__vessel .bar__client {
+  font-weight: 600;
+  max-width: 180px;
+}
+@media (max-width: 640px) {
+  .fleet__item:has(> .actions) {
+    flex-wrap: wrap;
+  }
+  .fleet__item > .actions {
+    justify-content: flex-start;
+  }
+  .bar__vessel .bar__client {
+    max-width: 120px;
+  }
+}

@@ -114,6 +114,9 @@ export interface KeelsonState {
   drillCycleMonths: number;
   sample: boolean;
   lastBackup?: string; // ISO date of the last saved backup file
+  // Client files (consultants): the other clients, and which one is open.
+  clients?: import("./clients").ClientFile[];
+  activeClientId?: string;
 }
 
 export const KEY = "keelson:v1";

@@ -8,6 +8,7 @@ import { api, Account } from "./account";
 import type { KeelsonState } from "./store";
 import type { SyncStatus } from "./useKeelson";
 import { SignoffItem, recordsFromSignoffs } from "./signoffs";
+import { allClients, asState, eachClient } from "./clients";
 
 export function useSignoffs(
   account: Account | null,
@@ -32,8 +33,15 @@ export function useSignoffs(
     try {
       const res = await api<{ items: SignoffItem[] }>("/api/signoffs");
       setItems(res.items);
-      const fresh = recordsFromSignoffs(latest.current, res.items);
-      if (fresh.length) update((s) => ({ ...s, records: [...recordsFromSignoffs(s, res.items), ...s.records] }));
+      // Signed links can belong to any client file, not only the open one.
+      const fresh = allClients(latest.current).some((c) => recordsFromSignoffs(asState(latest.current, c.data), res.items).length);
+      if (fresh)
+        update((s) =>
+          eachClient(s, (d) => {
+            const add = recordsFromSignoffs(asState(s, d), res.items);
+            return add.length ? { ...d, records: [...add, ...d.records] } : d;
+          }),
+        );
       const ack = res.items.filter((i) => i.status === "signed" && !i.imported).map((i) => i.id);
       if (ack.length) await api("/api/signoffs", { method: "POST", body: { action: "imported", ids: ack } });
     } catch {

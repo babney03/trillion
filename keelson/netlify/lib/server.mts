@@ -1,7 +1,7 @@
 // Shared server code for Keelson's account API: storage, passwords, sessions,
 // request checks and email. Runs in Netlify Functions; data in Netlify Blobs.
 
-import { getStore } from "@netlify/blobs";
+import { store } from "./kv.mts";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash, createHmac } from "node:crypto";
 import { promisify } from "node:util";
 
@@ -19,11 +19,11 @@ export interface User {
   lastReminder?: string; // ISO date of the last reminder email
 }
 
-export const users = () => getStore({ name: "keelson-users", consistency: "strong" });
-export const data = () => getStore({ name: "keelson-data", consistency: "strong" });
-export const misc = () => getStore({ name: "keelson-misc", consistency: "strong" });
+export const users = () => store("keelson-users");
+export const data = () => store("keelson-data");
+export const misc = () => store("keelson-misc");
 // Photos on records, one per key, private to the account that took them.
-export const photos = () => getStore({ name: "keelson-photos", consistency: "strong" });
+export const photos = () => store("keelson-photos");
 
 export const SESSION_DAYS = 60;
 const COOKIE = "keelson_session";

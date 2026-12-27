@@ -2,11 +2,11 @@
 // member opens it on their own phone, reads what they were shown, and signs.
 // The token is the only credential; only its hash is stored.
 
-import { getStore } from "@netlify/blobs";
+import { store } from "./kv.mts";
 import { randomBytes } from "node:crypto";
 import { sha256, newId } from "./server.mts";
 
-export const signoffs = () => getStore({ name: "keelson-signoffs", consistency: "strong" });
+export const signoffs = () => store("keelson-signoffs");
 
 export const LINK_DAYS = 30;
 export const MAX_OPEN = 60;

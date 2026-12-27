@@ -254,11 +254,19 @@ export default function Home() {
               </div>
               <div>
                 <dt>Paper when you need it</dt>
-                <dd>Print or save the manual and the records as a PDF for the binder on board.</dd>
+                <dd>Print or save the manual and the records as a PDF for the binder on board, or open the manual in Word to add your own pages.</dd>
               </div>
               <div>
                 <dt>Your records, safe</dt>
                 <dd>Saved on your phone and, with a free account, to your account too. Lose the phone, sign in on another.</dd>
+              </div>
+              <div>
+                <dt>Crew sign off on their phones</dt>
+                <dd>Send each crew member a link. They read the procedures and sign with a finger. The record files itself, with their signature.</dd>
+              </div>
+              <div>
+                <dt>One boat or a fleet</dt>
+                <dd>Each vessel gets its own manual, records and due dates. Consultants can keep a separate file for every client.</dd>
               </div>
               <div>
                 <dt>Your call</dt>
@@ -285,16 +293,23 @@ export default function Home() {
                 </tr>
                 <tr>
                   <td className="plan">Keeper, monthly</td>
-                  <td>Issue and print your manual, keep every record, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
+                  <td>Issue your manual and print it or open it in Word, keep every record with photos and signatures, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
                   <td className="amt">
-                    $40<small>per vessel, per month</small>
+                    $30<small>per vessel, per month</small>
                   </td>
                 </tr>
                 <tr className="feature">
                   <td className="plan">Keeper, yearly</td>
-                  <td>Everything in Keeper, paid once a year. Saves $80 against monthly.</td>
+                  <td>Everything in Keeper, paid once a year. Saves $60 against monthly.</td>
                   <td className="amt">
-                    $400<small>per vessel, per year</small>
+                    $300<small>per vessel, per year</small>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="plan">Fleet</td>
+                  <td>Everything in Keeper for up to 10 vessels, paid yearly. Each vessel after 10 is $150 a year. Consultants can use it to keep separate files for each client.</td>
+                  <td className="amt">
+                    $1,500<small>up to 10 vessels, per year</small>
                   </td>
                 </tr>
               </tbody>

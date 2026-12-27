@@ -91,3 +91,16 @@ Note: new sites on this Netlify team default to "team login required". Keelson's
 Working prototype. Data stays on the device (no accounts yet), there are no payments, and the safety content is a draft that has not yet been reviewed by a marine professional. Legal statements were checked against the regulation text (SOR/2024-133) in November 2026. See PLAYBOOK.md section 4 for the build list before charging customers.
 
 Keelson is not affiliated with or endorsed by Transport Canada.
+
+## Keeping data in Canada
+
+By default the server stores accounts, records, photos and sign-offs in Netlify Blobs, which is in the United States. To keep them in Canada, create an S3-compatible bucket in a Canadian region (AWS `ca-central-1` Montreal or `ca-west-1` Calgary), make an access key limited to that bucket, and set these on the Netlify site:
+
+| Variable | Example |
+| --- | --- |
+| `KEELSON_S3_ENDPOINT` | `https://s3.ca-central-1.amazonaws.com` |
+| `KEELSON_S3_REGION` | `ca-central-1` |
+| `KEELSON_S3_BUCKET` | the bucket name |
+| `KEELSON_S3_KEY` / `KEELSON_S3_SECRET` | the access key |
+
+Every store switches over at once (`netlify/lib/kv.mts`). Data already in Netlify Blobs is not copied: switch before the first customers, or copy it across first. Then change the "Where is my information kept?" answer on the home page to say Canada. The functions themselves still run on Netlify's servers in the United States; the data is stored in Canada.
