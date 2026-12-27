@@ -1,0 +1,45 @@
+<svg viewBox="0 0 640 560" role="img" aria-label="Cutaway of a house showing the bathroom, kitchen, radiator, water heater, drain and main water line">
+  <defs>
+    <linearGradient id="tank" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e3eaee"/><stop offset="1" stop-color="#a9b8c1"/></linearGradient>
+    <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5138"/><stop offset="1" stop-color="#573624"/></linearGradient>
+  </defs>
+  <rect y="398" width="640" height="162" fill="url(#earth)"/>
+  <path d="M0 392h640v13H0z" fill="#6d9c4b"/>
+  <g fill="#452a1c" opacity=".55"><ellipse cx="60" cy="452" rx="17" ry="8"/><ellipse cx="588" cy="440" rx="14" ry="7"/><ellipse cx="560" cy="535" rx="20" ry="8"/><ellipse cx="45" cy="500" rx="11" ry="6"/></g>
+  <!-- shell -->
+  <path d="M430 52h38v70h-38z" fill="#a9492f"/><path d="M455 52h13v70h-13z" fill="#873622"/><path d="M424 44h50v12h-50z" fill="#d9e1e5"/>
+  <path d="M320 26 562 138H78Z" fill="#33424c"/><path d="M320 26 562 138H470Z" fill="#26323a"/>
+  <path d="M320 58 492 138H148Z" fill="#f3d9bd"/><path d="M320 58 492 138H400Z" fill="#e2c09d"/>
+  <path d="M112 132h416v398H112z" fill="#f7f9fa"/><path d="M516 132h12v398h-12z" fill="#cfd8dd"/>
+  <!-- rooms -->
+  <path d="M124 142h206v118H124z" fill="#bfe0ef"/><path d="M344 142h172v118H344z" fill="#f6d8c4"/>
+  <path d="M124 272h206v120H124z" fill="#fbe9b4"/><path d="M344 272h172v120H344z" fill="#f2c9ae"/>
+  <path d="M124 404h392v114H124z" fill="#aebcc4"/><path d="M124 404h392v14H124z" fill="#93a4ae"/>
+  <!-- bathroom -->
+  <path d="M124 142h206v58H124z" fill="#d9eef7"/><path d="M124 171h206M165 142v58M206 142v58M247 142v58M288 142v58" stroke="#bfe0ef" stroke-width="2"/>
+  <path d="M146 216h100v14c0 16-8 24-22 24h-56c-14 0-22-8-22-24Z" fill="#fff"/><path d="M220 216h26v14c0 16-8 24-22 24h-14c8-6 10-20 10-38Z" fill="#d3dee4"/><path d="M140 210h112v8H140z" fill="#fff"/>
+  <path d="M154 210v-48h22v8" fill="none" stroke="#7f909a" stroke-width="5"/><path d="M167 170h18l4 7h-26z" fill="#7f909a"/><path d="M169 182v22M176 184v18M183 182v22" stroke="#4aa3d6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M294 196h24v32h-24z" fill="#fff"/><path d="M310 196h8v32h-8z" fill="#d3dee4"/><path d="M268 226h44c0 14-8 20-16 22v12h-20v-10c-6-4-8-14-8-24Z" fill="#fff"/><path d="M264 221h50v7h-50z" fill="#e7eef1"/>
+  <!-- bedroom -->
+  <path d="M400 158h66v46h-66z" fill="#fff"/><path d="M405 163h26v36h-26zM435 163h26v36h-26z" fill="#83c3e6"/>
+  <path d="M366 224h126v24H366z" fill="#3c6f94"/><path d="M366 212h40v18h-40z" fill="#fff"/><path d="M360 200h8v60h-8zM490 226h8v34h-8z" fill="#8a5636"/><path d="M366 246h126v7H366z" fill="#2b5472"/>
+  <!-- kitchen -->
+  <path d="M206 288h62v42h-62z" fill="#fff"/><path d="M211 293h52v32h-52z" fill="#83c3e6"/>
+  <path d="M132 346h142v46H132z" fill="#3c8a86"/><path d="M128 338h150v9H128z" fill="#fff"/><path d="M180 347v45M228 347v45" stroke="#2c6c69" stroke-width="3"/><path d="M190 365v10M218 365v10M170 365v10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M160 338v-18c0-12 18-12 18 0v4" fill="none" stroke="#71828c" stroke-width="5" stroke-linecap="round"/>
+  <path d="M284 292h38v100h-38z" fill="#e9eff2"/><path d="M312 292h10v100h-10z" fill="#c5d0d6"/><path d="M284 328h38" stroke="#9fb0b9" stroke-width="2"/><path d="M290 312v10M290 336v18" stroke="#71828c" stroke-width="3"/>
+  <!-- living room -->
+  <path d="M414 286h70v42h-70z" fill="#fff"/><path d="M419 291h60v32h-60z" fill="#83c3e6"/>
+  <g fill="#fff" stroke="#b5c1c8" stroke-width="1.5"><rect x="410" y="342" width="13" height="42" rx="5"/><rect x="424" y="342" width="13" height="42" rx="5"/><rect x="438" y="342" width="13" height="42" rx="5"/><rect x="452" y="342" width="13" height="42" rx="5"/><rect x="466" y="342" width="13" height="42" rx="5"/><rect x="480" y="342" width="13" height="42" rx="5"/></g>
+  <!-- drain -->
+  <path d="M169 347v104q0 74-70 74H0" fill="none" stroke="#4d5a62" stroke-width="17"/><path d="M165 347v104q0 70-66 70H0" fill="none" stroke="#83929b" stroke-width="5"/>
+  <!-- copper -->
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <g stroke="#a5501f" stroke-width="9"><path d="M640 505H337V206h-18M337 366H200M434 430v-14H352V372h58"/><path d="M337 236H252M434 505v-10"/></g>
+    <g stroke="#ee9f68" stroke-width="3"><path d="M640 503H335V204h-16M335 364H200M432 430v-16H350V370h58"/><path d="M335 234H252"/></g>
+  </g>
+  <!-- water heater -->
+  <rect x="404" y="426" width="60" height="84" rx="10" fill="url(#tank)"/><path d="M404 448h60" stroke="#93a4ae" stroke-width="2"/><rect x="418" y="482" width="32" height="18" rx="3" fill="#33424c"/><path d="M434 497c-6 0-7-6-3-11 1 3 2 2 3-1 5 4 7 12 0 12Z" fill="#ff8a4a"/><path d="M410 510h7v8h-7zM451 510h7v8h-7z" fill="#5c6b74"/>
+  <!-- shutoff valve -->
+  <circle cx="560" cy="505" r="11" fill="#c9d3d8"/><path d="M560 494v-14M545 478h30" stroke="#cf3519" stroke-width="7" stroke-linecap="round"/>
+</svg>
