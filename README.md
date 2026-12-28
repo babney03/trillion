@@ -51,11 +51,11 @@ web host can serve. For a real client set `"demo": false`, the site `url`, and
 `form.action` to the address that receives quote requests; the build refuses a
 live site without one. Add only real customer reviews to `reviews`.
 
-After changing a client's colours or van lettering, redraw the still pictures
-and copy them into that client's `dist/assets/`:
+To build, redraw the still pictures in that client's colours and run every
+check in one go (about a minute):
 
 ```bash
-node templates/home-services/model/stills.mjs clients/<name>/dist clients/<name>/dist/assets
+templates/home-services/make.sh clients/<name>
 ```
 
 How the 3D works:
