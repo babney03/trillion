@@ -3,6 +3,9 @@
 The owner sells these sites and wants several per 5-hour usage limit, so keep each one cheap.
 Target: at most half of what the first 3D plumber site took; a site on an existing template should take far less.
 
+## One sample per trade, not one per company
+Every plumbing company gets the same sample (`clients/demo-plumber`), which says it is only a sample and that anything can be changed or added. Do not build a sample for each prospect. Build a real site only after an owner says yes.
+
 ## Another plumbing or heating client
 1. Copy `clients/demo-plumber/site.json` to the new client's folder and edit it: business, colours, van lettering, film text, services, towns, questions, hours. For a live site set `"demo": false`, `url` and `form.action`. This repository is public: keep real client folders outside it.
 2. Run `templates/home-services/make.sh <client folder>`. It builds, redraws the stills and runs every check.

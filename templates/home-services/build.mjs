@@ -73,7 +73,7 @@ ${s.demo
 </head>
 <body id="top">
 <a class="skip-link" href="#main">Skip to content</a>
-${s.demo && html`<p class="demo">Sample website for a made-up company.</p>`}
+${s.demo && html`<p class="demo">Just a sample, for a made-up company. Anything can be changed.</p>`}
 <header class="site-header" data-header>
   <nav class="bar" aria-label="Main">
     <a class="brandmark" href="#top">${b.name}</a>
@@ -135,6 +135,7 @@ ${s.demo && html`<p class="demo">Sample website for a made-up company.</p>`}
       </form></div>
   </div></section>
 </main>
+${s.demo && html`<section class="section" id="sample"><div class="faq__grid"><h2>This is just a sample</h2><div><p>The company here is made up. Yours would have your name, colors, photos, services and towns. Any part of it can be changed until it meets your standards, and features you want can be added.</p></div></div></section>`}
 <footer class="site-footer"><span>© <span data-year></span> ${b.name}, ${place}</span><span>${b.license}</span><a href="mailto:${b.email}">${b.email}</a></footer>
 <div class="callbar" data-callbar><a class="btn btn--quiet" href="#contact">Get a quote</a><a class="btn" href="${tel}">Call now</a></div>
 <script type="application/json" id="site-data">${json({ house: { ...s.house, bytes, bytesSmall }, services: s.services })}</script>
