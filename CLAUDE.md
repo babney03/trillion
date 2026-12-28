@@ -17,7 +17,7 @@ Leave `site/`, `model/` and `assets/` alone. No new modelling or lighting is nee
 Reuse the model and the page. Change the film text, camera stops (`SHOT` in `site/scene.js`) and markers first; add an object to `model/house.py` only when the story needs it.
 
 ## Missed-call assistant
-`templates/missed-call` is one system for every client. A new client is one entry in a private client list, never a copy of the code. Follow its README, and run `npm test` after any change.
+`templates/missed-call` is one system for every client. A new client is a few private settings, never a changed copy of the code. Buy nothing for a client until they have paid; they open the Twilio account and pay for it themselves. Follow its README, and run `npm test` after any change.
 
 ## A new 3D scene, or a change to the house
 - Agree the look with the owner from one quick picture (`bake.py preview`) before going further.
