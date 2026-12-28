@@ -145,12 +145,12 @@ export const publicAccount = (u: User) => ({
 // ── Email (Resend) ──────────────────────────────────────────────────
 export const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.KEELSON_FROM_EMAIL);
 
-export async function sendEmail(to: string, subject: string, text: string, html: string): Promise<boolean> {
+export async function sendEmail(to: string, subject: string, text: string, html: string, replyTo?: string): Promise<boolean> {
   if (!emailReady()) return false;
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.KEELSON_FROM_EMAIL, to: [to], subject, text, html }),
+    body: JSON.stringify({ from: process.env.KEELSON_FROM_EMAIL, to: [to], subject, text, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
   });
   return res.ok;
 }

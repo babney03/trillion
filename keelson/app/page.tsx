@@ -37,6 +37,7 @@ export default function Home() {
             <a href="#manual">The manual</a>
             <a href="#pricing">Pricing</a>
             <a href="#faq">Questions</a>
+            <Link href="/help/">Help</Link>
           </nav>
           <Link className="btn btn--small" href="/app/">
             Open the app
@@ -396,6 +397,9 @@ export default function Home() {
           <p>Keelson is based out of Calgary, Alberta, and works with operators anywhere in Canada.</p>
           <p>
             Keelson is an independent product. It is not affiliated with or endorsed by Transport Canada. Content is general guidance, not legal advice.
+          </p>
+          <p>
+            <Link href="/help/">Help centre</Link> · <Link href="/help/#contact">Contact</Link>
           </p>
           <p>
             Regulation: <a href="https://laws-lois.justice.gc.ca/eng/regulations/SOR-2024-133/FullText.html">Marine Safety Management System Regulations, SOR/2024-133</a>

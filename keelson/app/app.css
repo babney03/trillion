@@ -1730,3 +1730,7 @@
     max-width: 120px;
   }
 }
+.help__more {
+  margin: 14px 0 0;
+  color: var(--ink-2);
+}

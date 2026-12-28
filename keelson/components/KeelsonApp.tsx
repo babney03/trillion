@@ -604,6 +604,9 @@ function Help() {
           </p>
         </details>
       </div>
+      <p className="help__more">
+        <a href="/help/">More answers in the help centre</a>, or <a href="/help/#contact">send us a message</a>.
+      </p>
     </section>
   );
 }
