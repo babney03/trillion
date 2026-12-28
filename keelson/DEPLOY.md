@@ -36,3 +36,9 @@ Changing a variable takes effect at the next deploy.
 ## After going live
 - Open https://keelson-sms.netlify.app/#pricing and check it shows $300.
 - Then the outreach emails in Gmail drafts can go out.
+
+## Domain (decided December 28, 2026; not bought yet)
+- **Chosen: keelsonsms.ca.** Buy it once a few people are interested. Register it at Namecheap in the owner's name, with no add-ons.
+- keelson.ca is taken: registered through Namecheap on March 24, 2026, expires March 24, 2027, parked. The registrant is listed as "Keelson". Check the trademark before building more on the name.
+- Once bought: add the domain to the Netlify site and switch its nameservers to Netlify DNS. Set `KEELSON_SITE_URL`. Forward hello@keelsonsms.ca to the owner's inbox. Add Resend's DNS records and set `RESEND_API_KEY` and `KEELSON_FROM_EMAIL` (e.g. reminders@keelsonsms.ca). Set `KEELSON_SUPPORT_EMAIL` and `KEELSON_OWNER_EMAIL`. Then update the links in the overview PDF and the email templates.
+- **Until then, no emails go out:** no reminder emails, password-reset emails or email confirmations. Records, the manual, crew sign-off and the help centre all work. Help centre messages are saved, and Claude can read them on request.
