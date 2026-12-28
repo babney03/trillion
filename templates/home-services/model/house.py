@@ -64,11 +64,11 @@ def clapboard(u0, u1, z0, top, cuts, mat='siding'):
         b0, b1 = edge(z2, u0, u1, 1), edge(z2, u0, u1, 0)
         if a0 is None: break
         if b0 is None: b0 = b1 = (a0 + a1) / 2
-        for a, b, c, d in holes(min(a0, b0), max(a1, b1), z, z2, cuts):
+        for a, b, c, d in holes(min(a0, b0), max(a1, b1), z, z2, [q for q in cuts if q[2] < z2 and q[3] > z]):
             la, lb = (a0, b0) if a == min(a0, b0) else (a, a)
             ra, rb = (a1, b1) if b == max(a1, b1) else (b, b)
-            v = [[la, -.034, c], [ra, -.034, c], [rb, -.012, d + .012], [lb, -.012, d + .012], [la, .01, c], [ra, .01, c], [rb, .01, d], [lb, .01, d]]
-            add(mat, v, [[0, 1, 2, 3], [1, 0, 4, 5], [3, 2, 6, 7], [0, 3, 7, 4], [2, 1, 5, 6]])
+            v = [[la, -.034, c], [ra, -.034, c], [rb, -.012, d + .001], [lb, -.012, d + .001], [la, .01, c], [ra, .01, c], [rb, .01, d], [lb, .01, d]]
+            add(mat, v, [[0, 1, 2, 3], [1, 0, 4, 5]])
         z = z2
 
 
@@ -92,13 +92,13 @@ with at(0, B, 0, 180):
 with at(W, 0, 0, 90):
     core(F, B - .19, 0, PLATE, RIGHT); clapboard(F, B, .32, flat, RIGHT)
     for i, c in enumerate(RIGHT): window(*c, cols=3 if i == 0 else 2, curtain=['linen', 'curtain'][i])
-    box('trim', F, F + .14, -.05, .02, .2, PLATE, .008); box('trim', B - .12, B + .05, -.05, .02, .2, PLATE, .008)
+    box('trim', F, F + .14, -.05, .02, .2, PLATE, .008); box('trim', B - .12, B + .04, -.05, .02, .2, PLATE, .008)
     box('trim', F, B, -.05, .01, .16, .34, .008)
 with at(-W, 0, 0, -90):
     cuts = LEFT
     core(-B + .19, -F, 0, PLATE, cuts); clapboard(-B, -F, .32, flat, cuts)
     for c in cuts: window(*c, curtain='linen' if c[2] < 2 else None)
-    box('trim', -F - .14, -F, -.05, .02, .2, PLATE, .008); box('trim', -B - .05, -B + .12, -.05, .02, .2, PLATE, .008)
+    box('trim', -F - .14, -F, -.05, .02, .2, PLATE, .008); box('trim', -B - .04, -B + .12, -.05, .02, .2, PLATE, .008)
     box('trim', -B, -F, -.05, .01, .16, .34, .008)
 
 # roof
@@ -108,7 +108,7 @@ for s in (-1, 1):
     ang = math.degrees(math.atan(PITCH))
     n = 27
     for i in range(n):
-        x0, x1 = run * (1 - i / n), run * (1 - (i + 1.12) / n)
+        x0, x1 = run * (1 - i / n), run * (1 - (i + 1.01) / n)
         x1 = max(x1, 0)
         za, zb = roof_z(x0) + .16, roof_z(x1) + .16
         if x0 > W: za = PLATE - (x0 - W) * PITCH + .16
@@ -151,6 +151,10 @@ room('living', .06, IX, GF, GC, 'wall_living', 'boards', BACK[1:2], (), RIGHT[:1
 room('bath', -IX, -.56, UF, UC, 'wall_bath', 'hextile', BACK[2:3], LB[1:], cornice=False)
 room('bed', -.44, IX, UF, UC, 'wall_bed', 'boards', BACK[3:], (), RIGHT[1:])
 use('shell')
+# foundation seen between the grass and the boards
+box('block', -W + .02, W - .02, B - .14, B - .015, -.3, .3, 0)
+for s in (-1, 1):
+    box('block', *sorted((s * (W - .14), s * (W - .015))), F + .03, B - .14, -.3, .3, 0)
 box('cut', -.05, .05, F - .012, IB, GF, GC, .004); box('cut', -.55, -.45, F - .012, IB, UF, UC, .004)
 # floors shown in section: joists, boards, ceiling
 for z0, z1, tag in ((0, GF, 'kitchen'), (GC, UF, 'bath')):
@@ -724,7 +728,7 @@ def side(mat, poly, off=0):
     for s in (-1, 1):
         q = [[a, s * (sidey(b) + off), b] for a, b in poly]; add(mat, q, [list(range(len(q)))[::(-1 if s > 0 else 1)]])
 side('van_glass', [(.02, 1.2), (1.36, 1.2), (.86, 1.84), (.02, 1.88)])
-for a, b in ((.0, .025), (-1.12, -1.105)): side('van_line', [(a, .5), (b, .5), (b, 2.0), (a, 2.0)])
+for a, b in ((.0, .025),): side('van_line', [(a, .5), (b, .5), (b, 2.0), (a, 2.0)])
 side('van_line', [(-2.2, 1.1), (-.02, 1.1), (-.02, 1.115), (-2.2, 1.115)]); side('van_brand', [(-2.33, .46), (2.3, .46), (2.34, .66), (-2.34, .66)])
 v = [[1.58, -.86, 1.17], [1.58, .86, 1.17], [.96, .8, 1.93], [.96, -.8, 1.93]]; add('van_glass', [[a + .02, b, c + .015] for a, b, c in v], [[0, 1, 2, 3]])
 box('iron', 2.2, 2.42, -.9, .9, .3, .52, .04); box('iron', -2.44, -2.3, -.9, .9, .3, .48, .03); box('iron', 2.3, 2.37, -.42, .42, .58, .76, .01)

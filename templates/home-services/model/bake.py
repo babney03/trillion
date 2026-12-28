@@ -7,7 +7,7 @@
 """
 import sys, os, json, zlib, base64, math
 import bpy, bmesh
-import numpy as np
+import numpy as np, cv2
 from mathutils import Matrix
 
 mode, out = sys.argv[1], sys.argv[2]
@@ -52,7 +52,7 @@ def build():
 
 
 ROOM = {'kitchen': (-2.3, 0, 1.6), 'living': (2.3, 0, 1.6), 'bath': (-2.5, 0, 4.4), 'bed': (2, 0, 4.4), 'basement': (0, 0, -1.2), 'attic': (0, 0, 6.6), 'left': (0, 0, 3), 'right': (0, 0, 3)}
-SKINS = ('wall_', 'boards', 'hextile', 'ceiling', 'timber_end')
+SKINS = ('tile', 'wall_', 'boards', 'hextile', 'ceiling', 'timber_end')
 
 
 def trim_hidden():
@@ -62,7 +62,7 @@ def trim_hidden():
         p, m = part(o), mat(o); b = bmesh.new(); b.from_mesh(o.data); gone = []
         for f in b.faces:
             c, k = f.calc_center_median(), f.normal
-            if p in ROOM and (m.startswith(SKINS) or (p == 'basement' and m in ('block', 'concrete', 'gravel'))) and f.calc_area() > .01:
+            if p in ROOM and (m.startswith(SKINS) or (p == 'basement' and m in ('block', 'concrete', 'gravel'))) and (f.calc_area() > .002 or m.startswith('tile')):
                 away = sum(k[i] * (ROOM[p][i] - c[i]) for i in range(3)) < 0; section = k.y < -.9 and c.y < -3.4
                 hide = away and not section
             elif m == 'cut' and p == 'shell': hide = not (k.y < -.9 and c.y < -3)
@@ -202,6 +202,7 @@ if mode == 'mesh':
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=.0, area_weight=0, scale_to_bounds=False)
         bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(rotate=False, margin_method='FRACTION', margin=.0005, shape_method='AABB')      # scaling pushed some into each other
         bpy.ops.object.mode_set(mode='OBJECT')
         a3 = a2 = 0
         for o in g[:60]:
@@ -209,10 +210,12 @@ if mode == 'mesh':
             for p in o.data.polygons:
                 q = u[p.loop_start:p.loop_start + p.loop_total]; a3 += p.area; a2 += .5 * abs(np.dot(q[:, 0], np.roll(q[:, 1], 1)) - np.dot(q[:, 1], np.roll(q[:, 0], 1)))
         k, slot = math.sqrt(a2 / a3), [0]
-        for o in g:
+        for n, o in enumerate(g):
             s = COARSE.get(mat(o), 1) * (.55 if part(o) in ('attic', 'van') else 1); lay = o.data.uv_layers['uv1']
             if mat(o).startswith(FLAT) or (mat(o) == 'cut' and part(o) in ('left', 'right')): u = one_piece(o, k * s, slot)
-            else: u = np.empty(len(o.data.loops) * 2, np.float32); lay.data.foreach_get('uv', u); u = u * s
+            else:
+                u = np.empty(len(o.data.loops) * 2, np.float32); lay.data.foreach_get('uv', u); u = u * s
+                if s != 1: u = u + np.tile(np.float32([3 * n + 3, -5]), len(u) // 2)       # keep clear of the others: whatever overlaps gets glued together
             lay.data.foreach_set('uv', u.astype(np.float32).ravel())
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
         bpy.ops.uv.pack_islands(rotate=True, rotate_method='AXIS_ALIGNED', margin_method='FRACTION', margin=.0007, shape_method='AABB', merge_overlap=True)
@@ -222,7 +225,13 @@ if mode == 'mesh':
             u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['uv1'].data.foreach_get('uv', u); u = u.reshape(-1, 2)
             for p in o.data.polygons:
                 q = u[p.loop_start:p.loop_start + p.loop_total]; a += .5 * abs(np.dot(q[:, 0], np.roll(q[:, 1], 1)) - np.dot(q[:, 1], np.roll(q[:, 0], 1)))
-        print('atlas', name, len(g), 'objects, coverage', round(float(a), 3))
+        # two surfaces on the same pixels would swap shadows, so count pixels claimed by more than one patch
+        claim = np.zeros((2048, 2048), np.uint8)
+        for o in g:
+            if mat(o).startswith(FLAT) or (mat(o) == 'cut' and part(o) in ('left', 'right')): continue
+            u = np.empty(len(o.data.loops) * 2, np.float32); o.data.uv_layers['uv1'].data.foreach_get('uv', u); u = u.reshape(-1, 2); mine = np.zeros_like(claim)
+            cv2.fillPoly(mine, [np.floor(u[p.loop_start:p.loop_start + p.loop_total] * 2048).astype(np.int32) for p in o.data.polygons if p.area > .003], 1); claim += cv2.erode(mine, np.ones((3, 3), np.uint8))
+        print('atlas', name, len(g), 'objects, coverage', round(float(a), 3), 'shared pixels', int((claim > 1).sum()))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(f'{out}/scene.blend'))
     export()
 
@@ -232,6 +241,15 @@ if mode == 'export':                                          # geometry again, 
 if mode == 'light':
     full, spp = int(sys.argv[3]), int(sys.argv[4]); only = sys.argv[5:]
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath(f'{out}/scene.blend')); sc = setup(spp=spp)
+    # baking has a fixed cost per object, so join each room's pieces first (in memory only)
+    sets = {}
+    for o in meshes(): sets.setdefault(part(o) + '|' + ('joined' if lit(o) else 'glass' if mat(o) in HIDE else 'chrome'), []).append(o)
+    for name, objs in sets.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objs: o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        if len(objs) > 1: bpy.ops.object.join()
+        objs[0].name = name
     import time
     def bake(group, atlas, objs, img, clear):
         for o in meshes(): o.select_set(False)

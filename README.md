@@ -72,7 +72,7 @@ How the 3D works:
 pip install bpy numpy pillow opencv-python-headless   # Blender as a Python package
 python templates/home-services/model/bake.py preview look.png          # quick picture
 python templates/home-services/model/bake.py mesh work/
-python templates/home-services/model/bake.py light work/ 2048 16       # about half an hour
+python templates/home-services/model/bake.py light work/ 2048 20       # about ten minutes on four cores
 python templates/home-services/model/pack.py work/ templates/home-services/assets
 ```
 

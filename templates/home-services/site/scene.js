@@ -29,7 +29,7 @@ const METAL = { copper: ['#d98a5f', .24], chrome: ['#e8ecee', .1], brass: ['#d9b
 const GLOW = new Set(['bulb', 'globe', 'shade']);
 
 // light colours for evening and morning
-const TINT = { sky: [[.15, .22, .33], [.55, .66, .79]], sun: [[0, 0, 0], [1.3, 1.02, .72]] };
+const TINT = { sky: [[.092, .135, .21], [.5, .6, .72]], sun: [[0, 0, 0], [1.16, .91, .64]] };
 const LAMP = [1.0, .74, .47];
 
 // where the camera goes: target, the width and height that must fit, turn and tilt in degrees
@@ -119,8 +119,8 @@ export async function scene(canvas, opt = {}) {
   const mats = {}, colors = opt.colors || {}, reflect = [];
   const material = (name, at) => mats[name + at] ||= (() => {
     if (GLOW.has(name)) { const m = new T.MeshBasicMaterial({ color: '#fff', side: T.DoubleSide }); m.userData.glow = name; return m; }
-    if (name === 'glass' || name === 'van_glass') { const m = new T.MeshStandardMaterial({ color: name === 'glass' ? '#9fb6bd' : '#10191d', roughness: .04, metalness: .2, transparent: true, opacity: name === 'glass' ? .2 : 1, side: T.DoubleSide, envMapIntensity: .8, depthWrite: name !== 'glass' }); reflect.push([m, .8]); return m; }
-    if (METAL[name]) { const [c, r] = METAL[name], m = new T.MeshStandardMaterial({ color: c, roughness: r, metalness: 1 }); reflect.push([m, name === 'mirror' ? .3 : 1]); return m; }
+    if (name === 'glass' || name === 'van_glass') { const m = new T.MeshStandardMaterial({ color: name === 'glass' ? '#9fb6bd' : '#10191d', roughness: .04, metalness: .2, transparent: true, opacity: name === 'glass' ? .2 : 1, side: T.DoubleSide, envMapIntensity: .8, depthWrite: name !== 'glass', emissive: name === 'glass' ? '#ff8f2e' : '#000', emissiveIntensity: 0 }); reflect.push([m, .8]); return m; }
+    if (METAL[name]) { const [c, r] = METAL[name], m = new T.MeshStandardMaterial({ color: c, roughness: r, metalness: 1 }); if (name === 'mirror') m.envMap = world.environment; reflect.push([m, name === 'mirror' ? .3 : 1]); return m; }
     if (name === 'leaf' || name === 'van_line') { const m = new T.MeshStandardMaterial({ color: name === 'leaf' ? '#4f7146' : '#8f8d86', roughness: .7, side: T.DoubleSide }); reflect.push([m, .55]); return m; }
     const [c, r, tx, size] = SURFACE[name] || ['#cfc9bd', .8];
     const m = new T.MeshStandardMaterial({ color: colors[name] || c, roughness: r, lightMap: at ? atlas[at].out.texture : null, lightMapIntensity: Math.PI, envMapIntensity: r < .35 ? 1 : .5, side: ['lawn', 'linen', 'curtain', 'shower_curtain', 'sewer_dark', 'van_arch', 'van_brand', 'trim'].includes(name) ? T.DoubleSide : T.FrontSide });
@@ -208,7 +208,7 @@ export async function scene(canvas, opt = {}) {
   const N = 280, shower = drops(N, '#e8f5fb'), rose = [-2.97, 5.08, -.55];
   const drip = new T.Mesh(new T.SphereGeometry(.0095, 10, 8), new T.MeshBasicMaterial({ color: '#a9dcf5' })); world.add(drip);
   const puff = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); return Array.from({ length: 14 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); world.add(s); return s; }); })();
-  const halo = [['kitchen', -2.55, 2.0, .9, .9], ['living', .5, 1.72, -.8, .8], ['bath', -2.4, 5.47, .8, .7], ['bed', 2.2, 4.1, -2.95, .7], ['attic', 0, 8.22, 2, .6], ['basement', -1.9, -.42, 1.2, .8], ['basement', 2, -.14, 1, .7]].map(([k, x, y, z, s]) => { const m = new T.Sprite(new T.SpriteMaterial({ map: puff[0].material.map, color: '#ffc27a', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(s); m.userData = k; world.add(m); return m; });
+  const halo = [['kitchen', -2.55, 2.0, .9, .9], ['living', .5, 1.72, -.8, .8], ['bath', -2.4, 5.47, .8, .7], ['bed', 2.2, 4.1, -2.95, .7], ['attic', 0, 8.22, 2, .6], ['basement', -1.9, -.42, 1.2, .8], ['basement', 2, -.14, 1, .7], ['street', -6.2, 3.45, 6.1, 2.6], ['street', 1.83, 1.76, 3.98, 1.1]].map(([k, x, y, z, s]) => { const m = new T.Sprite(new T.SpriteMaterial({ map: puff[0].material.map, color: '#ffc27a', transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(s); m.userData = k; world.add(m); return m; });
 
   // ---------------------------------------------------------------- state
   const S = { open: 0, day: 0, xray: 0, flow: 0, van: 0, valve: 0, drip: 1, shower: 0, warm: 0, focus: {}, off: [0, 0] };
@@ -262,7 +262,7 @@ export async function scene(canvas, opt = {}) {
       A.mine.forEach((k, i) => {
         const g = k.slice(0, -1), top = man.light[k], c = A.mat.uniforms.c.value[i];
         if (TINT[g]) c.set(...TINT[g][0].map((a, n) => lerp(a, TINT[g][1][n], day))).multiplyScalar(top);
-        else { const f = S.focus[g] ?? 1, w = f * lerp(g === 'street' ? 1.7 : 1, g === 'street' ? .02 : .22 + clamp((f - 1) / .35) * .5, day) * 1.25; c.set(LAMP[0] * w, LAMP[1] * w, LAMP[2] * w).multiplyScalar(top); }
+        else { const f = S.focus[g] ?? 1, shut = 1 - S.open, w = 1.25 * f * (g === 'street' ? shut * lerp(2.1, .02, day) : lerp(1 + shut * 1.1, .22 + clamp((f - 1) / .35) * .5, day)) /* windows glow against the dusk */; c.set(LAMP[0] * w, LAMP[1] * w, LAMP[2] * w).multiplyScalar(top); }
       });
       draw(A.mat, A.out);
     }
@@ -293,7 +293,7 @@ export async function scene(canvas, opt = {}) {
     part.valve.rotation.z = -S.valve * 9.4;
     if (mats.radiatorA) mats.radiatorA.emissiveIntensity = S.warm * .16;
 
-    const key = [S.day, ...rooms.map((r) => S.focus[r])].map((v) => v.toFixed(3)).join(); if (key !== sig[0]) { sig[0] = key; light(); }
+    const key = [S.day, S.open, ...rooms.map((r) => S.focus[r])].map((v) => v.toFixed(3)).join(); if (key !== sig[0]) { sig[0] = key; light(); }
     for (const m of flowMats) {
       const u = m.uniforms, o = m.userData; u.t.value = clock * (o.kind === 'waste' ? .9 : .7); u.head.value = S.flow > 8 ? 999 : clamp((S.flow - o.order * .8) / 1.1) * (o.len + .6) + (S.flow - o.order * .8 > 1.1 ? 999 : 0);
       u.solid.value = S.xray; u.k.value = (o.kind === 'waste' ? S.xray : 1) * (o.kind === 'cold' || o.kind === 'hot' ? 1 - S.valve * .93 : 1) * (S.open > .5 || S.xray > .02 ? 1 : 0);
@@ -302,7 +302,8 @@ export async function scene(canvas, opt = {}) {
     if (shower.visible) { for (let i = 0; i < N; i++) { const a = i * 2.4, r = .1 * Math.sqrt((i % 60) / 60), f = (i * .137 + clock * 1.5) % 1, x = rose[0] + Math.cos(a) * r * (1 + f * .7), z = rose[2] + Math.sin(a) * r * (1 + f * .7), y = rose[1] - f * 1.55; spray.setXYZ(i * 2, x, y, z); spray.setXYZ(i * 2 + 1, x, y - .13, z); } spray.needsUpdate = true; }
     const d = (clock * .8) % 1; drip.visible = S.drip > .5; drip.position.set(-2.7, .74 - Math.max(0, d - .35) ** 2 * .95, -2.9); drip.scale.set(1, 1 + Math.max(0, d - .35), 1).multiplyScalar(d < .35 ? d / .35 : 1);
     puff.forEach((s, i) => { const f = (clock * .07 + i / puff.length) % 1; s.position.set(4.86 + f * f * 1.6, 9 + f * 2.6, -.95 - (i % 2) * .4); s.scale.setScalar(.25 + f * 1.3); s.material.opacity = .3 * Math.sin(f * 3.14) * lerp(.55, .8, S.day); });
-    for (const h of halo) h.material.opacity = .34 * (S.focus[h.userData] ?? 1) * (1 - S.day) * clamp(S.open * 3 - 1.4);
+    for (const h of halo) h.material.opacity = (1 - S.day) * (h.userData === 'street' ? .55 * clamp(1 - S.open * 5) : .34 * (S.focus[h.userData] ?? 1) * clamp(S.open * 3 - 1.4));
+    if (mats.glass) mats.glass.emissiveIntensity = 1.5 * (1 - S.day) * clamp(1 - S.open * 2);        // lit windows seen from outside
 
     renderer.setClearColor(0, 0); renderer.clear(); renderer.render(world, cam);
     if (S.xray > .01) { dim.uniforms.k.value = S.xray * .74; draw(dim, null); renderer.clearDepth(); const hid = world.children.filter((o) => o.visible && o !== part.pipes); hid.forEach((o) => { o.visible = false; }); if (S.xray > .5) renderer.render(world, cam); hid.forEach((o) => { o.visible = true; }); }

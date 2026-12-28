@@ -22,9 +22,16 @@ def spread(a, hole, n=6):                                                 # blee
     for _ in range(n):
         w = cv2.blur((~hole).astype(np.float32), (3, 3)); v = cv2.blur(np.where(hole, 0, a), (3, 3)); new = hole & (w > 0); a[new] = v[new] / w[new]; hole &= ~new
     return a
-for f in sorted(glob.glob(f'{work}/*.npy')):
-    k = os.path.basename(f)[:-4]; a = np.load(f).astype(np.float32); hole = ~np.isfinite(a) | (a <= 0); a[hole] = 0
-    a = spread(denoise(spread(a, hole)), hole)
+def calm(a):                                                              # a lone bright pixel is a stray sample; the denoiser would smear it into a spot
+    p = np.pad(a, 1); n = np.stack([p[1 + i:p.shape[0] - 1 + i, 1 + j:p.shape[1] - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    return np.minimum(a, 1.25 * np.partition(n, 5, 0)[5] + .004)
+raw = {os.path.basename(f)[:-4]: np.nan_to_num(np.load(f).astype(np.float32)) for f in sorted(glob.glob(f'{work}/*.npy'))}
+used = {}                                                                 # pixels that belong to a surface, whether or not a given lamp reaches it
+for k, a in raw.items():
+    m = (a > 0).astype(np.uint8); m = m if len(m) == 2048 else np.kron(m, np.ones((2048 // len(m),) * 2, np.uint8)); used[k[-1]] = used.get(k[-1], 0) | m
+for k, a in raw.items():
+    n = 2048 // len(a); hole = (a <= 0) & (used[k[-1]].reshape(len(a), n, len(a), n).max((1, 3)) == 0); a = np.maximum(a, 0)
+    a = spread(np.maximum(denoise(spread(calm(a), hole)), 0), hole)
     top = max(float(np.percentile(a[~hole], 99.6)), 1e-3); man['light'][k] = round(top, 4)
     enc = lambda q: Image.fromarray((np.sqrt(np.clip(q / top, 0, 1)) * 255 + .5).astype(np.uint8))        # square root keeps detail in the dark
     enc(a).save(f'{out}/light-{k}.webp', quality=82, method=6)

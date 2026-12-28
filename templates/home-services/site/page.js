@@ -59,14 +59,17 @@ const zoom = (k) => { const f = house?.free; if (f) f.zoom = clamp(f.zoom * k, .
 tool.in.addEventListener('click', () => zoom(1.3)); tool.out.addEventListener('click', () => zoom(1 / 1.3));
 
 const turn = (dx, dy) => { const f = house?.free; if (!f) return; f.yaw += dx; f.pitch = clamp(f.pitch + dy, -8, 55); if (current) f.yaw = clamp(f.yaw, -50, 50); };
-let grab = null, spin = 0;
-pad.addEventListener('pointerdown', (e) => { grab = [e.clientX, e.clientY]; spin = 0; pad.setPointerCapture(e.pointerId); });
-pad.addEventListener('pointermove', (e) => { if (!grab) return; const dx = e.clientX - grab[0], dy = e.clientY - grab[1]; grab = [e.clientX, e.clientY]; spin = -dx * .3; turn(spin, e.pointerType === 'mouse' ? dy * .22 : 0); });
-for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, () => { grab = null; });
+let grab = null, spin = 0, moved = 0;
+// a drag may start on a marker as well as on the empty stage
+for (const el of [pad, pins]) {
+  el.addEventListener('pointerdown', (e) => { grab = [e.clientX, e.clientY]; spin = moved = 0; if (el === pad) pad.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => { if (!grab) return; const dx = e.clientX - grab[0], dy = e.clientY - grab[1]; grab = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy); spin = -dx * .3; turn(spin, e.pointerType === 'mouse' ? dy * .22 : 0); });
+}
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { grab = null; });
 pad.addEventListener('keydown', (e) => { const k = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (k) { e.preventDefault(); turn(...k); } else if (e.key === '+' || e.key === '=') zoom(1.3); else if (e.key === '-') zoom(1 / 1.3); });
 addEventListener('pointermove', (e) => { if (house && !still && e.pointerType === 'mouse' && house.mode === 'film') house.look((e.clientX / innerWidth - .5) * -5, (e.clientY / innerHeight - .5) * 2.5); }, { passive: true });
 
-for (const s of data.services) if (s.pin) { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = s.label; b.addEventListener('click', () => choose(s)); s.el = b; pins.append(b); }
+for (const s of data.services) if (s.pin) { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = s.label; b.addEventListener('click', () => { if (moved < 8) choose(s); }); s.el = b; pins.append(b); }
 
 let day = -1;
 function onframe(S) {
