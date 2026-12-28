@@ -30,12 +30,13 @@ for (const t of [flow.textBack(c), flow.textReply(c, 'hi'), flow.textReply(c, 'I
 
 // --- the phone line
 let sent = [], fail = () => false;
-const mf = new Miniflare(convertV4MiniflareOptions({
+const engine = (more) => new Miniflare(convertV4MiniflareOptions({
   modules: ['worker.js', 'flow.js'].map((path) => ({ type: 'ESModule', path, contents: readFileSync(new URL(path, import.meta.url), 'utf8') })),
   compatibilityDate: '2026-09-01', durableObjects: { CALLS: { className: 'Call', useSQLite: true } },
-  bindings: { TWILIO_ACCOUNT_SID: 'ACtest', TWILIO_AUTH_TOKEN: TOKEN, RETRY_MS: 400, CLIENTS: JSON.stringify(clients) },
+  bindings: { TWILIO_ACCOUNT_SID: 'ACtest', RETRY_MS: 400, CLIENTS: JSON.stringify(clients), ...more },
   outboundService: async (q) => { const f = Object.fromEntries(new URLSearchParams(await q.text())), kind = q.url.split('/').pop().replace('.json', ''); if (fail(kind, f)) return new Response('{}', { status: 400 }); sent.push({ kind, ...f }); return new Response('{}', { status: 201 }); },
 }));
+const mf = engine({ TWILIO_AUTH_TOKEN: TOKEN });
 const sign = (u, f, t = TOKEN) => createHmac('sha1', t).update(u + Object.keys(f).sort().map((x) => x + f[x]).join('')).digest('base64');
 const post = async (path, f, sig) => { const u = URL0 + path, r = await mf.dispatchFetch(u, { method: 'POST', body: new URLSearchParams(f).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Twilio-Signature': sig ?? sign(u, f) } }); return { status: r.status, text: await r.text() }; };
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms)), take = async () => { await wait(); const x = sent; sent = []; return x; };
@@ -43,6 +44,7 @@ const call = async (id, lines, from = '+12505550188') => { const b = { CallSid: 
 const hang = (id) => post('/status', { CallSid: id, CallStatus: 'completed', To: LINE });
 
 ok('matches Twilio’s published signature', sign('https://mycompany.com/myapp.php?foo=1&bar=2', { CallSid: 'CA1234567890ABCDE', Caller: '+14158675309', Digits: '1234', From: '+14158675309', To: '+18005551212' }, '12345') === 'RSOYDt4T1cUTdK1PDd93/VVr8B8=');
+const empty = engine({}); for (const key of ['', 'undefined']) ok('no key saved yet: refuses everyone', (await empty.dispatchFetch(URL0 + '/voice', { method: 'POST', body: 'To=1', headers: { 'X-Twilio-Signature': createHmac('sha1', key).update(URL0 + '/voiceTo1').digest('base64') } })).status === 403); await empty.dispose();
 ok('unsigned refused', (await post('/voice', { To: LINE }, '')).status === 403); ok('wrong signature refused', (await post('/voice', { To: LINE }, sign(URL0 + '/voice', { To: LINE }, 'x'))).status === 403);
 let r = await post('/voice', { CallSid: 'A', From: '+12505550188', To: LINE }); ok('answers', r.text.includes('Cedar Valley Plumbing &#38; Heating') && r.text.includes('<Gather') && r.text.includes('en-CA'), r.text);
 ok('own call back to us is rejected', (await post('/voice', { CallSid: 'B', From: LINE, To: LINE })).text.includes('<Reject/>')); ok('unknown line', (await post('/voice', { CallSid: 'C', From: '+12505550188', To: '+12505550999' })).text.includes('set up yet'));

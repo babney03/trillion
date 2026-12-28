@@ -12,6 +12,7 @@ const answer = (c, r) => (r.end ? xml(say(c, r.say) + '<Hangup/>') : xml(
 
 /** Only Twilio knows the auth token, so only Twilio can sign a request. */
 export async function signed(url, params, signature, token) {
+  if (!token || !signature) return false;
   const e = new TextEncoder(), text = url + [...params].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => k + v).join('');
   try {
     const key = await crypto.subtle.importKey('raw', e.encode(token), { name: 'HMAC', hash: 'SHA-1' }, false, ['verify']);
