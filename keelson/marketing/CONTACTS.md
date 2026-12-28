@@ -1,0 +1,44 @@
+# Outreach contacts
+
+Every detail comes from the organization's own website. Checked December 28, 2026, unless noted. These are published business contacts only.
+
+## Already drafted (in Gmail, waiting for January 13)
+Scott Kennedy (Kennedy Marine), SSTL, Mitch Miller (Miller Marine Training), Art & Water.
+
+## Wave 2
+
+### Trainers (template B)
+| Who | Where | Email | Phone | Notes |
+|---|---|---|---|---|
+| Western Maritime Institute | Ladysmith and Surrey, BC | info@maritimeed.com (Surrey: infosurrey@maritimeed.com) | 1-866-632-6888 | SVOP courses on Apr 5–8 and May 10–13, 2027. Also runs its own "Safety Management System Development" course, so pitch it as a tool for their SMS students. |
+| Levac Safety | Brockville and Kingston, ON | info@levacsafety.com | 613-498-2722 | SVOP course updated for 2026 |
+
+### Operators: whale watching, BC (template A; members of the Pacific Whale Watch Association)
+| Who | Where | Email | Phone | Notes |
+|---|---|---|---|---|
+| Sooke Whale Watching | Sooke | info@sookewhalewatching.com | 250-858-1576 | Family owned, 3 vessels |
+| Salt Spring Adventures | Salt Spring Island | info@saltspringadventures.com | 250-537-2764 | Owned by brothers Kylen and Samuel Ellis |
+| Ocean EcoVentures | Cowichan Bay and Parksville | info@oceanecoventures.com | 250-748-3800 | Family owned since 2003; 12 guests a boat; 2 bases |
+| Sidney Whale Watching | Sidney | info@sidneywhalewatching.com | 250-656-7599 | First Nation owned (Tsawout) |
+| Orca Spirit Adventures | Victoria | reservations@orcaspirit.com | 250-383-8411 | Locally owned. The only email is for reservations, so ask for it to be passed to the owner. |
+| Eagle Wing Tours | Victoria | contact form only | 250-384-8008 | Co-owners Brett Soberg and Don Stewart; 5 vessels (Fleet offer) |
+
+### Operators: workboats (template A)
+| Who | Where | Email | Phone | Notes |
+|---|---|---|---|---|
+| Muskoka Barging & Construction | Milford Bay, ON | muskokabarging@vianet.ca | 705-764-0765 | Barging, steel docks; three generations |
+| Dominion Diving | Dartmouth, NS | contact@dominiondiving.com | 902-434-5120 | Tugs 12–96 ft, barges, diving; CEO Robin Lohnes. Large, so they may already have an SMS. Pitch the Fleet plan. |
+| Coastal Seatrucking | Campbell River, BC | form only | 604-740-1599 (Bill) | One 98 ft landing craft. Better as a call. |
+
+### Phone only
+| Who | Where | Phone | Notes |
+|---|---|---|---|
+| Waterton Shoreline Cruise Co. | Waterton Park, AB | 403-859-2362 | Tour boats on Waterton Lake; season May to October. The closest operator to Calgary. |
+
+### Still to check
+- Camosun College (Victoria): the course PDFs blocked automated reading. A search result names Capt. Mori Peivast, peivastm@camosun.ca, but check it in a browser first.
+- North Island College (Campbell River): 250-923-9750.
+- Marine Surveys Canada: clientservices@marinesurveyscanada.com. They write SMS manuals, so they could be a partner or a rival.
+- Eastern Shores School Board, QC: 418-752-2247.
+- NSCC: contact form.
+- Titan Maritime, NS: their site was down.
