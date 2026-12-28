@@ -379,7 +379,28 @@ Data is in Netlify Blobs `meme/state` and `meme/trades`; `/api/meme` reads it, `
 
 **Meme bot screen.** Built around the *breakout radar*: every token read in the last cycle is a dot (5-minute price change across, volume surge up, size for pool depth) against Early breakout's buy zone. Tapping one lists each buy rule with its current value; the list and the bot's own signal are the same function (`earlyChecks`), so the screen cannot disagree with the bot. The five steps (read, liquid, wanted, rug check, bought) filter the dots and can be replayed. Open positions move between stop and target, and closed trades open to a 1-minute chart. The avatar counts down to the next cycle. While the screen is visible the browser re-reads prices from DexScreener every 30 seconds and chart candles from GeckoTerminal, directly, so it costs no function time; that view never feeds the bot, which decides once per cycle. The last cycle's board is kept in `meme/state` (`board`), and trades now keep their pool and signal price for the chart.
 
-**Missed movers.** Answers "is the bot smart, or too strict?" without changing how it trades. After each trading cycle has saved, `missedCycle` picks up to 3 tokens (none while finished ones are still queueing, because the price-history feed only answers about three requests a minute) Early breakout passed on (nearest to a buy first, pools of $10K or more, no repeat for two hours unless the token comes within one rule), notes every rule that kept it out and runs the same rug check. After 45 minutes, the longest the bot would have held, `settle` replays the 1-minute candles as a $150 buy with the bot's own exits, fills and costs, once with the 5% stop and once with 8%. Each token ran (up 18% first), crashed (down 18% first) or went nowhere. A *real missed winner* ran, was safe to trade and would have made money with the bot's exits. A rule is judged only on tokens where it was the only thing in the way, and a rule or stop only after 30 results with the 90% range clear of zero. Stored in `meme/missed` as running totals plus the last 300 tokens; the record restarts when a rule, exit or cost changes. Read with `/api/meme?view=missed`. Engine: `src/meme/missed.ts`, tests in `tests/missed.test.ts`.
+**Missed movers.** Answers "is the bot smart, or too strict?" without changing how it trades. After each trading cycle has saved, `missedCycle` picks up to 8 tokens (none while finished ones are still queueing: price histories are fetched one at a time and stop at the feed's first refusal) Early breakout passed on (nearest to a buy first, pools of $10K or more, no repeat for two hours unless the token comes within one rule), notes every rule that kept it out and runs the same rug check. After 45 minutes, the longest the bot would have held, `settle` replays the 1-minute candles as a $150 buy with the bot's own exits, fills and costs, once with the 5% stop and once with 8%. Each token ran (up 18% first), crashed (down 18% first) or went nowhere. A *real missed winner* ran, was safe to trade and would have made money with the bot's exits. A rule is judged only on tokens where it was the only thing in the way, and a rule or stop only after 30 results with the 90% range clear of zero. Stored in `meme/missed` as running totals plus the last 300 tokens; the record restarts when a rule, exit or cost changes. Read with `/api/meme?view=missed`. Engine: `src/meme/missed.ts`, tests in `tests/missed.test.ts`.
+
+## Private server
+
+The same app without Netlify, for an always-on machine the owner controls.
+`server/main.ts` is one Node process: the built website, the ten `/api`
+handlers and the six scheduled jobs on their existing schedules. It listens on
+127.0.0.1 only; Tailscale Serve gives it an https address that works on the
+owner's devices and nowhere else. Requests for any other host name, and changes
+sent from another website, are refused. `netlify/lib/store.ts` keeps data in
+one private folder (a file per key, written whole or not at all) when
+`TRILLION_DATA` is set.
+
+`server/trillion.sh` installs it and then looks for a new version of the branch
+every hour: it builds beside the running one, switches, and goes back by itself
+if the new one does not come up healthy. Data is backed up daily (14 kept) and
+before every update. `server/import.ts` copies the data from the Netlify site,
+which it only reads. Saved logins, phone registrations and the Obsidian sync
+position stay behind on purpose.
+
+Still to do: the three scheduled agents read and write Netlify Blobs, so they
+need moving before the Netlify site is retired.
 
 ## Not in this version
 

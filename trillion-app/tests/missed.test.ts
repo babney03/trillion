@@ -179,7 +179,7 @@ describe('missed movers: the server job', () => {
 
   it('waits its turn when the price feed refuses, without using up a token or following more', async () => {
     const now = T0 + 50 * MIN
-    const m0 = { ...initMissed(T0), open: ['P1', 'P2', 'P3', 'P4', 'P5'].map((pair, i) => f({ mint: pair, pair, at: T0 + i })) }
+    const m0 = { ...initMissed(T0), open: Array.from({ length: MISSED.donePerTick + 1 }, (_, i) => `P${i + 1}`).map((pair, i) => f({ mint: pair, pair, at: T0 + i })) }
     let candles = 0
     const real = globalThis.fetch
     globalThis.fetch = (async (u: string) => {
@@ -193,7 +193,8 @@ describe('missed movers: the server job', () => {
       bot.rug.A = { ...ok('A'), at: now }
       const m = await missedCycle(bot, now, { get: async () => m0, setJSON: async () => {} } as any)
       expect(m.done.map((x) => x.mint)).toEqual(['P1'])
-      expect(m.open.map((x) => [x.mint, x.tries])).toEqual([['P2', 0], ['P3', 0], ['P4', 0], ['P5', 0]])
+      expect(m.open.map((x) => x.mint)).toEqual(Array.from({ length: MISSED.donePerTick }, (_, i) => `P${i + 2}`))
+      expect(m.open.every((x) => x.tries === 0)).toBe(true)
       expect(m.lost).toBe(0)
       expect(candles).toBe(2)
     } finally {

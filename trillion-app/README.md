@@ -64,6 +64,11 @@ netlify dev --offline --dir dist --framework '#static' -p 8888
 
 ## Hosting
 
+Runs in two places from the same code: Netlify (below), or a private server
+with no credits or deploy limits (`server/`, set up with
+[docs/private-server.md](../docs/private-server.md)). With `TRILLION_DATA` set,
+data is kept in that folder instead of Netlify Blobs.
+
 Deployed to Netlify (site `trillion-hq`). The bot is the scheduled function
 `bot-tick`; its state lives in Netlify Blobs (store `trillion`).
 
