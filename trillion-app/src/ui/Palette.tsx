@@ -58,7 +58,7 @@ export function Palette({ open, onClose, actions, onAsk }: { open: boolean; onCl
           ))}
           {!list.length && <li className="small muted" style={{ padding: '12px 14px' }}>Nothing matches.</li>}
         </ul>
-        <p className="tiny faint palette-foot">↑↓ to choose · Enter to run · Esc to close · Number keys 1–8 switch screens</p>
+        <p className="tiny faint palette-foot">↑↓ to choose · Enter to run · Esc to close · Number keys 1–5 switch screens</p>
       </div>
     </div>
   )

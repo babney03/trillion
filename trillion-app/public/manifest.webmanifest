@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0b0d12",
-  "theme_color": "#0b0d12",
+  "background_color": "#faf8fd",
+  "theme_color": "#faf8fd",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -36,9 +36,9 @@
   },
   "shortcuts": [
     {
-      "name": "Paper bot",
-      "short_name": "Bot",
-      "url": "/#bot",
+      "name": "Before a trade",
+      "short_name": "Checklist",
+      "url": "/#check",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -47,8 +47,19 @@
       ]
     },
     {
-      "name": "My trades",
-      "short_name": "Trades",
+      "name": "Today's goals",
+      "short_name": "Goals",
+      "url": "/#goals",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Journal",
+      "short_name": "Journal",
       "url": "/#trades",
       "icons": [
         {
@@ -58,9 +69,9 @@
       ]
     },
     {
-      "name": "Markets",
-      "short_name": "Markets",
-      "url": "/#markets",
+      "name": "News",
+      "short_name": "News",
+      "url": "/#intel",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -69,9 +80,9 @@
       ]
     },
     {
-      "name": "Intel",
-      "short_name": "Intel",
-      "url": "/#intel",
+      "name": "Paper bot",
+      "short_name": "Bot",
+      "url": "/#bot",
       "icons": [
         {
           "src": "/icon-192.png",

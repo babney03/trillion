@@ -1,0 +1,8 @@
+{
+  "name": "missed-call",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "durable_objects": { "bindings": [{ "name": "CALLS", "class_name": "Call" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Call"] }]
+  // Secrets, set in Cloudflare and never in this file: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, CLIENTS
+}

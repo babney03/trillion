@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { cfgFor, ensureTracks, initState, isValidState, runTick, type Deps } from '../src/bot/core'
+import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, maybeRetune, runTick, syncCandidates, type Deps } from '../src/bot/core'
 import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
-import type { BotMarket, JournalEntry, SourceId } from '../src/bot/types'
+import { BOT, BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
 import { simulate } from '../src/engine/sim'
-import { STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
+import { iccStages, STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
 import type { Candle, Trade } from '../src/engine/types'
 import { M5, randomWalk, T0 } from './helpers'
 
 const N = 4200
 const START = 1800
-const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80) }
+const series: Record<BotMarket, Candle[]> = { BTC: randomWalk(N, 11, 60_000), GOLD: randomWalk(N, 23, 3_900), OIL: randomWalk(N, 37, 80), SP500: randomWalk(N, 41, 6_000), NAS100: randomWalk(N, 43, 21_000) }
 
 interface World {
   now: number
@@ -60,7 +60,8 @@ describe('bot cycle', () => {
 
     await run(w, N - START, 1, state, journal)
     for (const market of ['GOLD', 'BTC', 'OIL'] as const) {
-      for (const id of STRATEGY_IDS) {
+      // Strategies on hourly bars have their own feed and their own test below.
+      for (const id of STRATEGY_IDS.filter((x) => !STRATEGIES[x].tfMs)) {
         const def = STRATEGIES[id]
         const bt = simulate(series[market], def.prepare(series[market], def.defaults, M5), cfgFor(market), { from: START, to: N })
         const expected = bt.trades.filter((t) => t.reason !== 'end').map(key)
@@ -126,6 +127,52 @@ describe('upgrades', () => {
     expect(state.tracks['GOLD:tap']).toMatchObject({ status: 'benched', trial: true })
     expect(JSON.stringify(state.tracks['GOLD:liquidity'])).toBe(before)
   })
+  it('the heavy volume strategy joins an existing bot on its own, in shadow, and is never re-tuned', async () => {
+    const state = initState(T0)
+    for (const m of BOT_MARKETS) delete state.tracks[`${m}:liqvol`]
+    const before = JSON.stringify(state.tracks)
+    expect(ensureTracks(state, T0)).toEqual(BOT_MARKETS.map((m) => `${m}:liqvol`))
+    for (const m of BOT_MARKETS) {
+      expect(state.tracks[`${m}:liqvol`]).toMatchObject({ status: 'benched', trial: true })
+      delete state.tracks[`${m}:liqvol`]
+    }
+    expect(JSON.stringify(state.tracks)).toBe(before)
+
+    ensureTracks(state, T0)
+    for (const t of Object.values(state.tracks)) t.lastRetuneAt = t.strategy === 'liqvol' ? 0 : T0
+    let asked = 0
+    const deps: Deps = { now: () => T0 + M5, candles: async () => [], history: async () => (asked++, []) }
+    expect(await maybeRetune(state, deps)).toBe(false)
+    expect(asked).toBe(0)
+  })
+  it('index markets start in shadow, even the owner strategy', () => {
+    const t = initState(T0).tracks
+    expect(t['NAS100:liquidity'].status).toBe('benched')
+    expect(t['SP500:liquidity'].statusWhy).toMatch(/new market/)
+    expect(t['GOLD:liquidity'].status).toBe('active')
+  })
+  it('lab candidates run in shadow beside the plain track, are validated, and retire when unlisted', async () => {
+    const w = world()
+    const state = initState(w.now)
+    expect(candidateProblem({ key: 'nq-pb-v1', market: 'NAS100', strategy: 'pb', params: { minRR: 2 } })).toBeNull()
+    expect(candidateProblem({ key: 'x', market: 'NAS100', strategy: 'pb', params: {} })).toMatch(/key/)
+    expect(candidateProblem({ key: 'ok-key', market: 'NAS100', strategy: 'pb', params: { evil: 1 } })).toMatch(/unknown setting/)
+    expect(candidateProblem({ key: 'ok-key', market: 'MOON', strategy: 'pb', params: {} })).toMatch(/market/)
+    expect(candidateProblem({ key: 'nq-icc', market: 'NAS100', strategy: 'icc', params: {} })).toBe('icc runs on GOLD only')
+    const list = [{ key: 'nq-pb-v1', market: 'NAS100', strategy: 'pb', params: { minRR: 2 }, label: 'PB tuned on war regimes', note: 'from lab' }, { key: 'bad', market: 'NAS100', strategy: 'pb', params: { minRR: 'x' } }]
+    const added = syncCandidates(state, list, w.now)
+    expect(added).toHaveLength(1)
+    const c = state.tracks['NAS100:pb@nq-pb-v1']
+    expect(c).toMatchObject({ status: 'benched', trial: true, market: 'NAS100', strategy: 'pb' })
+    expect(c.params.minRR).toBe(2)
+    expect(c.candidate?.base).toBe('NAS100:pb')
+    expect(isValidState(state)).toBe(true)
+    await runTick(state, [], w.deps) // candidates tick like any other track
+    expect(syncCandidates(state, list, w.now)).toHaveLength(0) // idempotent
+    const gone = syncCandidates(state, [], w.now)
+    expect(gone[0].msg).toMatch(/retired/)
+    expect(state.tracks['NAS100:pb@nq-pb-v1']).toBeUndefined()
+  })
   it('a trial track is never restored to paper money, however well it does', () => {
     const track = initState(T0).tracks['BTC:tap']
     for (let k = 0; k < 40; k++) learn(track, { side: 'long', setup: 't', entryT: T0, exitT: T0 + M5, entry: 100, exit: 102.5, stop: 99, target: 102.5, qty: 0, pnl: 0, fees: 0, r: 2.5, reason: 'target', bars: 1, taken: false, ctx: { session: 'asia', vol: 'normal' } }, T0)
@@ -137,6 +184,112 @@ describe('upgrades', () => {
     delete (state.tracks['GOLD:liquidity'].params as Record<string, number>).dailyBias
     await runTick(state, [], w.deps)
     expect(state.tracks['GOLD:liquidity'].params.dailyBias).toBe(1)
+  })
+})
+
+describe('hourly strategies (SCI ICC)', () => {
+  const H = 3_600_000
+  const NH = 3000
+  // ICC runs on gold only; seed 107 gives gold ICC trades and heads-ups inside the windows below.
+  const seed = (m: BotMarket, k: number) => (m === 'GOLD' ? 107 : 101 + k * 7)
+  const hourly = Object.fromEntries(BOT_MARKETS.map((m, k) => [m, randomWalk(NH, seed(m, k), series[m][0].o).map((b, i) => ({ ...b, t: T0 + i * H }))])) as Record<BotMarket, Candle[]>
+  /** 5-minute bars ending at `now` (the tail of the 5m fixture moved in time), plus a real hourly feed. */
+  function hourlyWorld(startHour: number) {
+    const calls: string[] = []
+    const w: { now: number; calls: string[]; deps: Deps } = {
+      now: T0 + startHour * H + 1_000,
+      calls,
+      deps: {
+        now: () => w.now,
+        candles: async (market: BotMarket) => {
+          const end = Math.floor(w.now / M5) * M5 - M5
+          const tail = series[market].slice(-2000)
+          return tail.map((b, i) => ({ ...b, t: end - (tail.length - 1 - i) * M5 }))
+        },
+        hourly: async (market: BotMarket, source: SourceId) => {
+          calls.push(`${market}:${source}`)
+          return hourly[market].filter((b) => b.t + H <= w.now)
+        },
+      },
+    }
+    return w
+  }
+
+  it('gold gets a shadow-only ICC track on 1-hour bars with a 30-day hold, and no other market does', () => {
+    const t = initState(T0).tracks
+    expect(t['GOLD:icc']).toMatchObject({ status: 'benched', trial: true, strategy: 'icc' })
+    for (const m of BOT_MARKETS.filter((x) => x !== 'GOLD')) expect(t[`${m}:icc`]).toBeUndefined()
+    expect(cfgFor('GOLD', 'icc')).toMatchObject({ tfMs: H, maxHoldBars: 720 })
+    expect(cfgFor('BTC')).toMatchObject({ tfMs: M5, maxHoldBars: 96 })
+  })
+
+  it('trades on its own hourly feed exactly what a backtest on hourly bars trades', async () => {
+    const start = 1300
+    const w = hourlyWorld(start)
+    const state = initState(w.now)
+    const journal: JournalEntry[] = []
+    let hour = start
+    for (; hour <= NH - 20; hour += 24) {
+      w.now = T0 + hour * H + 1_000
+      await runTick(state, journal, w.deps)
+    }
+    const last = hour - 24
+    let total = 0
+    expect(state.hourly?.BTC).toBeUndefined()
+    for (const market of ['GOLD'] as const) {
+      expect(state.hourly?.[market]?.lastBarT).toBe(hourly[market][last - 1].t)
+      const def = STRATEGIES.icc
+      const bt = simulate(hourly[market], def.prepare(hourly[market], def.defaults, H), cfgFor(market, 'icc'), { from: start, to: last })
+      const expected = bt.trades.filter((t) => t.reason !== 'end').map(key)
+      const got = journal.filter((j) => j.track === `${market}:icc`).map(key)
+      expect(got).toEqual(expected)
+      expect(journal.filter((j) => j.track === `${market}:icc`).every((j) => !j.taken)).toBe(true)
+      total += got.length
+    }
+    expect(total).toBeGreaterThan(0)
+  })
+
+  it('sends ICC heads-ups for each step as its hour closes, once, with the settings it trades', async () => {
+    const start = 1400
+    const w = hourlyWorld(start)
+    const state = initState(w.now)
+    await runTick(state, [], w.deps)
+    const got: string[] = []
+    const end = start + 240
+    for (let hour = start + 1; hour <= end; hour++) {
+      w.now = T0 + hour * H + 1_000
+      const r = await runTick(state, [], w.deps)
+      for (const e of r.events) if (e.kind === 'stage') got.push(`${e.market}:${e.stage}:${e.t}:${e.side}:${e.target}:${e.stop}`)
+    }
+    const want: string[] = []
+    for (const market of ['GOLD'] as const) {
+      const c = hourly[market].slice(0, end)
+      for (const x of iccStages(c, STRATEGIES.icc.defaults, H)) {
+        if (x.i >= start) want.push(`${market}:${x.stage}:${x.t}:${x.dir === 1 ? 'long' : 'short'}:${x.level}:${x.protect}`)
+      }
+    }
+    expect(got.sort()).toEqual(want.sort())
+    expect(want.length).toBeGreaterThan(0)
+  })
+
+  it('fetches hourly prices once per closed hour, from the source the 5-minute feed used', async () => {
+    const w = hourlyWorld(1300)
+    const state = initState(w.now)
+    for (let k = 0; k < 13; k++) {
+      await runTick(state, [], w.deps)
+      w.now += M5
+    }
+    expect(w.calls.filter((c) => c.startsWith('GOLD:'))).toEqual(['GOLD:hyperliquid', 'GOLD:hyperliquid'])
+    expect(w.calls).toHaveLength(2) // only gold runs ICC
+  })
+
+  it('is left out of the weekly re-tune, which works on 5-minute history', async () => {
+    const w = hourlyWorld(1300)
+    const state = initState(w.now)
+    for (const t of Object.values(state.tracks)) t.lastRetuneAt = t.strategy === 'icc' ? 0 : w.now
+    const deps = { ...w.deps, history: async () => series.BTC }
+    expect(await maybeRetune(state, deps)).toBe(false)
+    expect(BOT.hourly.window).toBeGreaterThan(BOT.hourly.minBars)
   })
 })
 
@@ -187,12 +340,17 @@ describe('self-healing', () => {
     await run(w, 4, 1, state, journal)
     expect(state.markets.GOLD.failures).toBe(4)
     expect(state.markets.GOLD.lastBarT).toBe(lastBar)
-    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(3) // one per market, repeats collapsed
+    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(BOT_MARKETS.length) // one per market, repeats collapsed
     w.down.clear()
     await run(w, 1, 1, state, journal)
     expect(state.markets.GOLD.failures).toBe(0)
     expect(state.incidents.some((i) => /GOLD: price data is back after 4 failed cycles/.test(i.msg))).toBe(true)
     expect(state.incidents.some((i) => /GOLD: caught up 5 bars/.test(i.msg))).toBe(true)
+    // The outage's own entries are closed, and the same outage starting again reopens its entry.
+    expect(state.incidents.filter((i) => !i.healed)).toHaveLength(0)
+    w.down.add('hyperliquid').add('binance').add('mexc')
+    await run(w, 1, 1, state, journal)
+    expect(state.incidents.filter((i) => i.level === 'error' && !i.healed)).toHaveLength(BOT_MARKETS.length)
   })
 
   it('rejects stale data instead of trading on it', async () => {

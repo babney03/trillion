@@ -75,26 +75,16 @@
   }
 
   /* --- Quote form --------------------------------------------------------
-     Static hosting has no backend, so the form posts nowhere by default.
-     Point `action` at Formspree / Netlify / the client's CRM and delete the
-     preventDefault branch — everything else keeps working.               */
+     With an `action` the browser submits it normally. Without one nothing is
+     sent, so say so: never tell a visitor a request arrived when it didn't. */
   var form = document.querySelector('[data-quote-form]');
-  if (form) {
+  if (form && !form.getAttribute('action')) {
     form.addEventListener('submit', function (e) {
-      if (form.getAttribute('action')) return; // real endpoint wired up
       e.preventDefault();
-      if (!form.reportValidity()) return;
       var status = form.querySelector('[data-form-status]');
-      var btn = form.querySelector('button[type="submit"]');
-      if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-      window.setTimeout(function () {
-        if (status) {
-          status.hidden = false;
-          status.textContent = 'Thanks — your request is in. We’ll call you back shortly.';
-        }
-        form.reset();
-        if (btn) { btn.disabled = false; btn.textContent = 'Request my free quote'; }
-      }, 650);
+      if (!status) return;
+      status.hidden = false;
+      status.textContent = 'This is a demo, so nothing was sent. On a live site, this request goes straight to the owner.';
     });
   }
 

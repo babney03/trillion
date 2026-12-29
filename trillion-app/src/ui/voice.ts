@@ -75,3 +75,4 @@ export function speak(text: string, onEnd: () => void): () => void {
   speechSynthesis.speak(u)
   return () => speechSynthesis.cancel()
 }
+

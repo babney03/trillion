@@ -4,7 +4,7 @@ import { matchItems } from '../src/ui/palette'
 const items = [
   { id: 'a', label: 'Markets', hint: 'Screen · 2', keywords: 'go open screen tab' },
   { id: 'b', label: 'Chart: Gold', hint: 'Markets', keywords: 'price chart' },
-  { id: 'c', label: 'Log a trade', hint: 'My trades', keywords: 'journal add new trade' },
+  { id: 'c', label: 'Log a trade', hint: 'My trading', keywords: 'journal add new trade' },
   { id: 'd', label: 'Lock Trillion now', hint: 'App lock', keywords: 'face id touch id hello' },
 ]
 

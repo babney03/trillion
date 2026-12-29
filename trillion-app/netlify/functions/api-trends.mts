@@ -69,8 +69,7 @@ export default async () => {
     sections = await refreshSections(cache, loaders, due)
     await s.setJSON('cache/trends', sections).catch(() => {})
   }
-  const fomo = (await s.get('fomo/view', { type: 'json' }).catch(() => null)) ?? { enabled: false }
-  return new Response(JSON.stringify({ now: Date.now(), sections, fomo }), {
+  return new Response(JSON.stringify({ now: Date.now(), sections }), {
     headers: {
       'content-type': 'application/json',
       'cache-control': 'public, max-age=60',

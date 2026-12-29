@@ -93,7 +93,8 @@ export function Backtest() {
   const def = STRATEGIES[strategy]
   const hasDeep = !!(MARKETS[market].binance || MARKETS[market].mexc)
   const src: Source = hasDeep ? source : 'hyperliquid'
-  const cfg = useMemo(() => ({ ...withCosts(costs, DEFAULT_CFG), riskPct: risk / 100 }), [costs, risk])
+  // Strategies that hold for days (SCI ICC) get their own hold limit instead of the 8-hour default.
+  const cfg = useMemo(() => ({ ...withCosts(costs, DEFAULT_CFG), riskPct: risk / 100, ...(def.holdMs ? { maxHoldBars: Math.round(def.holdMs / M5) } : {}) }), [costs, risk, def.holdMs])
   const busy = phase.kind !== 'idle'
 
   useEffect(() => {
@@ -190,7 +191,7 @@ export function Backtest() {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1>Backtest</h1>
+          <h1>Backtests</h1>
           <p>Run a strategy over real 5-minute history with costs, against simply buying and holding.</p>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import type { BotPayload, IntelPayload, Mover, Quote, TrendsPayload } from './data'
 import { MARKETS, type MarketId } from '../data/candles'
 import { STRATEGIES } from '../engine/strategies'
+import type { JournalData } from '../journal/model'
+import { clearToTrade, marketHours, newsImpact, whyMoving } from './smart'
 
 export type TabId = 'command' | 'markets' | 'intel' | 'trends' | 'bot' | 'backtest' | 'trades' | 'settings'
 
@@ -11,6 +13,24 @@ export interface Snapshot {
   trends: TrendsPayload | null
   movers: Mover[] | null
   now: number
+  /** The owner's time zone; the device's when left out. */
+  tz?: string
+  /** Your journal, loaded with the PIN only for plan questions; null when it couldn't be. */
+  journal?: JournalData | null
+}
+
+const PLAN_Q = /\b(clear to trade|can i (trade|take (a|another) trade)|should i (trade|take (a|another|this) trade)|am i (good|ok|okay|allowed|able) to trade|trades? left|my plan|done for the (day|session))\b/
+const NEWS_WORDS = '(news|data|events?|cpi|ppi|pce|inflation|fomc|fed|powell|nfp|jobs|payrolls?|gdp|report|release|calendar)'
+const MOVE_WORDS = '(affect|affects|impact|move|moves|mean for|means for|react|reaction)'
+const IMPACT_Q = new RegExp(`\\b${MOVE_WORDS}\\b.*\\b${NEWS_WORDS}\\b|\\b${NEWS_WORDS}\\b.*\\b${MOVE_WORDS}\\b|\\bwhat matters\\b|\\bwhat'?s (coming( up)?|ahead)\\b|\\bnews (impact|outlook|results?)\\b|\\b(bullish|bearish)\\b|\\bhow did (the )?(news|data|cpi|ppi|jobs|nfp|report|release)\\b`)
+const HOURS_Q = /\b(is|are) (the )?(markets?|new york|stocks?|futures|nasdaq|s&p)( market)? (open|closed)\b|\bwhen (does|do|is) (the )?(markets?|new york|futures|stocks?|nasdaq)( market)? (open|close)\b|\bmarket hours\b|\bnew york (open|session)\b/
+const WHY_Q = /\b(why|reason|what'?s (moving|driving|happening (with|to))|what is (moving|driving|happening (with|to)))\b/
+
+const clean = (input: string) => input.toLowerCase().replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim()
+
+/** True when answering needs your journal (plan questions), which is loaded with the PIN first. */
+export function needsJournal(input: string): boolean {
+  return PLAN_Q.test(clean(input))
 }
 
 export interface Reply {
@@ -64,8 +84,9 @@ function nextEvents(i: IntelPayload | null, now: number, n = 2): string {
 
 /** Turn a spoken or typed request into an answer from live data. Pure, so it can be tested. */
 export function answer(input: string, s: Snapshot): Reply {
-  const q = input.toLowerCase().replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim()
+  const q = clean(input)
   if (!q) return { text: 'I did not catch that.' }
+  const tz = s.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
   const nav = q.match(/\b(open|show|go to|switch to|take me to)\b.*\b(command|home|markets?|charts?|intel|news|calendar|trends?|bot|backtest(ing)?|journal|my trades|settings)\b/)
   if (nav) {
@@ -74,7 +95,21 @@ export function answer(input: string, s: Snapshot): Reply {
     return { text: `Opening ${go}.`, go }
   }
   if (/\b(help|what can you do|commands)\b/.test(q)) {
-    return { text: 'Ask me for a market brief, the price of gold, oil, bitcoin, the S and P or the Nasdaq, oil news, how the bot is doing, what it has learned, the next news event, upcoming IPOs, top movers, or trending coins. I can also open any tab.' }
+    return { text: 'Ask me how the news will affect the market, why gold or the Nasdaq is moving, whether you are clear to trade, or if the market is open. I can also give a market brief, any price, how the bot is doing, what it has learned, the next news event, top movers, trending coins or upcoming IPOs, and open any tab.' }
+  }
+  if (PLAN_Q.test(q)) {
+    if (!s.journal) return { text: 'Unlock My trading once on this device so I can check your plan.' }
+    return { text: clearToTrade(s.journal, s.intel?.sections.calendar?.data, s.now, tz) }
+  }
+  if (IMPACT_Q.test(q)) return { text: newsImpact(s.intel, s.now, tz) }
+  if (HOURS_Q.test(q)) return { text: marketHours(s.now, tz) }
+  const asked = MARKET_WORDS.find(([, re]) => re.test(q))?.[0]
+  if (asked && WHY_Q.test(q)) return { text: whyMoving(asked, s.quotes[asked], s.intel, s.now), market: asked }
+  if (/\b(research(ing)?|researcher|agents?|backtest(ing)? lab|lab versions?|candidates?|obsidian|brain|vault)\b/.test(q)) {
+    return {
+      text: 'The research agent works Sunday to Thursday from 2:36 pm Pacific, before the Nasdaq night session opens, and the backtest lab from 7:40 pm on the S&P 500 and Nasdaq. Their agenda and latest findings are at the bottom of the Bot screen, and everything goes into your Obsidian vault.',
+      go: 'bot',
+    }
   }
   if (/\b(learn|learned|learnt|lesson|mistake|benched?)\b/.test(q)) {
     const l = s.bot?.state.lessons ?? []
@@ -96,7 +131,7 @@ export function answer(input: string, s: Snapshot): Reply {
   if (/\b(bot|pnl|p and l|profit|equity|account|how are we doing|performance)\b/.test(q)) return { text: botLine(s.bot, s.now), go: 'bot' }
   if (/\b(ipos?|listings?|going public)\b/.test(q)) {
     const up = (s.intel?.sections.ipos?.data ?? []).filter((i) => i.status === 'upcoming').slice(0, 4)
-    return { text: up.length ? `Upcoming IPOs: ${up.map((i) => `${i.company}${i.date ? ` on ${i.date}` : ''}`).join('; ')}.` : 'I see no upcoming IPOs on the Nasdaq calendar right now.', go: 'intel' }
+    return { text: up.length ? `Upcoming IPOs: ${up.map((i) => `${i.company}${i.date ? ` on ${i.date}` : ''}`).join('; ')}.` : 'I see no upcoming IPOs on the calendar right now.', go: 'intel' }
   }
   if (/\b(event|calendar|cpi|fomc|nfp|payrolls|fed|data release|next news|news today|red folder)\b/.test(q)) return { text: nextEvents(s.intel, s.now), go: 'intel' }
   if (/\b(trending|hot coins?|meme ?coins?|fomo|new coins?)\b/.test(q)) {
@@ -118,5 +153,9 @@ export function answer(input: string, s: Snapshot): Reply {
     const lines = (['SP500', 'NAS100', 'GOLD', 'OIL', 'BTC'] as MarketId[]).map((id) => quoteLine(id, s.quotes[id]))
     return { text: `${lines.join(' ')} ${botLine(s.bot, s.now)} ${nextEvents(s.intel, s.now, 1)}` }
   }
-  return { text: "I don't have an answer for that yet. Try: market brief, price of gold, bot status, next event, or trending coins." }
+  return { text: NO_ANSWER }
 }
+
+/** The fixed reply when nothing matched; such questions go to Claude when it is set up. */
+export const NO_ANSWER = "I don't have an answer for that yet. Try: market brief, price of gold, bot status, next event, or trending coins."
+

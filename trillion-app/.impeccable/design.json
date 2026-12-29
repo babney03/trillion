@@ -1,0 +1,171 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-21T22:08:32.695359Z",
+ "title": "Design System: Trillion",
+ "extensions": {
+  "colorMeta": {
+   "ultraviolet": {
+    "role": "primary",
+    "displayName": "Ultraviolet",
+    "canonical": "oklch(0.47 0.225 293)",
+    "tonalRamp": [
+     "oklch(0.4 0.21 292)",
+     "oklch(0.47 0.225 293)",
+     "oklch(0.6 0.24 295)",
+     "oklch(0.8 0.1 300)",
+     "oklch(0.93 0.06 300)"
+    ]
+   },
+   "porcelain": {
+    "role": "neutral",
+    "displayName": "Porcelain",
+    "canonical": "oklch(0.982 0.005 300)"
+   },
+   "ink": {
+    "role": "neutral",
+    "displayName": "Violet ink",
+    "canonical": "oklch(0.21 0.035 292)"
+   },
+   "caution": {
+    "role": "tertiary",
+    "displayName": "Caution amber",
+    "canonical": "oklch(0.55 0.13 62)"
+   }
+  },
+  "typographyMeta": {
+   "verdict": {
+    "displayName": "Verdict",
+    "purpose": "The Home answer to 'can I trade?' only."
+   },
+   "figures": {
+    "displayName": "Figures",
+    "purpose": "Numbers only; words beside them stay in the sans."
+   }
+  },
+  "shadows": [
+   {
+    "name": "plate",
+    "value": "0 1px 2px oklch(0.3 0.08 292 / 0.06), 0 10px 28px -14px oklch(0.35 0.14 292 / 0.2)",
+    "purpose": "Every raised plate."
+   },
+   {
+    "name": "lift",
+    "value": "0 2px 4px oklch(0.3 0.08 292 / 0.06), 0 18px 40px -16px oklch(0.38 0.18 292 / 0.28)",
+    "purpose": "The Home hero, the lock mark."
+   },
+   {
+    "name": "primary-glow",
+    "value": "0 1px 0 oklch(1 0 0 / 0.25) inset, 0 8px 22px -8px oklch(0.5 0.25 295 / 0.65)",
+    "purpose": "Primary buttons."
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease",
+    "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "purpose": "All transitions."
+   },
+   {
+    "name": "screen-in",
+    "value": "560ms blur(8px) to sharp with a violet drop-shadow",
+    "purpose": "Changing screens, the one authored moment."
+   },
+   {
+    "name": "breath",
+    "value": "about 4.6s per breath",
+    "purpose": "The avatar and the live mark."
+   },
+   {
+    "name": "reveal",
+    "value": "view() timeline, entry 0-55%, rise 28px out of 6px blur",
+    "purpose": "Sections entering on scroll."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "phone",
+    "value": "760px"
+   },
+   {
+    "name": "tablet",
+    "value": "900px"
+   },
+   {
+    "name": "two-column",
+    "value": "1100px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "The one main action on a screen.",
+   "html": "<button class=\"ds-btn\">Before a trade</button>",
+   "css": ".ds-btn{font:600 15px 'Instrument Sans Variable',system-ui,sans-serif;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid oklch(0.47 0.225 293);background:oklch(0.47 0.225 293);color:#fff;box-shadow:0 1px 0 oklch(1 0 0 / .25) inset,0 8px 22px -8px oklch(0.5 0.25 295 / .65);cursor:pointer}.ds-btn:hover{background:oklch(0.4 0.21 292)}"
+  },
+  {
+   "name": "Chip",
+   "kind": "chip",
+   "refersTo": "chip",
+   "description": "Quick questions and small navigation.",
+   "html": "<button class=\"ds-chip\">Am I clear to trade?</button>",
+   "css": ".ds-chip{font:560 13px 'Instrument Sans Variable',system-ui,sans-serif;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid oklch(0.87 0.014 295);background:#fff;color:oklch(0.4 0.03 292)}.ds-chip:hover{color:oklch(0.4 0.21 292);border-color:oklch(0.7 0.12 295)}"
+  },
+  {
+   "name": "Input",
+   "kind": "input",
+   "refersTo": "input",
+   "description": "Fields and the Ask bar.",
+   "html": "<input class=\"ds-in\" placeholder=\"Ask Trillion\">",
+   "css": ".ds-in{font:15px 'Instrument Sans Variable',system-ui,sans-serif;min-height:42px;padding:0 12px;border-radius:10px;border:1px solid oklch(0.87 0.014 295);background:#fff;color:oklch(0.21 0.035 292)}.ds-in:focus{outline:none;border-color:oklch(0.47 0.225 293);box-shadow:0 0 0 4px oklch(0.6 0.24 295 / .14)}"
+  },
+  {
+   "name": "Sub-tab strip",
+   "kind": "nav",
+   "refersTo": "subnav",
+   "description": "Screens inside a section.",
+   "html": "<nav class=\"ds-sub\"><a aria-current=\"page\">Journal</a><a>Plan</a><a>Stats</a><a>Goals</a></nav>",
+   "css": ".ds-sub{display:flex;gap:4px;box-shadow:inset 0 -1px 0 oklch(0.925 0.01 295);font:560 15px 'Instrument Sans Variable',system-ui,sans-serif}.ds-sub a{padding:10px 14px 12px;color:oklch(0.5 0.025 292)}.ds-sub a[aria-current]{color:oklch(0.4 0.21 292);box-shadow:inset 0 -2px 0 oklch(0.47 0.225 293)}"
+  },
+  {
+   "name": "Plan gauge",
+   "kind": "custom",
+   "description": "A plan limit as notches.",
+   "html": "<div class=\"ds-n\"><i class=\"on\"></i><i></i><i></i></div>",
+   "css": ".ds-n{display:flex;gap:5px;height:22px;width:240px}.ds-n i{flex:1;border-radius:4px;box-shadow:inset 0 0 0 1px oklch(0.87 0.014 295)}.ds-n i.on{background:oklch(0.47 0.225 293);box-shadow:0 0 12px -2px oklch(0.6 0.24 295 / .7)}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The ultraviolet instrument",
+  "overview": "A porcelain instrument face lit from within by the avatar's violet phosphor. The plan's state leads every screen; expression lives in light, motion and precise detail.",
+  "keyCharacteristics": [
+   "One light source: the breathing avatar",
+   "Engraved scales for limits",
+   "Tabular figures",
+   "Shadow-lifted plates, never nested"
+  ],
+  "rules": [
+   {
+    "name": "One light source",
+    "body": "Violet glow only on live or chosen things.",
+    "section": "colors"
+   },
+   {
+    "name": "Plan colors are fixed",
+    "body": "Green clear, amber wait, red stop, violet is Trillion.",
+    "section": "colors"
+   }
+  ],
+  "dos": [
+   "Lead with the plan's state",
+   "Figures in mono, words in sans"
+  ],
+  "donts": [
+   "Don't nest plates",
+   "Don't use violet for warnings",
+   "No gradient text, decorative glass or kickers"
+  ]
+ }
+}

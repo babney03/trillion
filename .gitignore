@@ -9,3 +9,8 @@ node_modules/
 # Trillion app
 .netlify/
 .cache/
+
+# Python
+__pycache__/
+# Trillion private server bundle
+trillion-app/build/

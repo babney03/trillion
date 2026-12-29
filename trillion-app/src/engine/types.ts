@@ -21,6 +21,8 @@ export interface OrderIntent {
   /** Bars a limit order stays valid after the signal bar. */
   expiryBars: number
   setup: string
+  /** Key prices behind the setup, for the alert (ICC: the daily level that broke and the pullback's extreme). */
+  ref?: { level: number; ext: number }
 }
 
 /** Causal signal function: may only use bars 0..i. */

@@ -18,7 +18,7 @@ const snap: Snapshot = {
         { title: 'Core CPI m/m', currency: 'USD', t: now + 45 * 60_000, impact: 'High', forecast: '0.3%', previous: '0.2%' },
         { title: 'ECB speech', currency: 'EUR', t: now + 10 * 60_000, impact: 'High', forecast: '', previous: '' },
       ] },
-      ipos: { t: now, data: [{ symbol: 'ACME', company: 'Acme Robotics', exchange: 'NASDAQ', price: '18', shares: '', value: '', date: '11/20/2026', status: 'upcoming' }] },
+      ipos: { t: now, data: [{ symbol: 'ACME', company: 'Acme Robotics', price: '18', shares: '', value: '', date: '11/20/2026', status: 'upcoming' }] },
     },
   },
   trends: null,
@@ -69,5 +69,10 @@ describe('assistant: oil', () => {
   it('reads oil headlines from the energy section', () => {
     const s = { ...withOil, intel: { now, sections: { energy: { t: now, data: [{ title: 'OPEC+ extends cuts', link: 'https://x', t: now, source: 'x' }] } } } }
     expect(answer('oil news', s).text).toBe('Latest oil and energy headlines. OPEC+ extends cuts.')
+  })
+  it('points to the research agents and their notes', () => {
+    const r = answer('what is the research agent working on', snap)
+    expect(r.go).toBe('bot')
+    expect(r.text).toMatch(/2:36 pm/)
   })
 })

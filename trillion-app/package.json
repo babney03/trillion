@@ -7,11 +7,15 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "backtest": "tsx scripts/backtest.ts"
+    "backtest": "tsx scripts/backtest.ts",
+    "build:server": "esbuild server/main.ts server/import.ts --bundle --platform=node --target=node22 --format=esm --packages=external --outdir=build --out-extension:.js=.mjs --entry-names=[name] && mv build/main.mjs build/server.mjs",
+    "build:private": "vite build && npm run -s build:server",
+    "start": "node build/server.mjs"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/sora": "^5.3.1",
     "@netlify/blobs": "^8.1.0",
     "lightweight-charts": "^4.2.3",
     "react": "^18.3.1",
@@ -25,6 +29,7 @@
     "@types/react-dom": "^18.3.1",
     "@types/web-push": "^3.6.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",

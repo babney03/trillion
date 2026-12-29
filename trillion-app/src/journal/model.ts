@@ -1,6 +1,9 @@
 /** The trading journal: trades you take yourself, and a note for each day. Pure functions only. */
+import type { EvalRules } from './eval'
+import type { PlanRules, PreCheck } from './plan'
+import type { Goal, GoalTicks } from './goals'
 
-export const SETUP_TAGS = ['ICC', 'Daily bias', 'Sweep', 'Inducement', 'CSD', 'BOS', 'FVG', 'Equal highs/lows', 'News'] as const
+export const SETUP_TAGS = ['ICC', 'Order flow', 'Daily bias', 'Sweep', 'Inducement', 'CSD', 'BOS', 'FVG', 'Equal highs/lows', 'News'] as const
 export const MARKET_PRESETS = ['XAUUSD', 'USOIL', 'BTCUSD', 'NAS100', 'US30', 'SPX500', 'EURUSD', 'GBPUSD'] as const
 
 export interface JTrade {
@@ -9,6 +12,8 @@ export interface JTrade {
   date: string
   /** Local time of the entry, HH:MM, optional. */
   time?: string
+  /** For imported trades: local time of the last exit, HH:MM. */
+  exitTime?: string
   market: string
   side: 'long' | 'short'
   entry?: number
@@ -22,9 +27,16 @@ export interface JTrade {
   levelSwept?: string
   drawTo?: string
   notes?: string
+  /** For imported trades: the account they came from, e.g. "Tradovate prop eval" or "TradeLocker demo 1234". */
+  account?: string
+  /** For imported trades: where they came from. Typed-in trades have none. */
+  source?: TradeSource
   createdAt: number
   updatedAt: number
 }
+
+export const TRADE_SOURCES = ['tradelocker', 'tradovate', 'csv'] as const
+export type TradeSource = (typeof TRADE_SOURCES)[number]
 
 export interface JDay {
   notes: string
@@ -34,6 +46,14 @@ export interface JDay {
 export interface JournalData {
   trades: JTrade[]
   days: Record<string, JDay>
+  /** Prop firm evaluations being tracked (see eval.ts). */
+  evals?: EvalRules[]
+  /** Your trading plan, and the checklists run before trades (see plan.ts). */
+  plan?: PlanRules
+  checks?: PreCheck[]
+  /** Your long term, short term and daily goals, and the daily ticks (see goals.ts). */
+  goals?: Goal[]
+  goalTicks?: GoalTicks
 }
 
 const num = (x: unknown): number | undefined => {
@@ -56,6 +76,7 @@ export function cleanTrade(x: any, now: number): JTrade | null {
     id: typeof x.id === 'string' && /^[\w-]{6,40}$/.test(x.id) ? x.id : `t${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`,
     date: x.date,
     time: typeof x.time === 'string' && /^\d{2}:\d{2}$/.test(x.time) ? x.time : undefined,
+    exitTime: typeof x.exitTime === 'string' && /^\d{2}:\d{2}$/.test(x.exitTime) ? x.exitTime : undefined,
     market,
     side: x.side,
     entry: num(x.entry),
@@ -68,6 +89,8 @@ export function cleanTrade(x: any, now: number): JTrade | null {
     levelSwept: text(x.levelSwept, 120),
     drawTo: text(x.drawTo, 120),
     notes: text(x.notes, 4000),
+    account: text(x.account, 60),
+    source: TRADE_SOURCES.includes(x.source) ? x.source : undefined,
     createdAt: num(x.createdAt) ?? now,
     updatedAt: now,
   }

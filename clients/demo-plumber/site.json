@@ -1,0 +1,209 @@
+{
+  "demo": true,
+  "url": "",
+  "accent": "#b5532a",
+  "house": {
+    "colors": {
+      "siding": "#c9d2cc",
+      "frontdoor": "#b5532a",
+      "van_brand": "#b5532a",
+      "shingle": "#4a5259"
+    },
+    "sign": ["Cedar Valley", "Plumbing & Heating"]
+  },
+  "business": {
+    "name": "Cedar Valley Plumbing & Heating",
+    "schemaType": "Plumber",
+    "phone": "(555) 555-0142",
+    "email": "office@example.com",
+    "city": "Cedar Valley",
+    "state": "",
+    "license": "License number goes here"
+  },
+  "description": "Plumbing and heating repairs in Cedar Valley and nearby towns. Leaks, drains, water heaters and heating.",
+  "film": [
+    {
+      "shot": "dusk",
+      "title": "We fix the part of the house you never see.",
+      "text": "Repairs, drains, water heaters and heating for homes in Cedar Valley and the towns around it.",
+      "cue": "Scroll to open the house"
+    },
+    {
+      "shot": "street",
+      "service": "main-line",
+      "title": "All your water comes in here.",
+      "text": "One valve shuts off the whole house. If something bursts, turn it first, then call us."
+    },
+    {
+      "shot": "heater",
+      "service": "water-heaters",
+      "title": "Half of it goes to be heated.",
+      "text": "Cold water fills the tank and hot water leaves from the top, ready for every tap upstairs."
+    },
+    {
+      "shot": "kitchen",
+      "service": "kitchen",
+      "title": "A drip can hide behind a cupboard door.",
+      "text": "Slow leaks under a sink often go unnoticed until the wood swells. We stop the leak and check what it reached."
+    },
+    {
+      "shot": "heating",
+      "service": "heating",
+      "title": "The boiler runs a loop of its own.",
+      "text": "Hot water goes round every radiator and back. One cold room usually means the loop needs balancing or bleeding."
+    },
+    {
+      "shot": "bathroom",
+      "service": "bathrooms",
+      "title": "Then upstairs, for the shower.",
+      "text": "Pressure, temperature and a good seal around the tub all depend on pipes behind the tile."
+    },
+    {
+      "shot": "drains",
+      "service": "drains",
+      "title": "And everything leaves by one pipe.",
+      "text": "Every sink, tub and toilet shares it. When two drains slow down together, the blockage is usually further along."
+    },
+    {
+      "shot": "morning",
+      "title": "Fixed, tested, and closed up again.",
+      "text": "You get the price in writing before we start, and you see the finished work before we go."
+    }
+  ],
+  "services": [
+    {
+      "id": "bathrooms",
+      "label": "Showers and toilets",
+      "title": "Showers, tubs and toilets",
+      "text": "Running toilets, dripping showers, weak pressure and full fixture swaps.",
+      "signs": "The toilet refills by itself, or there’s a stain on the ceiling below.",
+      "shot": "bathroom",
+      "pin": [-2.95, 4.55, -0.55]
+    },
+    {
+      "id": "kitchen",
+      "label": "Sinks",
+      "title": "Kitchen sinks and disposals",
+      "text": "Leaks under the sink, new faucets, disposals and dishwasher hookups.",
+      "signs": "The cabinet floor is damp, or the disposal hums but won’t turn.",
+      "shot": "sink",
+      "pin": [-2.7, 1.45, -2.9]
+    },
+    {
+      "id": "heating",
+      "label": "Heating",
+      "title": "Boilers and radiators",
+      "text": "No-heat calls, cold radiators, noisy pipes and yearly servicing.",
+      "signs": "One room stays cold, or the boiler keeps switching itself off.",
+      "shot": "heating",
+      "pin": [3.0, 0.85, -3.1]
+    },
+    {
+      "id": "water-heaters",
+      "label": "Water heater",
+      "title": "Water heaters",
+      "text": "Repairs and replacements for tank and tankless heaters, with the old unit taken away.",
+      "signs": "Hot water runs out early, looks rusty, or the tank is wet at the base.",
+      "shot": "heater",
+      "pin": [1.35, -1.3, 2.4]
+    },
+    {
+      "id": "drains",
+      "label": "Drains",
+      "title": "Blocked drains",
+      "text": "Slow sinks, backed-up tubs and main sewer lines, checked by camera when needed.",
+      "signs": "More than one drain is slow, or you hear gurgling when you flush.",
+      "shot": "drains",
+      "pin": [-0.7, 3.0, 3.45]
+    },
+    {
+      "id": "main-line",
+      "label": "Main water line",
+      "title": "Main water lines",
+      "text": "Leak finding, shutoff valves, and line repair between the street and the house.",
+      "signs": "The bill jumps for no reason, or the yard is wet in dry weather.",
+      "shot": "street",
+      "pin": [4.05, -1.2, 3.6]
+    }
+  ],
+  "look": {
+    "title": "Look around the house",
+    "drag": "Drag to turn it.",
+    "text": "Pick the problem you have and we’ll take you to it."
+  },
+  "emergency": {
+    "title": "Water coming in right now?",
+    "steps": [
+      {
+        "title": "Shut off the main valve",
+        "text": "It’s usually where the water pipe enters the house, or at the meter. Turn a round handle clockwise, or a lever a quarter turn."
+      },
+      {
+        "title": "Stay clear of electricity",
+        "text": "Don’t step into water near outlets, appliances or the electrical panel. If you smell gas, leave and call from outside."
+      },
+      {
+        "title": "Call us",
+        "text": "Tell us where the water is and whether it has stopped. We’ll talk you through the next step while we head over."
+      }
+    ]
+  },
+  "visit": {
+    "title": "What happens when you call",
+    "steps": [
+      {
+        "title": "You reach us, even after hours",
+        "text": "We take your name, address and the problem, so you don’t have to explain it twice."
+      },
+      {
+        "title": "You get a price before work starts",
+        "text": "The plumber looks at the job, explains the choices and writes down the cost."
+      },
+      {
+        "title": "We fix it and clean up",
+        "text": "You see the finished work and test it with us before we leave."
+      }
+    ]
+  },
+  "reviews": [],
+  "areas": {
+    "title": "Where we work",
+    "text": "Not sure if you’re in range? Call and ask.",
+    "towns": [
+      "Cedar Valley",
+      "Northfield",
+      "Mill Creek",
+      "Oak Hollow",
+      "Stonebridge",
+      "Lakeview",
+      "Pine Grove",
+      "West End"
+    ]
+  },
+  "faq": [
+    {
+      "q": "Do you answer at night and on weekends?",
+      "a": "Yes. If the team is on another job, our phone assistant takes your details and sends them to the plumber on call."
+    },
+    {
+      "q": "Will I know the price first?",
+      "a": "Yes. You get a written price before any work starts, and nothing is added without asking you."
+    },
+    {
+      "q": "Can you replace a water heater the same day?",
+      "a": "Often, if it’s a common size. Send us a photo of the label on your old tank and we’ll tell you what’s available."
+    },
+    {
+      "q": "Do you work with landlords?",
+      "a": "Yes. We can arrange access with the tenant and send the invoice and photos to you."
+    }
+  ],
+  "hours": [
+    ["Monday to Friday", "7 am to 6 pm"],
+    ["Saturday", "8 am to 2 pm"],
+    ["Emergencies", "Any time"]
+  ],
+  "form": {
+    "action": ""
+  }
+}

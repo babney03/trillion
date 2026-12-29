@@ -3,14 +3,16 @@ import type { TrackState } from '../engine/sim'
 import type { StrategyId } from '../engine/strategies'
 import type { CostPresetId } from '../engine/types'
 
-export type BotMarket = 'BTC' | 'GOLD' | 'OIL'
-export const BOT_MARKETS: BotMarket[] = ['BTC', 'GOLD', 'OIL']
+export type BotMarket = 'BTC' | 'GOLD' | 'OIL' | 'SP500' | 'NAS100'
+export const BOT_MARKETS: BotMarket[] = ['BTC', 'GOLD', 'OIL', 'SP500', 'NAS100']
+/** Markets that start in shadow and move onto paper money only when their live results earn it. */
+export const SHADOW_START: BotMarket[] = ['SP500', 'NAS100']
 export type SourceId = 'hyperliquid' | 'binance' | 'mexc'
 /** Preferred source first. */
-export const SOURCES: Record<BotMarket, SourceId[]> = { BTC: ['hyperliquid', 'binance'], GOLD: ['hyperliquid', 'binance'], OIL: ['hyperliquid', 'mexc'] }
+export const SOURCES: Record<BotMarket, SourceId[]> = { BTC: ['hyperliquid', 'binance'], GOLD: ['hyperliquid', 'binance'], OIL: ['hyperliquid', 'mexc'], SP500: ['hyperliquid'], NAS100: ['hyperliquid'] }
 
 /** Cost model each market is paper-traded under. */
-export const BOT_COSTS: Record<BotMarket, CostPresetId> = { BTC: 'perp', GOLD: 'futures', OIL: 'perp' }
+export const BOT_COSTS: Record<BotMarket, CostPresetId> = { BTC: 'perp', GOLD: 'futures', OIL: 'perp', SP500: 'perp', NAS100: 'perp' }
 
 export const BOT = {
   tfMs: 300_000,
@@ -29,6 +31,8 @@ export const BOT = {
   bucketMinN: 12,
   retuneEveryMs: 7 * 86_400_000,
   retuneDays: 60,
+  /** Feed for strategies that read the daily and 4-hour chart (SCI ICC): 1-hour bars, about 200 days. */
+  hourly: { tfMs: 3_600_000, window: 4800, minBars: 1200 },
 } as const
 
 export interface Incident {
@@ -53,6 +57,8 @@ export interface Track {
   status: 'active' | 'benched'
   /** Trial track: shadow only, never restored to paper money automatically. */
   trial?: boolean
+  /** A version improved in the research lab, run in shadow next to the plain track it came from. */
+  candidate?: { key: string; label: string; note: string; base: string; addedAt: number }
   statusSince: number
   statusWhy: string
   /** One-year backtest at this market's costs: the evidence the track started with. */
@@ -91,6 +97,8 @@ export interface BotState {
   day: { key: number; startEquity: number; halted: boolean }
   tracks: Record<string, Track>
   markets: Record<BotMarket, MarketFeed>
+  /** The 1-hour feed per market, fetched once an hour for strategies that run on hourly bars. */
+  hourly?: Partial<Record<BotMarket, MarketFeed>>
   lastTickAt: number
   lastTickMs: number
   ticks: number
@@ -106,3 +114,15 @@ export interface JournalEntry extends Trade {
   strategy: StrategyId
   equityAfter: number
 }
+
+/** A lab-improved strategy version the research agent asks the bot to shadow. Stored at bot/candidates. */
+export interface Candidate {
+  /** Short unique name, letters, digits and dashes, e.g. "nq-pb-v1". A new version needs a new key. */
+  key: string
+  market: BotMarket
+  strategy: StrategyId
+  params: Params
+  label: string
+  note: string
+}
+export const MAX_CANDIDATES = 6

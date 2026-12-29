@@ -25,7 +25,7 @@ for (const market of BOT_MARKETS) {
     : sanitize(await deepHistory(MARKETS[market], now - days * 86_400_000, now), 300_000).candles
   if (!existsSync(f)) writeFileSync(f, JSON.stringify(c))
   for (const id of STRATEGY_IDS) {
-    const r = runBacktest(c, id, {}, cfgFor(market))
+    const r = runBacktest(c, id, {}, cfgFor(market, id, 300_000))
     const round = (x: number) => Math.round(x * 1000) / 1000
     tracks[`${market}:${id}`] = {
       expR: round(r.all.expectancyR),
