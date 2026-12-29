@@ -54,6 +54,23 @@ npx tsx ../research/lab/scripts/regimes.ts <cacheDir> "ES-1h-yahoo,NQ-1h-yahoo" 
   politics). `regimes.ts` shows each variant per window plus the last 90 days. Add windows
   as events happen, and decide from the news which tags the present resembles.
 
+### Made-up markets that behave like now
+
+`trillion-app/src/engine/synth.ts` builds charts that never happened from real 5-minute bars: it picks the
+60 days most like the last two weeks, cuts them into random pieces a few hours long, keeps each piece at its
+own time of day, and joins them, drifting on average as the last 60 real days did. The coin-flip version
+gives every bar a random direction, so whatever a strategy makes there is luck and costs. From `trillion-app/`:
+
+```bash
+npx tsx scripts/practice.ts <candles.json> NAS100 100 1 6 0 1 > out.json
+```
+
+The arguments are the file of real bars, the market, how many charts, the first seed, hours per piece, 1 for
+coin-flip, and 1 for futures costs. MEXC (`mexcCandles` in `src/data/candles.ts`) has free 5-minute bars for
+`NAS100_USDT` and `SPX500_USDT` from 29 Jan 2026 and `XAU_USDT` from 27 May 2026. Always compare with the
+coin-flip run, and draw a few charts before trusting a score. The pieces are real days reused, so this shows
+the spread of luck, not new evidence about the future; live shadow results still decide.
+
 ### Recipes (these reproduce the logged results)
 
 | Strategy | Params |
