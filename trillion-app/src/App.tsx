@@ -7,7 +7,6 @@ import { IconBot, IconCommand, IconJournal, IconMarkets, IconSettings, Mark } fr
 import { LockScreen, useAppLock } from './ui/Lock'
 import { clearBadge, haptic, isTouch, readLock } from './ui/native'
 import { Palette, type PaletteAction } from './ui/Palette'
-import { Backtest } from './ui/pages/Backtest'
 import { Meme } from './ui/pages/Meme'
 import { Bot } from './ui/pages/Bot'
 import { Command } from './ui/pages/Command'
@@ -25,7 +24,7 @@ const SECTIONS: { id: SectionId; label: string; short?: string; icon: ReactNode;
   { id: 'home', label: 'Home', icon: <IconCommand />, views: [['command', 'Home']] },
   { id: 'markets', label: 'Markets', icon: <IconMarkets />, views: [['markets', 'Prices'], ['intel', 'News'], ['trends', 'Trends']] },
   { id: 'trading', label: 'My trading', short: 'Trading', icon: <IconJournal />, views: [['trades', 'Journal'], ['plan', 'Plan'], ['stats', 'Stats'], ['goals', 'Goals']] },
-  { id: 'lab', label: 'Lab', icon: <IconBot />, views: [['bot', 'Paper bot'], ['meme', 'Meme bot'], ['backtest', 'Backtests']] },
+  { id: 'lab', label: 'Lab', icon: <IconBot />, views: [['bot', 'Paper bot'], ['meme', 'Meme bot']] },
 ]
 const ORDER: View[] = SECTIONS.flatMap((s) => s.views.map(([v]) => v))
 const ALL: View[] = [...ORDER, 'settings']
@@ -266,7 +265,6 @@ function Shell() {
             {tab === 'trends' && <Trends />}
             {tab === 'bot' && <Bot />}
             {tab === 'meme' && <Meme />}
-            {tab === 'backtest' && <Backtest />}
             {TRADE_VIEW[tab] && <Journal view={TRADE_VIEW[tab]!} setView={(v) => go(v === 'journal' ? 'trades' : v)} />}
             {tab === 'settings' && <Settings />}
           </div>

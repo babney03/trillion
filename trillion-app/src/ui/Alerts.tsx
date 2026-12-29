@@ -143,7 +143,6 @@ export function AlertsPanel() {
             {(
               [
                 ['mine', 'Setups from your strategy (paper money)'],
-                ['trials', 'Setups from the other shadow trials'],
                 ['closed', 'Paper trades closing, with the result'],
                 ['evals', 'Prop firm evaluation warnings when trades come in (close to failing, passed)'],
                 ['news', 'Big US news results: the number against the forecast, and which of your markets it is bullish or bearish for'],

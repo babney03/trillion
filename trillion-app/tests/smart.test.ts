@@ -207,7 +207,7 @@ describe('answer routes the thinking questions', () => {
   it('leaves the quick answers alone', () => {
     expect(answer("What's the price of gold?", snap).text).toBe('Gold is at 3,920.7, down 1.60 percent on the day.')
     expect(answer('how is the bot doing', snap).text).toBe("I can't reach the bot right now.")
-    expect(answer('open the backtest tab', snap).go).toBe('backtest')
+    expect(answer('open the bot tab', snap).go).toBe('bot')
     expect(answer('Next news event', snap).text).toMatch(/^Next high-impact US event: CPI m\/m/)
   })
 })

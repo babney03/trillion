@@ -6,7 +6,7 @@ trading command centre.
 ## Trillion (`trillion-app/`)
 
 Live markets, market intel, on-chain trends, a paper-trading bot for gold and
-bitcoin, and a backtester, as an installable web app. Paper trading only.
+bitcoin, as an installable web app. Paper trading only.
 See [`trillion-app/README.md`](trillion-app/README.md).
 
 # Website work for local businesses

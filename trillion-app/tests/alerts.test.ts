@@ -24,7 +24,7 @@ describe('alerts', () => {
   it('respects preferences and never alerts for background strategies', () => {
     expect(wanted(setup, DEFAULT_PREFS)).toBe(true)
     expect(wanted(setup, { ...DEFAULT_PREFS, mine: false })).toBe(false)
-    expect(wanted({ ...setup, strategy: 'pb' }, { ...DEFAULT_PREFS, trials: false })).toBe(false)
+    expect(wanted({ ...setup, strategy: 'pb' }, DEFAULT_PREFS)).toBe(false) // in research
     expect(wanted({ ...setup, strategy: 'ict' }, DEFAULT_PREFS)).toBe(false)
     expect(wanted({ ...setup, kind: 'closed', taken: false }, DEFAULT_PREFS)).toBe(false) // shadow results do not ping
   })

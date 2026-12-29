@@ -49,7 +49,7 @@ describe('assistant', () => {
     expect(answer('when is the next news event', snap).text).toBe('Next high-impact US event: Core CPI m/m, in 45 minutes, forecast 0.3%.')
   })
   it('navigates and lists', () => {
-    expect(answer('open the backtest tab', snap)).toEqual({ text: 'Opening backtest.', go: 'backtest' })
+    expect(answer('open the bot tab', snap)).toEqual({ text: 'Opening bot.', go: 'bot' })
     expect(answer('any upcoming ipos', snap).text).toContain('Acme Robotics on 11/20/2026')
     expect(answer('top movers', snap).text).toContain('NVDA up 7.20 percent')
     expect(answer('trending coins', snap).text).toMatch(/no trending data/)

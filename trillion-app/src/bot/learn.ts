@@ -79,8 +79,8 @@ export function learn(track: Track, trade: Trade, now: number): Lesson[] {
     track.status = 'benched'
     track.statusSince = now
     track.statusWhy = fmt(evidence(track.recent))
-    out.push({ t: now, track: track.id, kind: 'bench', msg: `Benched ${label(track)}: ${track.statusWhy}. It keeps trading in shadow and returns if it recovers.` })
-  } else if (track.status === 'benched' && v === 'positive' && !track.trial) {
+    out.push({ t: now, track: track.id, kind: 'bench', msg: `Benched ${label(track)}: ${track.statusWhy}. It keeps trading in shadow${STRATEGIES[track.strategy].research ? ' for research' : ' and returns if it recovers'}.` })
+  } else if (track.status === 'benched' && v === 'positive' && !track.trial && !STRATEGIES[track.strategy].research) {
     track.status = 'active'
     track.statusSince = now
     track.statusWhy = fmt(evidence(track.recent))

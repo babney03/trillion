@@ -411,6 +411,17 @@ position stay behind on purpose.
 Still to do: the three scheduled agents read and write Netlify Blobs, so they
 need moving before the Netlify site is retired.
 
+## Live strategies, research and study agents (added 2026-12-29)
+
+Only Trillion Liquidity and the VWAP + EMA scalper show in the app, on markets where they trade or have
+traded paper money. The other six (tap, heavy volume, PB inversion, PB session opens, SCI ICC, ICT) carry
+`research: true`: they keep trading in shadow for the research agents and Obsidian, send no alerts (SCI ICC
+on gold keeps its own), and never return to paper money without the owner. The Backtests screen is gone; the
+engine and command-line backtests stay for the agents. Each live strategy has a weekly study agent that runs
+`scripts/study.ts`: winners against losers on facts known at entry, checked on two years of trades from before
+the bot started. A pattern holds only if the older trades agree in both halves by more than two standard
+errors. Ideas are scored only on live trades taken after the day they were written down.
+
 ## Not in this version
 
 Real-money execution. Tracking fomo wallets (removed on 2026-12-24: it needed a

@@ -1,18 +1,20 @@
 import { useMemo, useState } from 'react'
 import { bucketName, evidence } from '../../bot/learn'
+import { onApp } from '../../bot/shown'
 import { MARKETS } from '../../data/candles'
 import { BOT_MARKETS } from '../../bot/types'
-import { STRATEGIES } from '../../engine/strategies'
+import { STRATEGIES, STRATEGY_IDS } from '../../engine/strategies'
 import { Notice, Seg, Skeleton } from '../bits'
 import { LineChart, type Line } from '../Chart'
 import { useData, useNow } from '../data'
 import { ago, fmtPct, fmtPx, fmtR, fmtSigned, fmtUsd, stamp, tone } from '../format'
 import { IconCheck } from '../icons'
 import { AlertsPanel } from '../Alerts'
-import { ResearchPanel } from '../Research'
+import { ResearchPanel, StudiesPanel, useVault } from '../Research'
 
 export function Bot() {
   const d = useData()
+  const vault = useVault()
   const now = useNow(15_000)
   const [filter, setFilter] = useState<'paper' | 'shadow' | 'all'>('paper')
   const [pin, setPin] = useState('')
@@ -29,8 +31,12 @@ export function Bot() {
     )
   }
 
-  const { state: s, journal, config } = payload
-  const tracks = Object.values(s.tracks)
+  const { state: s, config } = payload
+  const tracks = Object.values(s.tracks).filter(onApp)
+  const ids = new Set(tracks.map((t) => t.id))
+  const journal = payload.journal.filter((j) => j.taken || ids.has(j.track))
+  const learned = [...s.lessons].reverse().filter((l) => !l.track || ids.has(l.track)).slice(0, 14)
+  const inResearch = STRATEGY_IDS.filter((id) => STRATEGIES[id].research).length
   const sinceTick = payload.now - s.lastTickAt
   const stalled = s.lastTickAt > 0 && sinceTick > 11 * 60_000
   const status = s.lastTickAt === 0 ? { cls: 'warn', text: 'Starting' } : stalled ? { cls: 'bad', text: 'Stalled' } : s.paused ? { cls: 'warn', text: 'Paused' } : s.day.halted ? { cls: 'warn', text: 'Daily limit reached' } : { cls: 'ok', text: 'Running' }
@@ -81,7 +87,7 @@ export function Bot() {
           <div className="stat"><dt>Shadow trades</dt><dd className="num">{journal.length - taken.length}</dd></div>
           <div className="stat"><dt>Running since</dt><dd className="small" style={{ fontWeight: 500 }}>{stamp(s.createdAt)}</dd></div>
         </dl>
-        {s.curve.length > 2 ? <LineChart lines={curve} height={240} /> : <p className="small muted">The equity curve appears once the first paper trade closes. Your strategy averaged about one trade every three days per market in the backtest, so quiet days are normal.</p>}
+        {s.curve.length > 2 ? <LineChart lines={curve} height={240} /> : <p className="small muted">The equity curve appears once the first paper trade closes. Quiet days are normal.</p>}
       </section>
 
       <section className="section">
@@ -100,7 +106,7 @@ export function Bot() {
                   return (
                     <tr key={t.id}>
                       <td style={{ fontWeight: 560 }}>{t.market}</td>
-                      <td>{STRATEGIES[t.strategy].name}{t.candidate && <span className="tiny faint" style={{ display: 'block' }}>lab version: {t.candidate.label}</span>}</td>
+                      <td>{STRATEGIES[t.strategy].name}</td>
                       <td>
                         <span className={`tag ${o.taken ? 'ok' : ''}`}>{o.taken ? 'paper' : 'shadow'}</span>{' '}
                         <span className={o.side === 'long' ? 'up' : 'down'}>{o.side}</span> {p ? '' : <span className="muted">resting order</span>}
@@ -124,11 +130,11 @@ export function Bot() {
       <section className="section">
         <div className="section-head">
           <h2>Strategy tracks</h2>
-          <span className="small muted">Benched tracks keep trading in shadow and return if their results recover.</span>
+          <span className="small muted">A resting strategy keeps scoring in shadow and returns if its results recover.</span>
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Market</th><th>Strategy</th><th>Status</th><th className="r">1-year backtest</th><th className="r">Since launch</th><th className="r">Paper P&amp;L</th><th>Contexts switched off</th></tr></thead>
+            <thead><tr><th>Market</th><th>Strategy</th><th>Status</th><th className="r">Recent average</th><th className="r">Paper P&amp;L</th><th>Contexts switched off</th></tr></thead>
             <tbody>
               {tracks.map((t) => {
                 const e = evidence(t.recent)
@@ -136,13 +142,11 @@ export function Bot() {
                 return (
                   <tr key={t.id}>
                     <td style={{ fontWeight: 560 }}>{t.market}</td>
-                    <td>{STRATEGIES[t.strategy].name}{t.candidate && <span className="tiny faint" style={{ display: 'block' }}>lab version: {t.candidate.label}</span>}</td>
+                    <td>{STRATEGIES[t.strategy].name}</td>
                     <td className="wrap">
-                      <span className={`tag ${t.status === 'active' ? 'ok' : ''}`}>{t.status === 'active' ? 'Active' : 'Benched'}</span>
-                      <span className="tiny faint" style={{ display: 'block', marginTop: 3 }}>{t.statusWhy}</span>
+                      <span className={`tag ${t.status === 'active' ? 'ok' : ''}`}>{t.status === 'active' ? 'Active' : 'Resting'}</span>
                     </td>
-                    <td className={`num r ${tone(t.seed.expR)}`}>{t.seed.n ? fmtR(t.seed.expR) : '—'}<span className="tiny faint" style={{ display: 'block' }}>{t.seed.n} trades</span></td>
-                    <td className={`num r ${tone(e.n ? e.mean : 0)}`}>{e.n ? fmtR(e.mean) : '—'}<span className="tiny faint" style={{ display: 'block' }}>{t.n} {t.n === 1 ? 'result' : 'results'}</span></td>
+                    <td className={`num r ${tone(e.n ? e.mean : 0)}`}>{e.n ? fmtR(e.mean) : '—'}<span className="tiny faint" style={{ display: 'block' }}>last {e.n} of {t.n}</span></td>
                     <td className={`num r ${tone(t.takenPnl)}`}>{t.takenN ? fmtSigned(t.takenPnl) : '—'}</td>
                     <td className="small muted wrap">{off.length ? off.map(bucketName).join(', ') : '—'}</td>
                   </tr>
@@ -151,14 +155,17 @@ export function Bot() {
             </tbody>
           </table>
         </div>
+        <p className="small muted">{inResearch} more strategies are in research. They trade no paper money and are followed in the research notes below and in Obsidian.</p>
       </section>
+
+      <StudiesPanel vault={vault} />
 
       <div className="cols">
         <section className="section">
           <div className="section-head"><h2>What it has learned</h2></div>
-          {s.lessons.length ? (
+          {learned.length ? (
             <div className="list">
-              {[...s.lessons].reverse().slice(0, 14).map((l, i) => (
+              {learned.map((l, i) => (
                 <div className="row" key={l.t + l.msg + i} style={{ alignItems: 'flex-start' }}>
                   <span className="grow">{l.msg}<span className="tiny faint" style={{ display: 'block', marginTop: 2 }}>{stamp(l.t)}</span></span>
                 </div>
@@ -209,7 +216,7 @@ export function Bot() {
                   <tr key={j.id}>
                     <td className="num small">{stamp(j.exitT + 300_000)}</td>
                     <td style={{ fontWeight: 560 }}>{j.market}</td>
-                    <td>{STRATEGIES[j.strategy].name}{j.track.includes('@') && <span className="tiny faint"> (lab)</span>}</td>
+                    <td>{STRATEGIES[j.strategy].name}</td>
                     <td className={j.side === 'long' ? 'up' : 'down'}>{j.side}</td>
                     <td className="num r">{fmtPx(j.entry, MARKETS[j.market].decimals)}</td>
                     <td className="num r">{fmtPx(j.exit, MARKETS[j.market].decimals)}</td>
@@ -228,8 +235,8 @@ export function Bot() {
       </section>
 
       <section className="section">
-        <div className="section-head"><h2>Research and backtest lab</h2></div>
-        <ResearchPanel />
+        <div className="section-head"><h2>Research</h2></div>
+        <ResearchPanel vault={vault} />
       </section>
 
       <section className="section">
@@ -242,7 +249,7 @@ export function Bot() {
         <div className="prose small" style={{ display: 'grid', gap: 8 }}>
           <p>Risk per trade is {(config.riskPct * 100).toFixed(1)}% of equity, with a {(config.dailyLossPct * 100).toFixed(0)}% daily loss limit and one position per market.</p>
           <p>Costs: {BOT_MARKETS.map((m) => `${MARKETS[m].name.toLowerCase()} as a ${config.costs[m]?.label.toLowerCase() ?? 'perp'}`).join('; ')}. A trade is skipped when its worst-case costs exceed {Math.round((config.costs.BTC?.maxCostR ?? 0.25) * 100)}% of its risk. If you will trade somewhere dearer, these results flatter it.</p>
-          <p>Starting status of each track comes from a {config.seed.days}-day backtest ({config.seed.source}, to {config.seed.asOf}). Fills are simulated from 5-minute bars: if a bar touches both stop and target, the stop is assumed first.</p>
+          <p>Fills are simulated from 5-minute bars: if a bar touches both stop and target, the stop is assumed first.</p>
         </div>
         {config.controls && (
           <form className="ask" style={{ maxWidth: 420 }} onSubmit={(e) => (e.preventDefault(), control(s.paused ? 'resume' : 'pause'))}>
