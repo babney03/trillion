@@ -1734,3 +1734,81 @@
   margin: 14px 0 0;
   color: var(--ink-2);
 }
+
+/* ── Plans ─────────────────────────────────────────────────────────── */
+.locked {
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--ink);
+  background: var(--film);
+  padding: 0.9rem 1rem;
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+.locked p {
+  margin: 0;
+}
+.warn {
+  border-left: 4px solid var(--caution);
+  background: var(--caution-wash);
+  padding: 0.6rem 0.8rem;
+  margin: 0.6rem 0;
+}
+.plan__pick {
+  border: 0;
+  padding: 0;
+  margin: 0.8rem 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.plan__pick legend {
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+.plan__opt {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.plan__opt:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.plan__opt span {
+  display: grid;
+}
+.plan__opt small {
+  color: var(--ink-3);
+}
+.plan__n {
+  max-width: 9rem;
+}
+.plan__total {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0.6rem 0;
+}
+.plan__total small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+@media print {
+  .app--draft .doc::before {
+    content: "Draft preview. Not issued.";
+    display: block;
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 2px solid #000;
+    padding: 0.4rem;
+    margin-bottom: 1rem;
+  }
+}

@@ -5,6 +5,17 @@ export interface Account {
   verified: boolean;
   reminders: boolean;
   emailReady: boolean; // the server can send email
+  plan?: AccountPlan | null;
+  billingReady?: boolean; // card payments are switched on
+}
+
+export interface AccountPlan {
+  kind: "keeper-year" | "keeper-month" | "fleet-year";
+  name: string;
+  vessels: number;
+  paidUntil: string;
+  active: boolean;
+  canRenew: boolean;
 }
 
 export class ApiError extends Error {

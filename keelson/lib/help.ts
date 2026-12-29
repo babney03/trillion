@@ -526,12 +526,32 @@ export const articles: Article[] = [
       { list: [
         "Draft: free. Find your class, answer the questions, and preview your full manual. No account needed.",
         "Keeper, yearly: $300 per vessel per year. Issue and print your manual, keep every record, have crew sign off on their own phones, and get reminders for everything that comes due.",
-        "Keeper, monthly: $30 per vessel per month. The same, and you can cancel any month.",
+        "Keeper, monthly: $30 per vessel per month. The same, paid a month at a time, so you can stop whenever you like.",
         "Fleet: $1,500 per year for up to 10 vessels, then $150 for each vessel after 10. Consultants can use it for their clients' boats.",
       ] },
       "Hands-on help setting up, or an audit on board, comes from independent marine consultants, who charge separately.",
     ],
-    related: ["more-than-one-boat", "client-files"],
+    related: ["paying", "more-than-one-boat", "client-files"],
+  },
+  {
+    slug: "paying",
+    keywords: "pay card square renew renewal receipt invoice billing plan expired ended",
+    cat: "plans",
+    title: "Paying and renewing",
+    summary: "Pay by card through Square. Renew near the end of each term.",
+    body: [
+      { steps: [
+        "Create a free account, or sign in. Your plan is tied to your account, so it works on every device you sign in to.",
+        "Go to Boat, then Your plan.",
+        "Choose Keeper yearly, Keeper monthly or Fleet, and how many vessels.",
+        "Tap Pay with Square and pay on Square's secure page. Keelson never sees your card.",
+        "Square sends you back to Keelson, and your plan turns on. Square emails you a receipt.",
+      ] },
+      "Plans don't renew on their own, so there are no surprise charges. In the last 60 days of a year (or the last 10 days of a month), a Renew button appears under Your plan. Renewing early adds the new term to the end of the current one, so you don't lose any days.",
+      "If a plan runs out, nothing is deleted. You can still open and read everything, and renewing turns logging, issuing and crew sign-off back on.",
+      { note: "To add boats or change plan part way through a term, contact us under \u201cPlans and billing\u201d and we'll sort it out." },
+    ],
+    related: ["pricing", "more-than-one-boat"],
   },
 
   /* ── Something's not right ───────────────────────────────────── */

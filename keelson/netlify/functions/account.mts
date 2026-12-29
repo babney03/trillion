@@ -36,6 +36,14 @@ export default async (req: Request) => {
   }
   const { blobs } = await photos().list({ prefix: `u/${user.id}/` });
   for (const b of blobs) await photos().delete(b.key);
+  // Checkouts they started. Square keeps its own record of any payment.
+  const { blobs: checkouts } = await misc().list({ prefix: "checkout/" });
+  for (const b of checkouts) {
+    const c = (await misc().get(b.key, { type: "json" })) as { userId?: string; orderId?: string } | null;
+    if (c?.userId !== user.id) continue;
+    if (c.orderId) await misc().delete(`checkout-order/${c.orderId}`);
+    await misc().delete(b.key);
+  }
   await users().delete(`email/${sha256(user.email)}`);
   await users().delete(`user/${user.id}`);
   return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });

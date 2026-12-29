@@ -4,6 +4,7 @@
 // link the master sends them once they've been walked through the boat.
 
 import { useState } from "react";
+import { usePlan } from "./Plan";
 import type { Account } from "@/lib/account";
 import { KeelsonState, Vessel, Crew, formatDate } from "@/lib/store";
 import { SignoffItem, createSignoff, cancelSignoff, signLink, signedTime } from "@/lib/signoffs";
@@ -34,7 +35,8 @@ export default function CrewSignoff({
     .filter((r) => r.kind === "familiarization" && r.vesselId === vessel.id && r.title === crew.name)
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   const waiting = links.find((l) => l.crewId === crew.id && l.vesselId === vessel.id && l.status === "waiting");
-  const canSend = !!account && !state.sample;
+  const plan = usePlan();
+  const canSend = !!account && !state.sample && plan.paid;
   const first = crew.name.split(" ")[0];
 
   const create = async () => {
@@ -156,6 +158,12 @@ export default function CrewSignoff({
             </button>
           </div>
         </div>
+      )}
+
+      {!state.sample && !plan.paid && step === "idle" && (
+        <button className="btn btn--small btn--quiet" onClick={plan.showPlans}>
+          Send sign-off link (Keeper)
+        </button>
       )}
 
       {err && (

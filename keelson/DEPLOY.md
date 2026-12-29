@@ -30,6 +30,21 @@ Everything since the last production deploy (December 25, 2026), all tested on p
 | `RESEND_API_KEY`, `KEELSON_FROM_EMAIL` | Turns on all emails (reminders, password reset, verification) | Needs a domain |
 | `KEELSON_SUPPORT_EMAIL` | Where help centre messages are emailed | Needs email set up |
 | `KEELSON_S3_*` | Moves storage to Canada (see README) | Optional |
+| `KEELSON_SQUARE_TOKEN` | Turns on card payments (Square production access token) | Needed for payments |
+| `KEELSON_SQUARE_WEBHOOK_KEY` | Square webhook signature key, so payments switch plans on even if the buyer closes the page | Needed for payments |
+| `KEELSON_SQUARE_LOCATION_ID` | Which Square location gets the money (default: the first active Canadian location) | Optional |
+| `KEELSON_SQUARE_ENV` | `sandbox` for testing; leave unset for real payments | Optional |
+
+## Turning on Square payments (owner, about 15 minutes)
+Do this **before** the next production deploy, because variables only take effect at a deploy.
+1. Go to developer.squareup.com and sign in with the Square account. Create an application called "Keelson".
+2. Open the app, switch to **Production**, and copy the **Production access token**.
+3. In Netlify (Site configuration → Environment variables), add `KEELSON_SQUARE_TOKEN` with that token. Mark it secret. Don't paste it anywhere else.
+4. Back in Square: Webhooks → Subscriptions → Add subscription. Use production, URL `https://keelson-sms.netlify.app/api/billing/webhook` (or the new domain later), events `payment.created` and `payment.updated`.
+5. Copy the subscription's **Signature key** into Netlify as `KEELSON_SQUARE_WEBHOOK_KEY`.
+6. If the domain changes later, update the webhook URL in Square. The key is checked against that exact URL.
+
+How it works: the price is worked out on the server, Square takes the card, and the plan turns on once Keelson has checked the payment with Square. A payment only counts once. Plans don't auto-renew; the app shows Renew near the end of each term. Free: drafting and preview. Paid: issuing, printing and Word, the inspection pack, records, photos, crew sign-off, and reminder emails and calendar. The sample vessel is always unlocked.
 
 Changing a variable takes effect at the next deploy.
 

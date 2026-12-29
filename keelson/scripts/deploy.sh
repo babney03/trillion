@@ -14,6 +14,7 @@ NL="npx -y netlify-cli@latest"
 
 echo "== Type check and build"
 npx tsc --noEmit
+npx tsc --noEmit --allowImportingTsExtensions --module nodenext --moduleResolution nodenext --target es2022 --strict --skipLibCheck --types node netlify/functions/*.mts
 npm run build >/dev/null
 test -f out/index.html && test -f out/help/index.html
 

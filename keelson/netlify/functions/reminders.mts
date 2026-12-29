@@ -2,6 +2,7 @@
 import type { Config } from "@netlify/functions";
 import { users, data, emailReady, sendEmail, unsubscribeLink, siteUrl, User } from "../lib/server.mts";
 import { composeReminder } from "../lib/reminders.mts";
+import { planActive } from "../lib/billing.mts";
 import type { KeelsonState } from "../../lib/store.ts";
 
 export default async () => {
@@ -15,7 +16,7 @@ export default async () => {
   const { blobs } = await users().list({ prefix: "user/" });
   for (const b of blobs) {
     const user = (await users().get(b.key, { type: "json" })) as User | null;
-    if (!user || !user.verified || !user.reminders || user.lastReminder === today) continue;
+    if (!user || !user.verified || !user.reminders || !planActive(user) || user.lastReminder === today) continue;
     checked++;
     const saved = (await data().get(`state/${user.id}`, { type: "json" })) as { state: KeelsonState } | null;
     if (!saved?.state) continue;

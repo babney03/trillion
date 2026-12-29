@@ -8,8 +8,10 @@ import type { Account } from "./account";
 import { uploadPending } from "./photos";
 
 export function usePhotoSync(account: Account | null, sample: boolean) {
+  const active = !!account?.plan?.active;
   useEffect(() => {
-    if (!account || sample) return;
+    // Photos stay on the device until there's a plan, then upload.
+    if (!account || !active || sample) return;
     const run = () => void uploadPending();
     run();
     window.addEventListener("keelson:photos", run);
@@ -20,5 +22,5 @@ export function usePhotoSync(account: Account | null, sample: boolean) {
       window.removeEventListener("online", run);
       clearInterval(id);
     };
-  }, [account, sample]);
+  }, [account, active, sample]);
 }

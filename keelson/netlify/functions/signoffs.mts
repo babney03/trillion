@@ -1,5 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { guard, json, fail, currentUser, readJson } from "../lib/server.mts";
+import { planActive } from "../lib/billing.mts";
 import { signoffs, newToken, ownerKey, tokenKey, listFor, ownerView, expired, LINK_DAYS, MAX_OPEN, Signoff, SignoffContent } from "../lib/signoff.mts";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -36,6 +37,7 @@ export default async (req: Request) => {
   if (!body) return fail("That request couldn't be read.");
 
   if (body.action === "create") {
+    if (!planActive(cur.user)) return fail("Crew sign-off is part of Keeper. Start a plan to send links.", 402);
     const content = cleanContent(body.content);
     const crewName = str(body.crewName, 120);
     const vesselId = str(body.vesselId, 40);

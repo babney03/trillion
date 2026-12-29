@@ -18,6 +18,8 @@ import { deletePhotos, deletePhotoLocal, photosForBackup, restorePhotos } from "
 import { useSignoffs } from "@/lib/useSignoffs";
 import type { SignoffItem } from "@/lib/signoffs";
 import InspectionPack from "./InspectionPack";
+import PlanPanel, { PlanContext, Locked, usePlan } from "./Plan";
+import { isPaid } from "@/lib/plan";
 import { downloadDocx } from "@/lib/docx";
 import { buildCalendar, downloadCalendar } from "@/lib/ics";
 import { coreItems } from "@/lib/upkeep";
@@ -114,9 +116,15 @@ export default function KeelsonApp() {
   }
 
   const cls = vesselClass(vessel);
+  const paid = isPaid(state, account);
+  const showPlans = () => {
+    go("boat");
+    setTimeout(() => document.getElementById("plan")?.scrollIntoView({ block: "start" }), 60);
+  };
 
   return (
-    <div className="app">
+    <PlanContext.Provider value={{ paid, showPlans }}>
+    <div className={paid ? "app" : "app app--draft"}>
       <header className="bar no-print">
         <Brand />
         <div className="bar__vessel">
@@ -192,6 +200,7 @@ export default function KeelsonApp() {
             links={signoffs.items}
             setLinks={signoffs.setItems}
           >
+            <PlanPanel state={state} account={account} setAccount={setAccount} />
             <AccountPanel account={account} sync={sync} onSignedIn={signedIn} onSignedOut={signedOut} setAccount={setAccount} />
           </Boat>
         )}
@@ -202,6 +211,7 @@ export default function KeelsonApp() {
         )}
       </main>
     </div>
+    </PlanContext.Provider>
   );
 }
 
@@ -381,6 +391,7 @@ function Today({
   sync: SyncStatus;
   onAction: (tab: string, kind?: RecordKind, preset?: string) => void;
 }) {
+  const plan = usePlan();
   const items = useMemo(() => dueItems(state, vessel, new Date(), { cloud: !!account && sync === "synced" }), [state, vessel, account, sync]);
   const doneToday = state.records.filter((r) => r.vesselId === vessel.id && r.date === today());
   const cls = vesselClass(vessel);
@@ -436,7 +447,7 @@ function Today({
                 </span>
               </div>
               {i.upkeepId && i.level !== "ok" && (
-                <button className="btn btn--small" onClick={() => markUpkeepDone(update, vessel, i.upkeepId!, state.company.shipManager)}>
+                <button className="btn btn--small" onClick={() => (plan.paid ? markUpkeepDone(update, vessel, i.upkeepId!, state.company.shipManager) : plan.showPlans())}>
                   Mark done
                 </button>
               )}
@@ -483,6 +494,7 @@ function Today({
         <button
           className="btn"
           onClick={() => {
+            if (!plan.paid) return plan.showPlans();
             const events = calendarEvents(state, vessel);
             const slug = (vessel.name || "vessel").toLowerCase().replace(/[^a-z0-9]+/g, "-");
             downloadCalendar(buildCalendar(events, `Keelson: ${vessel.name || "Vessel"}`), `keelson-${slug}-reminders.ics`);
@@ -1048,6 +1060,7 @@ function Hazards({ vessel, update }: { vessel: Vessel; update: Update }) {
 /* ── Manual ────────────────────────────────────────────────────────── */
 
 function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: Vessel; update: Update }) {
+  const { paid } = usePlan();
   const [note, setNote] = useState("");
   const [by, setBy] = useState(state.company.shipManager);
   const vrevs = revisionsFor(state, vessel.id);
@@ -1087,6 +1100,15 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
         <h1 className="screen__h1">SMS manual</h1>
         <p className="muted">Built from your answers, crew and hazard register. Edit those and the manual follows.</p>
       </div>
+      {!paid ? (
+        <section className="panel no-print">
+          <h2>Issue your manual</h2>
+          <p className="muted">
+            This is your full draft. Read it through, and change your answers, crew or hazards until it matches how {vessel.name || "the vessel"} works.
+          </p>
+          <Locked what="Issuing, printing and opening the manual in Word" />
+        </section>
+      ) : (
       <section className="panel no-print">
         <h2>{next === 1 ? "Issue revision 1" : `Issue revision ${next}`}</h2>
         <p className="muted">
@@ -1131,12 +1153,16 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
         </div>
         <p className="fine">The Word copy is for editing wording or adding your own pages. Keelson keeps its own copy; changes made in Word don&rsquo;t come back into the app.</p>
       </section>
+      )}
       <section className="panel no-print" aria-labelledby="pack-h">
         <h2 id="pack-h">Inspection pack</h2>
         <p className="muted">
           One document with everything an inspector asks for: the manual, every record in the period you choose, your documents and equipment, and your
           crew&rsquo;s certificates.
         </p>
+        {!paid ? (
+          <Locked what="The inspection pack" />
+        ) : (
         <form
           className="form-grid form-grid--rev"
           onSubmit={(e) => {
@@ -1159,6 +1185,7 @@ function ManualScreen({ state, vessel, update }: { state: KeelsonState; vessel: 
             Prepare the pack
           </button>
         </form>
+        )}
       </section>
       <div ref={docRef}>
         <Manual state={state} vessel={vessel} />
@@ -1195,6 +1222,7 @@ function Records({
     }
   }, [intent, clearIntent]);
 
+  const { paid } = usePlan();
   const list = state.records.filter((r) => r.vesselId === vessel.id && r.kind === kind).sort((a, b) => b.date.localeCompare(a.date));
 
   const save = (r: LogRecord) => {
@@ -1230,7 +1258,7 @@ function Records({
       </div>
 
       <div className="actions no-print">
-        {!open && (
+        {!open && paid && (
           <button className="btn btn--ink" onClick={() => setOpen(true)}>
             New {kindLabels[kind].toLowerCase().replace(/s$/, "")} record
           </button>
@@ -1244,7 +1272,9 @@ function Records({
 
       {kind === "drill" && <DrillCadence state={state} vessel={vessel} />}
 
-      {open && <RecordForm key={kind + (preset ?? "")} kind={kind} preset={preset} state={state} vessel={vessel} onSave={save} onCancel={() => setOpen(false)} />}
+      {!paid && <Locked what="Keeping records" />}
+
+      {open && paid && <RecordForm key={kind + (preset ?? "")} kind={kind} preset={preset} state={state} vessel={vessel} onSave={save} onCancel={() => setOpen(false)} />}
 
       <section className="records" aria-label={kindLabels[kind]}>
         <h2 className="print-only">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePlan } from "./Plan";
 import { KeelsonState, Vessel, LogRecord, uid, today, addMonths, formatDate, upkeepContext } from "@/lib/store";
 import {
   UpkeepItem,
@@ -50,6 +51,7 @@ function dueState(due: string): "overdue" | "soon" | "ok" | "none" {
 }
 
 export default function UpkeepPanel({ state, vessel, update }: { state: KeelsonState; vessel: Vessel; update: Update }) {
+  const plan = usePlan();
   const [adding, setAdding] = useState(false);
   const [custom, setCustom] = useState("");
   const setItem = (id: string, patch: Partial<UpkeepItem>) =>
@@ -113,7 +115,7 @@ export default function UpkeepPanel({ state, vessel, update }: { state: KeelsonS
                       </label>
                     </div>
                     <div className="upkeep__actions">
-                      <button className="btn btn--small" disabled={!u.due} onClick={() => markUpkeepDone(update, vessel, u.id, state.company.shipManager)}>
+                      <button className="btn btn--small" disabled={!u.due} onClick={() => (plan.paid ? markUpkeepDone(update, vessel, u.id, state.company.shipManager) : plan.showPlans())}>
                         Mark done
                       </button>
                       {u.lastDone && <span className="muted small">Last done {formatDate(u.lastDone)}</span>}

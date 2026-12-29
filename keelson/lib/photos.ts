@@ -71,7 +71,7 @@ export async function uploadPending(): Promise<void> {
     const rows = (await allPhotos()).filter((r) => !r.uploaded);
     for (const r of rows) {
       const res = await send(`/api/photo?id=${r.id}`, { method: "PUT", body: r.blob, headers: { "Content-Type": "image/jpeg" } });
-      if (res.status === 401) break;
+      if (res.status === 401 || res.status === 402) break; // signed out, or no plan: keep it on the device for now
       if (res.ok) await tx("readwrite", (s) => s.put({ ...r, uploaded: true }));
     }
   } catch {

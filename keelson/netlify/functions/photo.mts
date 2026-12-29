@@ -1,5 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { guard, fail, json, currentUser, photos } from "../lib/server.mts";
+import { planActive } from "../lib/billing.mts";
 
 const MAX_BYTES = 2_500_000;
 const MAX_PHOTOS = 3000;
@@ -37,6 +38,7 @@ export default async (req: Request) => {
     return json({ ok: true });
   }
 
+  if (!planActive(cur.user)) return fail("Keeping photos online is part of Keeper.", 402);
   const buf = new Uint8Array(await req.arrayBuffer());
   if (buf.length === 0 || buf.length > MAX_BYTES) return fail("That photo is too big.", 413);
   const type = isImage(buf);

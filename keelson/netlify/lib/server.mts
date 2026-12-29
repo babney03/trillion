@@ -2,6 +2,8 @@
 // request checks and email. Runs in Netlify Functions; data in Netlify Blobs.
 
 import { store } from "./kv.mts";
+import { publicPlan, squareReady } from "./billing.mts";
+import type { Plan, Payment } from "./billing.mts";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash, createHmac } from "node:crypto";
 import { promisify } from "node:util";
 
@@ -17,6 +19,8 @@ export interface User {
   reminders: boolean;
   sessions: string[]; // hashes of live session tokens
   lastReminder?: string; // ISO date of the last reminder email
+  plan?: Plan; // the paid plan, if they've ever paid
+  payments?: Payment[]; // newest first
 }
 
 export const users = () => store("keelson-users");
@@ -140,6 +144,8 @@ export const publicAccount = (u: User) => ({
   verified: u.verified,
   reminders: u.reminders,
   emailReady: emailReady(),
+  plan: publicPlan(u),
+  billingReady: squareReady(),
 });
 
 // ── Email (Resend) ──────────────────────────────────────────────────

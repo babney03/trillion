@@ -45,8 +45,11 @@ try {
   ok("read records back", (await call("/api/state")).body?.state?.vessels?.[0]?.name === "Smoke");
   const jpg = new Uint8Array(1200);
   jpg.set([0xff, 0xd8, 0xff, 0xe0]);
-  ok("upload photo", (await call("/api/photo?id=smoketest01", "PUT", undefined, jpg, "image/jpeg")).status === 201);
-  ok("read photo back", (await call("/api/photo?id=smoketest01")).body?.byteLength === 1200);
+  ok("photo upload locked without a plan", (await call("/api/photo?id=smoketest01", "PUT", undefined, jpg, "image/jpeg")).status === 402);
+  const bill = await call("/api/billing");
+  ok("billing answers, no plan on a new account", bill.status === 200 && bill.body?.account?.plan === null);
+  console.log(`   card payments switched on: ${bill.body?.account?.billingReady ? "yes" : "no"}`);
+  ok("crew sign-off locked without a plan", (await call("/api/signoffs", "POST", { action: "create" })).status === 402);
   ok("contact form checks input", (await call("/api/contact", "POST", { email: "not-an-email", message: "smoke test, not stored" })).status === 400);
   ok("inbox closed to non-owners", (await call("/api/contact")).status === 404);
 } finally {
