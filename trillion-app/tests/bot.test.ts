@@ -127,6 +127,24 @@ describe('upgrades', () => {
     expect(state.tracks['GOLD:tap']).toMatchObject({ status: 'benched', trial: true })
     expect(JSON.stringify(state.tracks['GOLD:liquidity'])).toBe(before)
   })
+  it('the heavy volume strategy joins an existing bot on its own, in shadow, and is never re-tuned', async () => {
+    const state = initState(T0)
+    for (const m of BOT_MARKETS) delete state.tracks[`${m}:liqvol`]
+    const before = JSON.stringify(state.tracks)
+    expect(ensureTracks(state, T0)).toEqual(BOT_MARKETS.map((m) => `${m}:liqvol`))
+    for (const m of BOT_MARKETS) {
+      expect(state.tracks[`${m}:liqvol`]).toMatchObject({ status: 'benched', trial: true })
+      delete state.tracks[`${m}:liqvol`]
+    }
+    expect(JSON.stringify(state.tracks)).toBe(before)
+
+    ensureTracks(state, T0)
+    for (const t of Object.values(state.tracks)) t.lastRetuneAt = t.strategy === 'liqvol' ? 0 : T0
+    let asked = 0
+    const deps: Deps = { now: () => T0 + M5, candles: async () => [], history: async () => (asked++, []) }
+    expect(await maybeRetune(state, deps)).toBe(false)
+    expect(asked).toBe(0)
+  })
   it('index markets start in shadow, even the owner strategy', () => {
     const t = initState(T0).tracks
     expect(t['NAS100:liquidity'].status).toBe('benched')

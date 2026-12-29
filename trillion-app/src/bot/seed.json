@@ -19,6 +19,14 @@
       "oosExpR": 1.647,
       "oosN": 2
     },
+    "BTC:liqvol": {
+      "expR": 0.445,
+      "n": 33,
+      "winRate": 0.455,
+      "netPct": 15.196,
+      "oosExpR": 1.265,
+      "oosN": 10
+    },
     "BTC:pb": {
       "expR": -0.344,
       "n": 23,
@@ -67,6 +75,14 @@
       "oosExpR": -0.459,
       "oosN": 2
     },
+    "GOLD:liqvol": {
+      "expR": 0.161,
+      "n": 49,
+      "winRate": 0.367,
+      "netPct": 12.024,
+      "oosExpR": -0.039,
+      "oosN": 15
+    },
     "GOLD:pb": {
       "expR": 0.672,
       "n": 61,
@@ -114,6 +130,14 @@
       "netPct": -3.108,
       "oosExpR": -1.201,
       "oosN": 2
+    },
+    "OIL:liqvol": {
+      "expR": -0.114,
+      "n": 25,
+      "winRate": 0.32,
+      "netPct": -3.091,
+      "oosExpR": 0.303,
+      "oosN": 5
     },
     "OIL:pb": {
       "expR": -0.37,

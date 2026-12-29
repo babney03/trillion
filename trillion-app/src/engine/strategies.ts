@@ -15,7 +15,7 @@ import {
 } from './structure'
 import { nyClock } from './time'
 
-export type StrategyId = 'liquidity' | 'tap' | 'pb' | 'pbopen' | 'icc' | 'ict' | 'scalper'
+export type StrategyId = 'liquidity' | 'tap' | 'liqvol' | 'pb' | 'pbopen' | 'icc' | 'ict' | 'scalper'
 
 export interface StrategyDef {
   id: StrategyId
@@ -28,6 +28,8 @@ export interface StrategyDef {
   warmup: number
   /** Trial strategies trade in shadow only: the bot never puts paper money on them automatically. */
   trial?: boolean
+  /** Keeps its tested settings: the bot's weekly re-tune leaves it alone. */
+  fixed?: boolean
   /** Bar size the bot runs this strategy on, when not 5 minutes (it gets its own longer price feed). */
   tfMs?: number
   /** Longest a trade may stay open, when longer than the default hold limit. */
@@ -421,6 +423,45 @@ function prepareTap(c: Candle[], p: Params, tfMs = M5): SignalFn {
   }
 }
 
+/**
+ * Each bar's volume against the usual volume at that New York time of day: the median of the same
+ * five minutes over the last `days` days, not counting the bar itself. 0 until there are five days.
+ */
+function relVolume(c: Candle[], days: number): Float64Array {
+  const out = new Float64Array(c.length)
+  const seen = new Map<number, number[]>()
+  for (let i = 0; i < c.length; i++) {
+    const min = nyClock(c[i].t).min
+    let past = seen.get(min)
+    if (!past) seen.set(min, (past = []))
+    if (past.length >= 5) {
+      const usual = [...past].sort((x, y) => x - y)[past.length >> 1]
+      out[i] = usual > 0 ? c[i].v / usual : 0
+    }
+    past.push(c[i].v)
+    if (past.length > days) past.shift()
+  }
+  return out
+}
+
+/**
+ * Trial: Trillion Liquidity's own signals, kept only when the sweep happened on heavy volume: the
+ * busiest bar at the extreme of the move (that bar or either neighbour, within the last 4 hours)
+ * traded at least `volMult` times what is usual for that time of day.
+ */
+function prepareHeavyVolume(c: Candle[], p: Params, tfMs = M5): SignalFn {
+  const base = prepareLiquidity(c, p, tfMs)
+  const rel = relVolume(c, p.volDays)
+  return (i) => {
+    const o = base(i)
+    if (!o) return null
+    let e = i
+    for (let j = Math.max(0, i - 48); j <= i; j++) if (o.side === 'long' ? c[j].l < c[e].l : c[j].h > c[e].h) e = j
+    const busiest = Math.max(rel[Math.max(0, e - 1)], rel[e], rel[Math.min(i, e + 1)])
+    return busiest >= p.volMult ? { ...o, setup: `${o.setup}:vol` } : null
+  }
+}
+
 /** ICT session model: killzone only, session liquidity, MSS + FVG, 2R. */
 function prepareICT(c: Candle[], p: Params): SignalFn {
   const a = atr(c)
@@ -542,6 +583,32 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
     warmup: 1500,
     trial: true,
     prepare: prepareTap,
+  },
+  liqvol: {
+    id: 'liqvol',
+    name: 'Liquidity, heavy volume (trial)',
+    blurb: 'Same setup as Trillion Liquidity, taken only when the liquidity sweep happened on heavy volume: at least 1.5 times what is normal for that time of day over the last 10 days. Target 2.5R. On trial: shadow only.',
+    defaults: {
+      htfPivot: 2,
+      mtfPivot: 3,
+      ltfPivot: 2,
+      sweepLookback: 36,
+      fvgEntry: 0.5,
+      minFvgAtr: 0.1,
+      stopBufAtr: 0.1,
+      minStopAtr: 0.5,
+      maxStopAtr: 4,
+      rr: 2.5,
+      expiryBars: 12,
+      dailyBias: 1,
+      volMult: 1.5,
+      volDays: 10,
+    },
+    grid: { rr: [2, 2.5, 3], volMult: [1.25, 1.5, 2] },
+    warmup: 1500,
+    trial: true,
+    fixed: true,
+    prepare: prepareHeavyVolume,
   },
   pb: {
     id: 'pb',

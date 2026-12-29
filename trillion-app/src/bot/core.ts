@@ -450,10 +450,11 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
 export async function maybeRetune(state: BotState, deps: Deps): Promise<boolean> {
   if (!deps.history) return false
   const now = deps.now()
-  // Lab candidates keep the settings the lab gave them; markets with no deep history, and strategies on
+  // Lab candidates keep the settings the lab gave them, and fixed strategies the ones they were tested
+  // with; markets with no deep history, and strategies on
   // hourly bars (the re-tune history is 5-minute), are not re-tuned.
   const due = Object.values(state.tracks)
-    .filter((t) => !t.candidate && tfOf(t.strategy) === BOT.tfMs && (MARKETS[t.market].binance || MARKETS[t.market].mexc) && now - t.lastRetuneAt >= BOT.retuneEveryMs)
+    .filter((t) => !t.candidate && !STRATEGIES[t.strategy].fixed && tfOf(t.strategy) === BOT.tfMs && (MARKETS[t.market].binance || MARKETS[t.market].mexc) && now - t.lastRetuneAt >= BOT.retuneEveryMs)
     .sort((a, b) => a.lastRetuneAt - b.lastRetuneAt)[0]
   if (!due) return false
   due.lastRetuneAt = now
