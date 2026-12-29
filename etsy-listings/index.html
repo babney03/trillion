@@ -87,7 +87,7 @@ footer p{margin:0 0 6px}
  <div class="in hero">
   <div>
    <h1>Your first 20 Etsy listings</h1>
-   <p class="lede">Personalized clip-on pet bandanas, made by Printify and sold on Etsy. Every title, tag list and description is ready to paste. Make the artwork from each design brief, then tick the listing off.</p>
+   <p class="lede">Personalized clip-on pet bandanas, made by Printify and sold on Etsy. Every title, tag list and description is ready to paste, and the artwork for each listing is in your <a href="https://claude.ai/artifact/EWXx1RQtH8Ghrm3wYcA7T8">bandana art studio</a>. Tick each listing off as you go.</p>
    <div class="figs">
     <div><b>$26.99</b><span>price, free shipping</span></div>
     <div><b>$9.40</b><span>you keep per size S sale</span></div>
@@ -166,8 +166,8 @@ footer p{margin:0 0 6px}
  <div class="in">
   <h2>Before you publish</h2>
   <div class="rules">
-   <div><h3>Make the artwork yourself</h3><p>Etsy's Creativity Standards allow print-on-demand only when the design is yours. Build each design from fonts and simple shapes. A store-bought template or clip art with only the name changed can get the listing removed.</p></div>
-   <div><h3>Say if you used AI</h3><p>Since October 2026, Etsy asks you to say in the description if AI helped make the artwork, and your mockups have to show the real item Printify prints.</p></div>
+   <div><h3>Use the studio's artwork</h3><p>Etsy's Creativity Standards allow print-on-demand only when the design is your shop's own. The studio's designs were drawn from scratch for your shop. Don't swap in store-bought templates or clip art with only the name changed: that can get a listing removed.</p></div>
+   <div><h3>Say that AI helped</h3><p>Claude drew your designs, and since October 2026 Etsy asks shops to say when AI helped make the artwork. Every description here already says so. Your mockups also have to show the real item Printify prints.</p></div>
    <div><h3>Stay away from brand names</h3><p>These listings avoid "Gotcha Day", "Barkday", "Kissing Booth" and candy brand names, because I couldn't confirm they're free of trademarks. Before you use a catchy phrase, search it on the USPTO's free tool at tmsearch.uspto.gov.</p></div>
    <div><h3>Check one sample first</h3><p>Order a sample of your best Valentine's design before you push it hard. Check that the colors print well and the name is easy to read from across a room.</p></div>
   </div>
@@ -210,13 +210,13 @@ const L=[
 const ASK="Type your pet's name in the personalization box.";
 const PZ="Your pet's name, exactly as it should be printed (up to 12 letters). Example: Biscuit";
 const SIZE='SIZE GUIDE\nS: 4.1 in tall, 6.9 in wide. Collar fits necks 7.8 to 11.8 in.\nM: 5.5 in tall, 9.1 in wide. Collar fits necks 10.2 to 17.3 in.\nXL: 9 in tall, 14.5 in wide. Collar fits necks 14.6 to 23.6 in.';
-const desc=l=>[l.i,'','HOW TO ORDER\n1. Choose a size. Measure your pet\'s neck, then check the size guide below.\n2. '+(l.a||ASK)+'\n3. Add to cart. Each bandana is printed just for your pet.','','We print exactly what you type, so please double-check the spelling.','',SIZE,'','DETAILS\n- Comes on its own adjustable black collar, so there\'s nothing to tie\n- 100% polyester, printed on the front\n- Dye-sublimation print for bright colors that last\n- Care: wipe clean gently with a dry cloth\n- Made to order and printed in the USA by our production partner','','SHIPPING AND RETURNS\nMade to order, then shipped from the USA. Your delivery estimate shows at checkout.'+((l.c==='v'||l.vd)?' Want it by Valentine\'s Day? Order early and check the estimate before you buy.':'')+'\nBecause each bandana is personalized, we can\'t accept returns. If yours arrives damaged or misprinted, message us and we\'ll replace it.','','SAFETY\nPlease supervise your pet while they wear their bandana, and take it off for crate time and alone time.'].join('\n');
+const desc=l=>[l.i,'','HOW TO ORDER\n1. Choose a size. Measure your pet\'s neck, then check the size guide below.\n2. '+(l.a||ASK)+'\n3. Add to cart. Each bandana is printed just for your pet.','','We print exactly what you type, so please double-check the spelling.','',SIZE,'','DETAILS\n- Comes on its own adjustable black collar, so there\'s nothing to tie\n- 100% polyester, printed on the front\n- Dye-sublimation print for bright colors that last\n- Care: wipe clean gently with a dry cloth\n- Made to order and printed in the USA by our production partner\n- Original artwork designed by our shop with help from AI tools','','SHIPPING AND RETURNS\nMade to order, then shipped from the USA. Your delivery estimate shows at checkout.'+((l.c==='v'||l.vd)?' Want it by Valentine\'s Day? Order early and check the estimate before you buy.':'')+'\nBecause each bandana is personalized, we can\'t accept returns. If yours arrives damaged or misprinted, message us and we\'ll replace it.','','SAFETY\nPlease supervise your pet while they wear their bandana, and take it off for crate time and alone time.'].join('\n');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const K={ret:document.getElementById('ret').textContent};
 const cards=document.getElementById('cards');
 cards.innerHTML=L.map(l=>{const d=desc(l),p=l.p||PZ;K[l.id+'t']=l.t;K[l.id+'g']=l.g.join(', ');K[l.id+'d']=d;K[l.id+'p']=p;return `<article class="card" data-c="${l.c}" id="c-${l.id}">
 <div class="top"><span class="num">${l.id}</span><h3>${esc(l.n)}</h3><label class="done"><input type="checkbox" id="d-${l.id}" data-id="${l.id}"> Listed</label></div>
-<p class="brief"><b>Make this design:</b> ${esc(l.b)}</p>
+<p class="brief"><b>The design:</b> ${esc(l.b)}</p>
 <div class="f"><div class="fh"><span>Title</span><small>${l.t.length}/140</small><button class="cp" data-k="${l.id}t">Copy</button></div><p class="ti">${esc(l.t)}</p></div>
 <div class="f"><div class="fh"><span>Tags</span><small>13/13</small><button class="cp" data-k="${l.id}g">Copy all</button></div><ul class="tags">${l.g.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>
 <div class="f"><div class="fh"><span>Description</span><button class="cp" data-k="${l.id}d">Copy</button></div><details><summary>${esc(l.i.slice(0,90))}… Show all</summary><pre>${esc(d)}</pre></details></div>
