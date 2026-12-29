@@ -33,20 +33,51 @@ The design system behind that page, split for reuse:
 | `js/site.js` | Sticky header, mobile drawer, scroll reveal, call bar, form handling. No dependencies. |
 
 ### `templates/home-services/`
-A one-page contractor site. Each client is one `site.json` (colours, services,
-towns, questions, hours); the build turns it into a single HTML file.
-`clients/demo-plumber/` is a made-up sample company. This repository is public,
-so keep real client details and prospect lists out of it.
+A contractor site built around a detailed 3D house. Scrolling opens the front
+and follows the water from the street to every room; after that visitors turn
+the house themselves, switch day and night, show only the pipes, and pick a
+problem that fills in the quote form. Each client is one `site.json` (company
+details, colours of the siding, front door and van, van lettering, film text,
+services, towns, questions, hours). `clients/demo-plumber/` is a made-up sample
+company. This repository is public, so keep real client details and prospect
+lists out of it.
 
 ```bash
 node templates/home-services/build.mjs clients/demo-plumber/site.json
 ```
 
-The page lands in `clients/<name>/dist/index.html` (not committed). For a real
-client set `"demo": false`, the site `url`, and `form.action` to the address
-that receives quote requests; the build refuses a live site without one. Add
-only real customer reviews to `reviews`. The cutaway house in `house.svg` suits
-plumbing and heating; other trades need their own drawing.
+The site lands in `clients/<name>/dist/` (not committed): plain files that any
+web host can serve. For a real client set `"demo": false`, the site `url`, and
+`form.action` to the address that receives quote requests; the build refuses a
+live site without one. Add only real customer reviews to `reviews`.
+
+To build, redraw the still pictures in that client's colours and run every
+check in one go (about a minute):
+
+```bash
+templates/home-services/make.sh clients/<name>
+```
+
+How the 3D works:
+
+- `site/` is what visitors get: `scene.js` (house, light, water, camera),
+  `page.js` (scrolling and controls), `site.css`, and a trimmed `three.js`.
+- `assets/` holds the finished model, light images, textures and stills.
+- `model/` makes those assets and is only needed to change the house itself.
+  `house.py` describes it with the helpers in `kit.py`; Blender works out how
+  every lamp, the sky and the sun light each surface; the page then mixes those
+  light images live, which is why it can look soft and still run on a phone.
+
+```bash
+pip install bpy numpy pillow opencv-python-headless   # Blender as a Python package
+python templates/home-services/model/bake.py preview look.png          # quick picture
+python templates/home-services/model/bake.py mesh work/
+python templates/home-services/model/bake.py light work/ 2048 20       # about ten minutes on four cores
+python templates/home-services/model/pack.py work/ templates/home-services/assets
+```
+
+Browsers without WebGL 2 get still pictures that change with the scroll, and
+people who ask for reduced motion get cuts instead of camera moves.
 
 ## Notes
 
