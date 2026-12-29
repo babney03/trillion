@@ -66,6 +66,7 @@ ${s.demo
   : html`<link rel="canonical" href="${s.url}"><meta property="og:title" content="${b.name}"><meta property="og:description" content="${s.description}"><meta property="og:url" content="${s.url}"><meta property="og:image" content="${s.url.replace(/\/$/, '')}/assets/still-dusk.webp"><script type="application/ld+json">${json(schema)}</script>`}
 <meta name="description" content="${s.description}">
 <meta name="theme-color" content="#10252d">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="${s.accent}"/><path fill="#fff" d="M16 6 5 16h3v10h6v-7h4v7h6V16h3z"/></svg>`)}">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
 <link rel="stylesheet" href="site.css">

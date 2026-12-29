@@ -84,7 +84,7 @@
       var status = form.querySelector('[data-form-status]');
       if (!status) return;
       status.hidden = false;
-      status.textContent = 'This is a demo, so nothing was sent. On a live site, this request goes straight to the owner.';
+      status.textContent = 'This is just a sample, so nothing was sent. On a live site, this request goes straight to the owner.';
     });
   }
 
