@@ -1,7 +1,7 @@
 # Trillion
 
 A trading command centre: live markets, market intel, on-chain trends, a
-paper-trading bot for gold, bitcoin and oil (S&P 500 and Nasdaq in shadow), and a private
+paper-trading bot for gold, bitcoin, oil, the S&P 500 and Nasdaq, and a private
 trading journal with a calendar. Installs as an app on
 phones (Add to Home Screen) and laptops (Chrome or Edge: Install; Safari on Mac:
 File → Add to Dock), with a Face ID / Touch ID / Windows Hello lock, offline
@@ -123,5 +123,7 @@ netlify blobs:get trillion bot/state
   perp (maker 1.5 / taker 4.5 bps); gold as a futures/CFD account (0.5 bps per
   side). Change `BOT_COSTS` in `src/bot/types.ts` to match where you would
   really trade, then re-run the seed script.
+  Trillion Liquidity on gold, the S&P 500 and Nasdaq pays micro futures costs instead (`MICROS`) and
+  takes paper money only while the futures are open.
 - Fills are simulated from 5-minute bars. If a bar touches both stop and
   target, the stop is assumed first.

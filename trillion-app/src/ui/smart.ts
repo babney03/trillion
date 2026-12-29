@@ -1,12 +1,12 @@
 import { MARKETS, type MarketId } from '../data/candles'
-import { CME_CLOSED, NYSE_CLOSED, NYSE_EARLY, nextDay, nyDate } from '../data/holidays'
+import { futuresClosed, NYSE_CLOSED, NYSE_EARLY, nextDay, nyDate, nyNow } from '../data/holidays'
 import { evalStatus, isLive, sessionOf } from '../journal/eval'
 import type { JournalData } from '../journal/model'
 import { NEWS_GAP_MIN, newsHold, nextSessionOpen, planNow, planOf } from '../journal/plan'
 import { eventKind, groups, leanOf, names as joinNames, numbersLine, outlookLine, PLAYBOOK, reactionLine, verdictLine, type NewsResult } from '../news/results'
 import type { CalEvent, IntelPayload, NewsItem, Quote } from './data'
 
-export { eventKind, PLAYBOOK }
+export { eventKind, futuresClosed, PLAYBOOK }
 
 /**
  * The talking bot's thinking answers, worked out on the phone from data the app already has. Free:
@@ -35,22 +35,6 @@ export function spoken(ms: number): string {
   if (m < 60) return unit(m, 'minute')
   if (m < 36 * 60) return `${unit(Math.floor(m / 60), 'hour')}${m % 60 ? ` ${unit(m % 60, 'minute')}` : ''}`
   return unit(Math.round(m / 1440), 'day')
-}
-
-function nyNow(now: number) {
-  const p = Object.fromEntries(fmt('America/New_York', { weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]))
-  return { day: p.weekday as string, min: (Number(p.hour) % 24) * 60 + Number(p.minute) }
-}
-
-/**
- * CME futures are shut on Saturdays, Sunday until 6 pm New York, Friday from 5 pm, 5 to 6 pm daily,
- * and on Christmas and New Year's Day from the evening before.
- */
-export function futuresClosed(now: number): boolean {
-  const { day, min } = nyNow(now)
-  const date = nyDate(now)
-  if (CME_CLOSED.has(date) || (CME_CLOSED.has(nextDay(date)) && min >= 17 * 60)) return true
-  return day === 'Sat' || (day === 'Sun' && min < 18 * 60) || (day === 'Fri' && min >= 17 * 60) || (min >= 17 * 60 && min < 18 * 60)
 }
 
 /** Holidays and early closes in the next few days, for a heads-up. */

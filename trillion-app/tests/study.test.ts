@@ -46,7 +46,7 @@ describe('strategies in research', () => {
   it('only the live strategies show, on markets that trade or have traded paper money', () => {
     expect(STRATEGY_IDS.filter((id) => !STRATEGIES[id].research)).toEqual(['liquidity', 'scalper'])
     const s = initState(T0)
-    expect(Object.values(s.tracks).filter(onApp).map((t) => t.id).sort()).toEqual(['BTC:liquidity', 'GOLD:liquidity', 'OIL:liquidity'])
+    expect(Object.values(s.tracks).filter(onApp).map((t) => t.id).sort()).toEqual(['BTC:liquidity', 'GOLD:liquidity', 'NAS100:liquidity', 'OIL:liquidity', 'SP500:liquidity'])
     expect(onApp({ ...s.tracks['GOLD:scalper'], takenN: 3 })).toBe(true) // resting, not gone
     expect(onApp({ ...s.tracks['BTC:ict'], status: 'active', takenN: 3 })).toBe(false)
   })

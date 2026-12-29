@@ -1,7 +1,7 @@
 import type { Config } from '@netlify/functions'
 import { cfgFor } from '../../src/bot/core'
 import seed from '../../src/bot/seed.json'
-import { BOT, BOT_COSTS, BOT_MARKETS } from '../../src/bot/types'
+import { BOT, BOT_COSTS, BOT_MARKETS, MICROS } from '../../src/bot/types'
 import { COST_PRESETS } from '../../src/engine/types'
 import { cycle, loadBot, saveBot, store } from '../lib/cycle'
 
@@ -11,6 +11,7 @@ const json = (body: unknown, status = 200) =>
 const publicConfig = () => ({
   ...BOT,
   costs: Object.fromEntries(BOT_MARKETS.map((m) => [m, { preset: BOT_COSTS[m], label: COST_PRESETS[BOT_COSTS[m]].label, maxCostR: cfgFor(m).maxCostR }])),
+  micros: Object.fromEntries(Object.entries(MICROS).map(([m, p]) => [m, COST_PRESETS[p].label])),
   seed: { asOf: seed.asOf, days: seed.days, source: seed.source },
   controls: !!process.env.TRILLION_PIN,
 })

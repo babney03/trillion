@@ -142,8 +142,8 @@ check that tunes on one window and scores on the next.
 ## Bot
 
 - Runs every 5 minutes. Six tracks: three strategies × gold and BTC.
-- $10,000 paper equity, 1% risk per trade, one position per market,
-  daily loss limit 2%, three losses in a row pauses that track for 2h.
+- $10,000 paper equity, 1% risk per trade, one position per market and strategy,
+  daily loss limit 2% per strategy, three losses in a row pauses that track for 2h.
 - **Self-healing**: every tick is idempotent and replays any bars it missed;
   candles are validated (gaps, order, staleness) and the bot falls back to a
   second data source; state is backed up each tick and restored if unreadable;
@@ -421,6 +421,19 @@ engine and command-line backtests stay for the agents. Each live strategy has a 
 `scripts/study.ts`: winners against losers on facts known at entry, checked on two years of trades from before
 the bot started. A pattern holds only if the older trades agree in both halves by more than two standard
 errors. Ideas are scored only on live trades taken after the day they were written down.
+
+## Trillion Liquidity on micro futures (added 2026-12-29, live from the 14 Jan 2027 deploy)
+
+At the owner's request Trillion Liquidity trades gold, the S&P 500 and the Nasdaq on paper money at real micro
+futures costs (MGC, MES, MNQ presets in `src/engine/types.ts`; `MICROS` in `src/bot/types.ts`). Its rules are
+unchanged. A signal that comes while the futures are shut, or within an hour of the close, runs in shadow with the
+note "futures market closed" and does not count as evidence. The heavy volume version stays in shadow and is
+charged and timed the same way, so the two compare fairly. Bitcoin, oil and every other strategy are charged as before.
+Each strategy has its own 2% daily loss limit, three-position limit and slot in each market, so the scalper can no
+longer block it; with both live strategies the account can lose about 4% in a day. `upgradePlan` in `src/bot/core.ts`
+applies this once to the running bot and restarts the evidence for those three tracks. Real 5-minute prices, gold from
+June and the indices from February to December 2026: 140 trades, +0.21R each (standard error 0.13R), both halves
+positive, most of it from the S&P 500. Not proven: hourly S&P and Nasdaq tests over longer periods lost.
 
 ## Not in this version
 

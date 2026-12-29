@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, maybeRetune, runTick, syncCandidates, type Deps } from '../src/bot/core'
+import { candidateProblem, cfgFor, ensureTracks, initState, isValidState, maybeRetune, runTick, syncCandidates, upgradePlan, type Deps } from '../src/bot/core'
 import { evidence, learn, verdict } from '../src/bot/learn'
 import { tune } from '../src/bot/tune'
-import { BOT, BOT_MARKETS, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
+import { BOT, BOT_MARKETS, FUTURES_SHUT, type BotMarket, type JournalEntry, type SourceId } from '../src/bot/types'
+import { futuresClosed } from '../src/data/holidays'
 import { simulate } from '../src/engine/sim'
 import { iccStages, STRATEGIES, STRATEGY_IDS } from '../src/engine/strategies'
 import type { Candle, Trade } from '../src/engine/types'
@@ -63,7 +64,7 @@ describe('bot cycle', () => {
       // Strategies on hourly bars have their own feed and their own test below.
       for (const id of STRATEGY_IDS.filter((x) => !STRATEGIES[x].tfMs)) {
         const def = STRATEGIES[id]
-        const bt = simulate(series[market], def.prepare(series[market], def.defaults, M5), cfgFor(market), { from: START, to: N })
+        const bt = simulate(series[market], def.prepare(series[market], def.defaults, M5), cfgFor(market, id), { from: START, to: N })
         const expected = bt.trades.filter((t) => t.reason !== 'end').map(key)
         const got = journal.filter((j) => j.track === `${market}:${id}`).map(key)
         expect(got).toEqual(expected)
@@ -71,6 +72,14 @@ describe('bot cycle', () => {
     }
     expect(journal.length).toBeGreaterThan(20)
     expect(state.ticks).toBe(N - START + 1)
+
+    // Trillion Liquidity takes no paper money on gold, and learns nothing, while the futures are shut.
+    const gold = journal.filter((j) => j.track === 'GOLD:liquidity')
+    const shut = gold.filter((j) => j.note === FUTURES_SHUT)
+    expect(shut.length).toBeGreaterThan(0)
+    expect(gold.filter((j) => j.taken && futuresClosed(j.entryT))).toHaveLength(0)
+    expect(state.tracks['GOLD:liquidity'].n).toBe(gold.length - shut.length)
+    expect(journal.some((j) => j.note === FUTURES_SHUT && !['liquidity', 'liqvol'].includes(j.strategy))).toBe(false)
   })
 
   it('replays missed bars after an outage and ends in the same place', async () => {
@@ -93,11 +102,11 @@ describe('bot cycle', () => {
     for (const j of journal.filter((x) => !x.taken)) expect(j.pnl).toBe(0)
   })
 
-  it('never holds two paper positions in one market at once', async () => {
+  it('one strategy never holds two paper positions in a market at once', async () => {
     const w = world()
     const { journal } = await run(w, 1200)
-    for (const market of ['BTC', 'GOLD', 'OIL']) {
-      const t = journal.filter((j) => j.taken && j.market === market).sort((a, b) => a.entryT - b.entryT)
+    for (const market of ['BTC', 'GOLD', 'OIL']) for (const id of ['liquidity', 'scalper']) {
+      const t = journal.filter((j) => j.taken && j.market === market && j.strategy === id).sort((a, b) => a.entryT - b.entryT)
       for (let i = 1; i < t.length; i++) expect(t[i].entryT).toBeGreaterThanOrEqual(t[i - 1].exitT)
     }
   })
@@ -145,10 +154,12 @@ describe('upgrades', () => {
     expect(await maybeRetune(state, deps)).toBe(false)
     expect(asked).toBe(0)
   })
-  it('index markets start in shadow, even the owner strategy', () => {
+  it('index markets start in shadow, except the owner strategy', () => {
     const t = initState(T0).tracks
-    expect(t['NAS100:liquidity'].status).toBe('benched')
-    expect(t['SP500:liquidity'].statusWhy).toMatch(/new market/)
+    expect(t['NAS100:scalper'].status).toBe('benched')
+    expect(t['SP500:scalper'].statusWhy).toMatch(/new market/)
+    expect(t['NAS100:liquidity'].status).toBe('active')
+    expect(t['SP500:liquidity'].status).toBe('active')
     expect(t['GOLD:liquidity'].status).toBe('active')
   })
   it('lab candidates run in shadow beside the plain track, are validated, and retire when unlisted', async () => {
@@ -374,6 +385,32 @@ describe('self-healing', () => {
   })
 })
 
+describe('Trillion Liquidity as micro futures', () => {
+  it('pays micro costs on gold, S&P 500 and Nasdaq only, and other strategies are charged as before', () => {
+    expect(cfgFor('GOLD', 'liquidity')).toMatchObject({ takerBps: 0.211, slipBps: 0.564 })
+    expect(cfgFor('SP500', 'liqvol')).toMatchObject({ takerBps: 0.203, slipBps: 0.338 })
+    expect(cfgFor('NAS100', 'liquidity')).toMatchObject({ takerBps: 0.135, slipBps: 0.18 })
+    expect(cfgFor('BTC', 'liquidity')).toEqual(cfgFor('BTC'))
+    expect(cfgFor('GOLD', 'scalper')).toEqual(cfgFor('GOLD'))
+  })
+
+  it('upgrades a running bot once: three markets on paper with fresh evidence, research out, nothing else touched', () => {
+    const s = initState(T0)
+    s.ticks = 9
+    Object.assign(s.tracks['SP500:liquidity'], { status: 'benched', recent: [-1, -1], n: 2, sumR: -2 })
+    s.tracks['GOLD:ict'].status = 'active'
+    const btc = structuredClone(s.tracks['BTC:liquidity']), scalp = structuredClone(s.tracks['GOLD:scalper'])
+    upgradePlan(s, T0)
+    expect(s.tracks['SP500:liquidity']).toMatchObject({ status: 'active', recent: [], n: 2, sumR: -2 })
+    expect(s.tracks['GOLD:ict'].status).toBe('benched')
+    expect(s.tracks['BTC:liquidity']).toEqual(btc)
+    expect(s.tracks['GOLD:scalper']).toEqual(scalp)
+    s.tracks['SP500:liquidity'].status = 'benched' // the evidence rules may still rest it later
+    expect(upgradePlan(s, T0)).toEqual([])
+    expect(s.tracks['SP500:liquidity'].status).toBe('benched')
+  })
+})
+
 describe('learning', () => {
   const trade = (r: number, over: Partial<Trade> = {}): Trade => ({
     side: 'long', setup: 't', entryT: T0, exitT: T0 + M5, entry: 100, exit: 100, stop: 99, target: 102, qty: 1,
@@ -419,25 +456,34 @@ describe('learning', () => {
     expect(out.some((l) => l.kind === 'guard')).toBe(true)
   })
 
-  it('stops opening paper trades for the day after the daily loss limit', async () => {
+  it('a strategy that hits its own daily loss limit stops for the day, and the other keeps trading', async () => {
     const w = world()
     const state = initState(w.now)
     const journal: JournalEntry[] = []
     const tick = async () => {
-      w.advance()
+      w.advance(12) // an hour at a time
       state.day.key = Math.floor(w.now / 86_400_000) // keep it one "day" for the test
       await runTick(state, journal, w.deps)
     }
+    for (const t of Object.values(state.tracks)) if (t.strategy === 'scalper') t.status = 'active'
     await runTick(state, journal, w.deps)
-    state.day.startEquity = state.equity / 0.97 // already 3% down on the day
-    for (let k = 0; k < 1500 && !state.day.halted; k++) await tick()
-    expect(state.day.halted).toBe(true)
-    expect(state.lessons.some((l) => l.kind === 'guard' && /Daily loss limit/.test(l.msg))).toBe(true)
+    state.day.pnl = { scalper: -0.05 * state.equity }
+    const over = () => state.day.stopped ?? []
+    for (let k = 0; k < 80 && !over().includes('scalper'); k++) await tick()
+    expect(over()).toEqual(['scalper'])
+    expect(state.day.halted).toBe(false)
+    expect(state.lessons.some((l) => l.kind === 'guard' && /scalper hit its daily loss limit/.test(l.msg))).toBe(true)
     const haltT = journal[journal.length - 1].exitT
-    for (let j = 0; j < 500; j++) await tick()
+    for (let j = 0; j < 75; j++) await tick()
     // Orders already resting when the limit hit may still fill; nothing new may be taken after that.
-    expect(journal.filter((x) => x.taken && x.entryT > haltT + 13 * M5)).toHaveLength(0)
-    expect(journal.some((x) => !x.taken && x.note === 'daily loss limit reached')).toBe(true)
+    const later = journal.filter((x) => x.entryT > haltT + 13 * M5)
+    expect(later.filter((x) => x.taken && x.strategy === 'scalper')).toHaveLength(0)
+    expect(later.some((x) => !x.taken && x.strategy === 'scalper' && x.note === 'daily loss limit reached')).toBe(true)
+    // Trillion Liquidity traded on after the scalper stopped, and could only be stopped by its own losses.
+    expect(later.some((x) => x.taken && x.strategy === 'liquidity')).toBe(true)
+    const own = journal.filter((x) => x.taken && x.strategy === 'liquidity').reduce((p, x) => p + x.pnl, 0)
+    expect(state.day.pnl!.liquidity).toBeCloseTo(own, 6)
+    if (journal.some((x) => x.strategy === 'liquidity' && x.note === 'daily loss limit reached')) expect(over()).toContain('liquidity')
   })
 
   it('re-tune never adopts settings that fail on unseen bars', () => {

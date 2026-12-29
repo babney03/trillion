@@ -110,6 +110,8 @@ export interface BotPayload {
     dailyLossPct: number
     startEquity: number
     costs: Record<string, { preset: string; label: string; maxCostR: number }>
+    /** Contract Trillion Liquidity is charged for, by market. Missing from an older server. */
+    micros?: Record<string, string>
     seed: { asOf: string; days: number; source: string }
     controls: boolean
   }

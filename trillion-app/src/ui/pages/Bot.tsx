@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { bucketName, evidence } from '../../bot/learn'
 import { onApp } from '../../bot/shown'
-import { MARKETS } from '../../data/candles'
+import { MARKETS, type MarketId } from '../../data/candles'
 import { BOT_MARKETS } from '../../bot/types'
 import { STRATEGIES, STRATEGY_IDS } from '../../engine/strategies'
 import { Notice, Seg, Skeleton } from '../bits'
@@ -39,7 +39,7 @@ export function Bot() {
   const inResearch = STRATEGY_IDS.filter((id) => STRATEGIES[id].research).length
   const sinceTick = payload.now - s.lastTickAt
   const stalled = s.lastTickAt > 0 && sinceTick > 11 * 60_000
-  const status = s.lastTickAt === 0 ? { cls: 'warn', text: 'Starting' } : stalled ? { cls: 'bad', text: 'Stalled' } : s.paused ? { cls: 'warn', text: 'Paused' } : s.day.halted ? { cls: 'warn', text: 'Daily limit reached' } : { cls: 'ok', text: 'Running' }
+  const status = s.lastTickAt === 0 ? { cls: 'warn', text: 'Starting' } : stalled ? { cls: 'bad', text: 'Stalled' } : s.paused ? { cls: 'warn', text: 'Paused' } : s.day.halted ? { cls: 'warn', text: 'Daily limit reached' } : s.day.stopped?.length ? { cls: 'warn', text: `${s.day.stopped.map((id) => STRATEGIES[id].name).join(', ')} at its daily limit` } : { cls: 'ok', text: 'Running' }
   const taken = journal.filter((j) => j.taken)
   const wins = taken.filter((j) => j.r > 0).length
   const shown = journal.filter((j) => (filter === 'all' ? true : filter === 'paper' ? j.taken : !j.taken)).slice(0, 120)
@@ -146,7 +146,7 @@ export function Bot() {
                     <td className="wrap">
                       <span className={`tag ${t.status === 'active' ? 'ok' : ''}`}>{t.status === 'active' ? 'Active' : 'Resting'}</span>
                     </td>
-                    <td className={`num r ${tone(e.n ? e.mean : 0)}`}>{e.n ? fmtR(e.mean) : '—'}<span className="tiny faint" style={{ display: 'block' }}>last {e.n} of {t.n}</span></td>
+                    <td className={`num r ${tone(e.n ? e.mean : 0)}`}>{e.n ? fmtR(e.mean) : '—'}<span className="tiny faint" style={{ display: 'block' }}>{e.n ? `last ${e.n} of ${t.n}` : t.n ? 'starting fresh' : 'no trades yet'}</span></td>
                     <td className={`num r ${tone(t.takenPnl)}`}>{t.takenN ? fmtSigned(t.takenPnl) : '—'}</td>
                     <td className="small muted wrap">{off.length ? off.map(bucketName).join(', ') : '—'}</td>
                   </tr>
@@ -247,8 +247,9 @@ export function Bot() {
       <section className="section">
         <div className="section-head"><h2>Assumptions</h2></div>
         <div className="prose small" style={{ display: 'grid', gap: 8 }}>
-          <p>Risk per trade is {(config.riskPct * 100).toFixed(1)}% of equity, with a {(config.dailyLossPct * 100).toFixed(0)}% daily loss limit and one position per market.</p>
+          <p>Risk per trade is {(config.riskPct * 100).toFixed(1)}% of equity. Each strategy has its own {(config.dailyLossPct * 100).toFixed(0)}% daily loss limit and its own position in each market, so one never blocks another.</p>
           <p>Costs: {BOT_MARKETS.map((m) => `${MARKETS[m].name.toLowerCase()} as a ${config.costs[m]?.label.toLowerCase() ?? 'perp'}`).join('; ')}. A trade is skipped when its worst-case costs exceed {Math.round((config.costs.BTC?.maxCostR ?? 0.25) * 100)}% of its risk. If you will trade somewhere dearer, these results flatter it.</p>
+          {config.micros && <p>Trillion Liquidity trades {Object.entries(config.micros).map(([m, l]) => `${m === 'GOLD' ? 'gold' : MARKETS[m as MarketId].name} as ${l[0].toLowerCase()}${l.slice(1)}`).join(', ')}, at real micro costs and only while the futures are open.</p>}
           <p>Fills are simulated from 5-minute bars: if a bar touches both stop and target, the stop is assumed first.</p>
         </div>
         {config.controls && (
