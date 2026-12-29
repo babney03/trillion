@@ -3,6 +3,8 @@
 Every detail comes from the organization's own website. Checked December 28, 2026, unless noted. These are published business contacts only.
 
 ## Sent December 29, 2026 (all 14, plus the Jason follow-up)
+Replies: Art & Water (Mat Slaman, Executive Director) said no on December 29: "we can all use AI for this", and advised contacting operators directly by phone. Don't follow up.
+
 Follow-up 1 (step 2) is due about January 5 to anyone who hasn't replied. Follow-up 2 (step 3) is due about January 12.
 
 The live site still showed the old prices ($90/$800) and had no help centre when these went out. Quote $300 a year per boat, and the Fleet plan at $1,500 for up to 10, in any reply.
