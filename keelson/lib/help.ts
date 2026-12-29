@@ -520,14 +520,16 @@ export const articles: Article[] = [
     keywords: "cost price prices subscription pay payment billing money how much",
     cat: "plans",
     title: "Prices and plans",
-    summary: "Free to draft. $300 a year per boat. Fleets $1,500 for up to 10.",
+    summary: "Free to draft. $300 a year per boat. $1,200 for up to 5, $2,000 for up to 10.",
     body: [
       "Prices are in Canadian dollars, before GST.",
       { list: [
         "Draft: free. Find your class, answer the questions, and preview your full manual. No account needed.",
         "Keeper, yearly: $300 per vessel per year. Issue and print your manual, keep every record, have crew sign off on their own phones, and get reminders for everything that comes due.",
         "Keeper, monthly: $30 per vessel per month. The same, paid a month at a time, so you can stop whenever you like.",
-        "Fleet: $1,500 per year for up to 10 vessels, then $150 for each vessel after 10. Consultants can use it for their clients' boats.",
+        "Fleet of 5: $1,200 per year for up to 5 vessels.",
+        "Fleet of 10: $2,000 per year for up to 10 vessels, then $200 for each vessel after 10.",
+        "Consultants can use either Fleet plan for their clients' boats.",
       ] },
       "Hands-on help setting up, or an audit on board, comes from independent marine consultants, who charge separately.",
     ],
@@ -543,7 +545,7 @@ export const articles: Article[] = [
       { steps: [
         "Create a free account, or sign in. Your plan is tied to your account, so it works on every device you sign in to.",
         "Go to Boat, then Your plan.",
-        "Choose Keeper yearly, Keeper monthly or Fleet, and how many vessels.",
+        "Choose a plan and how many vessels. Keelson points out if another plan is cheaper for your number of boats.",
         "Tap Pay with Square and pay on Square's secure page. Keelson never sees your card.",
         "Square sends you back to Keelson, and your plan turns on. Square emails you a receipt.",
       ] },

@@ -35,7 +35,7 @@ Built for the Canadian small-vessel classes (4B and 5) and their actual obligati
 - Prototype capabilities: vessel class finder, guided vessel setup, hazard register, generated SMS manual (print/save as PDF), record logs, a due-items view, backup export/import.
 - Must work offline on a phone; data stays on the device until accounts and sync exist.
 - Everything generated is a draft for the operator to review; the operator remains responsible for compliance. Keelson is not Transport Canada and not legal advice.
-- Pricing (set by the owner, November 2026): Draft free; Keeper $30 per vessel per month or $300 per vessel per year; Fleet $1,500 per year for up to 10 vessels, $150 for each vessel after that (set December 27, 2026; earlier $90/$800, then $40/$400). No set-up service and no bundled expert review yet; hands-on help and audits come from independent marine consultants, billed by them. An expert-review add-on comes later, once a partner is signed.
+- Pricing (set by the owner, November 2026): Draft free; Keeper $30 per vessel per month or $300 per vessel per year; Fleet of 5 $1,200 per year; Fleet of 10 $2,000 per year, $200 for each vessel after 10 (set December 29, 2026; earlier Fleet $1,500 for 10, and before that $90/$800, then $40/$400). No set-up service and no bundled expert review yet; hands-on help and audits come from independent marine consultants, billed by them. An expert-review add-on comes later, once a partner is signed.
 - Undecided: accounts/sync backend, French language, payment provider.
 
 ## Brand Commitments

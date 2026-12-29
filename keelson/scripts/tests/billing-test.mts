@@ -118,11 +118,15 @@ ok("redirects back to the app with the checkout id", l1.checkout_options.redirec
 ok("email pre-filled, idempotency key set", l1.pre_populated_data.buyer_email === "skipper@example.com" && l1.idempotency_key.startsWith("keelson-"));
 const first = c.body.id;
 await call(billing, "/api/billing", "POST", { action: "checkout", kind: "fleet-year", vessels: 3 });
-ok("Fleet for 3 vessels = $1,500, covers 10", links[1].quick_pay.price_money.amount === 150000 && links[1].quick_pay.name.includes("10 vessels"), links[1].quick_pay);
+ok("Fleet of 10 for 3 vessels = $2,000, covers 10", links.at(-1).quick_pay.price_money.amount === 200000 && links.at(-1).quick_pay.name.includes("10 vessels"), links.at(-1).quick_pay);
 await call(billing, "/api/billing", "POST", { action: "checkout", kind: "fleet-year", vessels: 12 });
-ok("Fleet for 12 vessels = $1,800", links[2].quick_pay.price_money.amount === 180000);
+ok("Fleet of 10 for 12 vessels = $2,400", links.at(-1).quick_pay.price_money.amount === 240000);
+await call(billing, "/api/billing", "POST", { action: "checkout", kind: "fleet5-year", vessels: 3 });
+ok("Fleet of 5 for 3 vessels = $1,200, covers 5", links.at(-1).quick_pay.price_money.amount === 120000 && links.at(-1).quick_pay.name.includes("5 vessels"), links.at(-1).quick_pay);
+const before = links.length;
+ok("Fleet of 5 for 7 vessels -> 400", (await call(billing, "/api/billing", "POST", { action: "checkout", kind: "fleet5-year", vessels: 7 })).status === 400 && links.length === before);
 await call(billing, "/api/billing", "POST", { action: "checkout", kind: "keeper-month", vessels: 3 });
-ok("monthly for 3 vessels = $90", links[3].quick_pay.price_money.amount === 9000);
+ok("monthly for 3 vessels = $90", links.at(-1).quick_pay.price_money.amount === 9000);
 
 // Confirm
 let r = await call(billing, "/api/billing", "POST", { action: "confirm", id: first });
@@ -159,13 +163,14 @@ u.plan.paidUntil = new Date(soon).toISOString();
 await users.setJSON(`user/${u.id}`, u);
 ok("canRenew shows 30 days out", (await call(billing, "/api/billing")).body.account.plan.canRenew === true);
 c = await call(billing, "/api/billing", "POST", { action: "renew" });
-ok("renew starts a checkout for the same plan ($600)", c.status === 200 && links[4].quick_pay.price_money.amount === 60000, c.body);
-const ordRenew = "ORD5";
-ok("bad webhook signature -> 403", (await hook({ id: "PAY5", status: "COMPLETED", order_id: ordRenew }, "payment.updated", "nope")).status === 403);
-ok("webhook for a payment not yet complete does nothing", (await hook({ id: "PAY5", status: "APPROVED", order_id: ordRenew })).body === "status APPROVED");
+ok("renew starts a checkout for the same plan ($600)", c.status === 200 && links.at(-1).quick_pay.price_money.amount === 60000, c.body);
+const ordRenew = "ORD" + n;
+const payRenew = "PAY" + n;
+ok("bad webhook signature -> 403", (await hook({ id: payRenew, status: "COMPLETED", order_id: ordRenew }, "payment.updated", "nope")).status === 403);
+ok("webhook for a payment not yet complete does nothing", (await hook({ id: payRenew, status: "APPROVED", order_id: ordRenew })).body === "status APPROVED");
 paid[ordRenew] = 60000;
 ok("webhook for an unknown order is ignored", (await hook({ id: "PAYX", status: "COMPLETED", order_id: "ORD999" })).body === "not a Keelson checkout");
-const wh = await hook({ id: "PAY5", status: "COMPLETED", order_id: ordRenew });
+const wh = await hook({ id: payRenew, status: "COMPLETED", order_id: ordRenew });
 ok("webhook turns the renewal on", wh.body === "plan on", wh.body);
 u = await userRec();
 ok("renewal adds a year to the end of the current term", Math.abs(Date.parse(u.plan.paidUntil) - (soon + 365 * 86400_000)) < 2 * 86400_000 && u.payments.length === 2);
@@ -181,7 +186,7 @@ ok("lapsed plan shows inactive, can renew", g.body.account.plan.active === false
 ok("lapsed: sign-off locked again", (await call(signoffs, "/api/signoffs", "POST", { action: "create" })).status === 402);
 ok("payment history listed", g.body.payments.length === 2 && g.body.payments[0].amount === 60000);
 c = await call(billing, "/api/billing", "POST", { action: "renew" });
-paid["ORD6"] = 60000;
+paid["ORD" + n] = 60000;
 await call(billing, "/api/billing", "POST", { action: "confirm", id: c.body.id });
 u = await userRec();
 ok("renewing a lapsed plan starts from today", Math.abs(Date.parse(u.plan.paidUntil) - (Date.now() + 365 * 86400_000)) < 2 * 86400_000);

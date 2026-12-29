@@ -8,7 +8,8 @@ export type PlanKind = AccountPlan["kind"];
 export const PLANS: { kind: PlanKind; name: string; blurb: string }[] = [
   { kind: "keeper-year", name: "Keeper, yearly", blurb: "$300 per vessel, per year" },
   { kind: "keeper-month", name: "Keeper, monthly", blurb: "$30 per vessel, per month" },
-  { kind: "fleet-year", name: "Fleet", blurb: "$1,500 a year for up to 10 vessels, then $150 each" },
+  { kind: "fleet5-year", name: "Fleet of 5", blurb: "$1,200 a year for up to 5 vessels" },
+  { kind: "fleet-year", name: "Fleet of 10", blurb: "$2,000 a year for up to 10 vessels, then $200 each" },
 ];
 
 // In cents.
@@ -16,10 +17,22 @@ export function price(kind: PlanKind, vessels: number): number {
   const n = Math.max(1, Math.floor(vessels || 1));
   if (kind === "keeper-year") return 30000 * n;
   if (kind === "keeper-month") return 3000 * n;
-  return 150000 + 15000 * Math.max(0, n - 10);
+  if (kind === "fleet5-year") return 120000;
+  return 200000 + 20000 * Math.max(0, n - 10);
 }
 
-export const covered = (kind: PlanKind, vessels: number) => (kind === "fleet-year" ? Math.max(10, Math.floor(vessels || 1)) : Math.max(1, Math.floor(vessels || 1)));
+export function covered(kind: PlanKind, vessels: number): number {
+  const n = Math.max(1, Math.floor(vessels || 1));
+  if (kind === "fleet5-year") return 5;
+  if (kind === "fleet-year") return Math.max(10, n);
+  return n;
+}
+
+// The cheapest yearly plan for this many vessels.
+export function cheapestYearly(n: number): PlanKind {
+  const opts: PlanKind[] = n <= 5 ? ["keeper-year", "fleet5-year", "fleet-year"] : ["keeper-year", "fleet-year"];
+  return opts.reduce((best, k) => (price(k, covered(k, n)) < price(best, covered(best, n)) ? k : best));
+}
 
 export const dollars = (cents: number) => "$" + (cents / 100).toLocaleString("en-CA", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 

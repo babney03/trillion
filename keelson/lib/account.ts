@@ -10,7 +10,7 @@ export interface Account {
 }
 
 export interface AccountPlan {
-  kind: "keeper-year" | "keeper-month" | "fleet-year";
+  kind: "keeper-year" | "keeper-month" | "fleet5-year" | "fleet-year";
   name: string;
   vessels: number;
   paidUntil: string;

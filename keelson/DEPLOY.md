@@ -15,7 +15,8 @@ Every check must pass before it goes live. The checks use a throwaway account th
 
 ## Ready to go live (waiting on credits)
 Everything since the last production deploy (December 25, 2026), all tested on previews:
-- New pricing: $300/year or $30/month per vessel; Fleet $1,500/year for up to 10.
+- New pricing: $300/year or $30/month per vessel; Fleet of 5 $1,200/year; Fleet of 10 $2,000/year.
+- Square checkout and paid plans (keys needed, see below).
 - Word export of the manual and inspection pack.
 - Client files for consultants.
 - The help centre at /help/, with search, 29 articles and a contact form.

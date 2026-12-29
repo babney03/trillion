@@ -25,7 +25,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { misc, users, siteUrl, newId } from "./server.mts";
 import type { User } from "./server.mts";
 
-export type PlanKind = "keeper-year" | "keeper-month" | "fleet-year";
+export type PlanKind = "keeper-year" | "keeper-month" | "fleet5-year" | "fleet-year";
 
 export interface Plan {
   kind: PlanKind;
@@ -63,21 +63,28 @@ export interface Checkout {
 export const PLAN_NAMES: Record<PlanKind, string> = {
   "keeper-year": "Keeper, yearly",
   "keeper-month": "Keeper, monthly",
-  "fleet-year": "Fleet",
+  "fleet5-year": "Fleet of 5",
+  "fleet-year": "Fleet of 10",
 };
 
-export const isKind = (k: unknown): k is PlanKind => k === "keeper-year" || k === "keeper-month" || k === "fleet-year";
+export const isKind = (k: unknown): k is PlanKind => k === "keeper-year" || k === "keeper-month" || k === "fleet5-year" || k === "fleet-year";
 
 // Prices in cents. Keep these in step with lib/plan.ts and the pricing page.
 export function price(kind: PlanKind, vessels: number): number {
   const n = Math.max(1, Math.floor(vessels));
   if (kind === "keeper-year") return 30000 * n;
   if (kind === "keeper-month") return 3000 * n;
-  return 150000 + 15000 * Math.max(0, n - 10);
+  if (kind === "fleet5-year") return 120000;
+  return 200000 + 20000 * Math.max(0, n - 10);
 }
 
-// The number of vessels a plan actually covers (Fleet always covers 10).
-export const covered = (kind: PlanKind, vessels: number) => (kind === "fleet-year" ? Math.max(10, Math.floor(vessels)) : Math.max(1, Math.floor(vessels)));
+// Fleet of 5 covers exactly 5; Fleet of 10 covers 10 or more.
+export function covered(kind: PlanKind, vessels: number): number {
+  const n = Math.max(1, Math.floor(vessels));
+  if (kind === "fleet5-year") return 5;
+  if (kind === "fleet-year") return Math.max(10, n);
+  return n;
+}
 
 export const MAX_VESSELS = 200;
 

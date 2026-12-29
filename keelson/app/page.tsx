@@ -307,10 +307,17 @@ export default function Home() {
                   </td>
                 </tr>
                 <tr>
-                  <td className="plan">Fleet</td>
-                  <td>Everything in Keeper for up to 10 vessels, paid yearly. Each vessel after 10 is $150 a year. Consultants can use it to keep separate files for each client.</td>
+                  <td className="plan">Fleet of 5</td>
+                  <td>Everything in Keeper for up to 5 vessels, paid yearly. Consultants can use it to keep separate files for each client.</td>
                   <td className="amt">
-                    $1,500<small>up to 10 vessels, per year</small>
+                    $1,200<small>up to 5 vessels, per year</small>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="plan">Fleet of 10</td>
+                  <td>Everything in Keeper for up to 10 vessels, paid yearly. Each vessel after 10 is $200 a year.</td>
+                  <td className="amt">
+                    $2,000<small>up to 10 vessels, per year</small>
                   </td>
                 </tr>
               </tbody>

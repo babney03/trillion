@@ -7,7 +7,7 @@ Replies: Art & Water (Mat Slaman, Executive Director) said no on December 29: "w
 
 Follow-up 1 (step 2) is due about January 5 to anyone who hasn't replied. Follow-up 2 (step 3) is due about January 12.
 
-The live site still showed the old prices ($90/$800) and had no help centre when these went out. Quote $300 a year per boat, and the Fleet plan at $1,500 for up to 10, in any reply.
+The live site still showed the old prices ($90/$800) and had no help centre when these went out. Quote $300 a year per boat, and the Fleet plans at $1,200 for up to 5 or $2,000 for up to 10, in any reply.
 Wave 1: Scott Kennedy (Kennedy Marine), SSTL, Mitch Miller (Miller Marine Training), Art & Water.
 Wave 2, drafted December 28: Western Maritime Institute, Levac Safety, Sooke Whale Watching, Salt Spring Adventures, Ocean EcoVentures, Muskoka Barging.
 Wave 3, drafted December 29: Sidney Whale Watching, Orca Spirit, Dominion Diving, Marine Surveys Canada.

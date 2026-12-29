@@ -48,6 +48,7 @@ export default async (req: Request) => {
     if (!isKind(body.kind)) return fail("Choose a plan.");
     const n = Number(body.vessels);
     if (!Number.isInteger(n) || n < 1 || n > MAX_VESSELS) return fail(`Choose between 1 and ${MAX_VESSELS} vessels.`);
+    if (body.kind === "fleet5-year" && n > 5) return fail("Fleet of 5 covers up to 5 vessels. Choose Fleet of 10 for more.");
     if (planActive(user)) return fail("You already have a plan running. To change it or add boats, use the help centre and we'll sort it out.", 409);
     kind = body.kind;
     vessels = covered(kind, n);

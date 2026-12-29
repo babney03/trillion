@@ -33,13 +33,14 @@ What Keelson is, the law, and the market are in [`OWNER-BRIEF.md`](OWNER-BRIEF.m
 | **Draft** | Class finder and full draft manual, preview only | Free |
 | **Keeper, monthly** | Issue and print the manual, all records, reminders | **$30 / vessel / month** |
 | **Keeper, yearly** | The same, paid once a year | **$300 / vessel / year** (saves $60) |
-| **Fleet** | Keeper for up to 10 vessels, yearly; also for consultants with several clients | **$1,500 / year**, then $150 per extra vessel |
+| **Fleet of 5** | Keeper for up to 5 vessels, yearly; also for consultants with several clients | **$1,200 / year** |
+| **Fleet of 10** | Keeper for up to 10 vessels, yearly | **$2,000 / year**, then $200 per extra vessel |
 
 Keelson sells software only. Set-up help and audits come from independent consultants, who bill operators directly. An expert-review add-on comes later, once a marine partner is signed and there's someone to send customers to.
 
 **Founding offer (optional):** the first 25 vessels lock in $300 a year for as long as they stay subscribed, even if the price goes up later, in exchange for feedback and permission to quote them. It wins your first customers without cutting the price.
 
-**Watch for pushback** from one-boat Class 5 operators (light legal duties, may only want a one-time manual) and from fleets (per-boat pricing adds up). The Fleet plan ($1,500 for up to 10) already answers fleets; for one-boat Class 5 operators, lean on the reminders and records, not the manual.
+**Watch for pushback** from one-boat Class 5 operators (light legal duties, may only want a one-time manual) and from fleets (per-boat pricing adds up). The Fleet plans ($1,200 for up to 5, $2,000 for up to 10) already answers fleets; for one-boat Class 5 operators, lean on the reminders and records, not the manual.
 
 ### Partner money
 - **A school, trainer or partner sends you a customer:** pay a referral fee of 20% of that customer's first year (for example, $60 on a $300 yearly plan, $300 on a Fleet plan).

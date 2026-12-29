@@ -13,7 +13,7 @@ Live site: **https://keelson-sms.netlify.app**
 - **What it is:** software that builds and keeps the safety management system (SMS) Canadian law now requires on small commercial boats: workboats, aquaculture boats, water taxis, tour and fishing-charter boats, small tugs.
 - **Why anyone pays:** it's the law. The smallest boats (Class 5) must have a documented SMS when their grace period ends on **July 2, 2027**. Penalties for companies reach $250,000 for the most serious violations.
 - **How it works:** the operator answers plain questions about the boat and the work. Keelson drafts a tailored SMS manual, then keeps the records that prove the system is used: drills, crew sign-offs, checks, incident reports, maintenance and the yearly review. It works on a phone with no signal.
-- **Price:** free to draft. $30 per vessel per month, or $300 per vessel per year. Fleet: $1,500 a year for up to 10 vessels, $150 for each one after that.
+- **Price:** free to draft. $30 per vessel per month, or $300 per vessel per year. Fleet of 5: $1,200 a year. Fleet of 10: $2,000 a year, $200 for each vessel after 10.
 - **Market:** Transport Canada counts 16,143 vessels in scope, owned by 6,137 businesses and governments. That covers the whole country, not just BC.
 - **Competition:** consultants who charge by the job, a $1,099 PDF manual, and an app built for New Zealand and Australia. No Canadian software.
 - **Your role:** owner. You sell to the first customers yourself; after that, marine schools and trainers bring new customers in. You maintain and improve the product with Claude, and a marine partner supplies the expertise.
@@ -175,7 +175,8 @@ Items 2, 3, 4, 6 and the help centre are build work for you and Claude. Items 1 
 | Draft | Free |
 | Keeper, monthly | $30 per vessel per month |
 | Keeper, yearly | $300 per vessel per year (saves $60) |
-| Fleet | $1,500 per year for up to 10 vessels; $150 for each vessel after 10. Also the consultant plan (separate client files) |
+| Fleet of 5 | $1,200 per year for up to 5 vessels. Also works for consultants (separate client files) |
+| Fleet of 10 | $2,000 per year for up to 10 vessels; $200 for each vessel after 10 |
 
 Hands-on help and audits come from independent consultants, who bill operators directly. An expert-review add-on comes later, once there's a partner to send people to.
 

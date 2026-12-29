@@ -25,11 +25,12 @@ const call = async (path, method = "GET", body, raw, ct) => {
 // Pages
 for (const [path, text] of [
   ["/", "$300"],
-  ["/", "$1,500"],
+  ["/", "$2,000"],
+  ["/", "$1,200"],
   ["/app/", "Keelson"],
   ["/help/", "How can we help?"],
   ["/help/crew-signoff/", "Crew sign-off on their own phones"],
-  ["/help/pricing/", "$1,500 per year for up to 10 vessels"],
+  ["/help/pricing/", "$2,000 per year for up to 10 vessels"],
   ["/sign/", "Keelson"],
 ]) {
   const r = await call(path);

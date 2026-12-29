@@ -195,7 +195,7 @@ Keep a simple sheet with these columns:
 
 | They say | You say |
 | --- | --- |
-| "How much is it?" | "The draft is free. To issue the manual and keep records it's $300 a year per boat, or $30 a month. Fleets are $1,500 a year for up to 10 boats." |
+| "How much is it?" | "The draft is free. To issue the manual and keep records it's $300 a year per boat, or $30 a month. Fleets are $1,200 a year for up to 5 boats, or $2,000 for up to 10." |
 | "Is it approved by Transport Canada?" | "No software is. Transport Canada doesn't approve SMS tools or consultants. Keelson is built on its guide (TP 15566) and the regulation, and you review and sign it." |
 | "We already have a consultant." | "Great, keep them. Keelson handles the day-to-day records and reminders between their visits, and your consultant can use it too." |
 | "Can't we just use AI (ChatGPT) for this?" | "You can, for the first draft. The hard part is the next five years: drills logged, flares and certificates tracked, crew signed off, and records ready when an inspector asks. A chatbot doesn't remind you or keep dated, signed records. That's what Keelson does." |

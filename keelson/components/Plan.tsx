@@ -6,7 +6,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, ApiError, Account } from "@/lib/account";
 import type { KeelsonState } from "@/lib/store";
-import { PLANS, PlanKind, price, covered, dollars, totalVessels, longDate } from "@/lib/plan";
+import { PLANS, PlanKind, price, covered, dollars, totalVessels, longDate, cheapestYearly } from "@/lib/plan";
 
 export const PlanContext = createContext<{ paid: boolean; showPlans: () => void }>({ paid: true, showPlans: () => {} });
 export const usePlan = () => useContext(PlanContext);
@@ -16,7 +16,7 @@ export function Locked({ what, children }: { what: string; children?: React.Reac
   return (
     <div className="locked no-print" role="note">
       <p>
-        <b>{what} is part of Keeper.</b> $300 a year per boat, or $30 a month. Fleets of up to 10 are $1,500 a year.
+        <b>{what} is part of Keeper.</b> $300 a year per boat, or $30 a month. Fleets: $1,200 a year for up to 5 boats, $2,000 for up to 10.
       </p>
       {children}
       <button className="btn btn--ink btn--small" onClick={showPlans}>
@@ -30,7 +30,7 @@ type Status = "idle" | "working" | "checking";
 
 export default function PlanPanel({ state, account, setAccount }: { state: KeelsonState; account: Account | null; setAccount: (a: Account) => void }) {
   const vesselCount = Math.max(1, totalVessels(state));
-  const [kind, setKind] = useState<PlanKind>(vesselCount >= 5 ? "fleet-year" : "keeper-year");
+  const [kind, setKind] = useState<PlanKind>(cheapestYearly(vesselCount));
   const [vessels, setVessels] = useState(vesselCount);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
@@ -89,6 +89,9 @@ export default function PlanPanel({ state, account, setAccount }: { state: Keels
   const n = covered(kind, vessels);
   const total = price(kind, n);
   const over = plan?.active && vesselCount > plan.vessels;
+  const tooMany = kind === "fleet5-year" && vessels > 5;
+  const best = cheapestYearly(vessels);
+  const cheaper = kind !== "keeper-month" && !tooMany && best !== kind && price(best, covered(best, vessels)) < total ? best : null;
 
   return (
     <section className="panel plan" aria-labelledby="plan-h" id="plan">
@@ -178,11 +181,20 @@ export default function PlanPanel({ state, account, setAccount }: { state: Keels
           <p className="plan__total">
             {dollars(total)} <small>{kind === "keeper-month" ? "for one month" : "for one year"}, {n} vessel{n === 1 ? "" : "s"}, Canadian dollars</small>
           </p>
+          {tooMany && <p className="warn">Fleet of 5 covers up to 5 vessels. For {vessels}, choose Keeper yearly or Fleet of 10.</p>}
+          {cheaper && (
+            <p className="fine">
+              For {vessels} vessel{vessels === 1 ? "" : "s"}, {PLANS.find((p) => p.kind === cheaper)!.name} is cheaper at {dollars(price(cheaper, covered(cheaper, vessels)))} a year.{" "}
+              <button type="button" className="btn btn--quiet btn--small" onClick={() => setKind(cheaper)}>
+                Switch
+              </button>
+            </p>
+          )}
           {!account ? (
             <p className="fine">Create a free account below first, so the plan is tied to you and works on every device you sign in to.</p>
           ) : account.billingReady ? (
             <div className="actions">
-              <button className="btn btn--ink" disabled={status !== "idle"} onClick={() => pay({ action: "checkout", kind, vessels: n })}>
+              <button className="btn btn--ink" disabled={status !== "idle" || tooMany} onClick={() => pay({ action: "checkout", kind, vessels: n })}>
                 {status === "working" ? "Opening Square…" : `Pay ${dollars(total)} with Square`}
               </button>
             </div>
