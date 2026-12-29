@@ -256,6 +256,48 @@ describe('strategies', () => {
   })
 })
 
+describe('liquidity, heavy volume', () => {
+  const c = randomWalk(40_000, 42)
+  const base = STRATEGIES.liquidity.prepare(c, STRATEGIES.liquidity.defaults, M5)
+  const def = STRATEGIES.liqvol
+  const signals = (series: typeof c, p = def.defaults) => {
+    const sig = def.prepare(series, p, M5)
+    return series.flatMap((_, i) => sig(i) ?? [])
+  }
+  it('takes a subset of the Trillion Liquidity signals, with the same entry, stop and target', () => {
+    const sig = def.prepare(c, def.defaults, M5)
+    let kept = 0, all = 0
+    for (let i = 0; i < c.length; i++) {
+      const a = base(i), b = sig(i)
+      if (a) all++
+      if (!b) continue
+      kept++
+      expect(b).toEqual({ ...a, setup: `${a!.setup}:vol` })
+    }
+    expect(kept).toBeGreaterThan(0)
+    expect(kept).toBeLessThan(all)
+  })
+  it('takes nothing when volume is ordinary, or missing', () => {
+    expect(signals(c.map((b) => ({ ...b, v: 100 })))).toHaveLength(0)
+    expect(signals(c.map((b) => ({ ...b, v: 0 })))).toHaveLength(0)
+  })
+  it('takes the setup once the sweep bar itself is busy, and counts exactly the multiple as heavy', () => {
+    const flat = c.map((b) => ({ ...b, v: 100 }))
+    let i = 3000
+    while (!base(i)) i++
+    const long = base(i)!.side === 'long'
+    let e = i
+    for (let j = i - 48; j <= i; j++) if (long ? c[j].l < c[e].l : c[j].h > c[e].h) e = j
+    const at = (v: number) => def.prepare(flat.map((b, k) => (k === e ? { ...b, v } : b)), def.defaults, M5)(i)
+    expect(at(149)).toBeNull()
+    expect(at(150)).toMatchObject({ side: base(i)!.side, entry: base(i)!.entry })
+  })
+  it('needs five days of history before it calls any volume heavy', () => {
+    const busy = c.slice(0, 5 * 288).map((b, i) => ({ ...b, v: 100 + i }))
+    expect(signals(busy, { ...def.defaults, volMult: 0.01 })).toHaveLength(0)
+  })
+})
+
 describe('backtest', () => {
   const c = randomWalk(8000, 7)
   it('splits in-sample and out-of-sample without losing trades', () => {

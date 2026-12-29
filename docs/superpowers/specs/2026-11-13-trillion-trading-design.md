@@ -72,6 +72,15 @@ the gap, then enter at market on the first close that breaks a 1-bar swing back 
 trade direction. Same stop, 2.5R target. Shadow only: the bot never restores a trial
 track to paper money on its own. Two years, six markets: 103 trades, +0.03R per trade.
 
+### 2b-2. Liquidity, heavy volume (trial, added 2026-12-29)
+Trillion Liquidity's signals, kept only when the sweep happened on heavy volume: the busiest
+5-minute bar at the extreme of the move (that bar or either neighbour, within the last 48 bars)
+traded at least 1.5 times the median for that New York time of day over the last 10 days. Same
+entry, stop and 2.5R target. A separate strategy (`liqvol`) at the owner's request; Trillion
+Liquidity is unchanged. Shadow only, and its settings stay fixed (no weekly re-tune) so live
+results test exactly what was backtested. Two years, six markets: 493 trades, +0.095R per trade
+(90% range -0.02 to +0.21), against 751 at -0.009R without the rule; worst drawdown 20R against 31R.
+
 ### 2c. PB inversion (trial, added 2026-11-20)
 From PB Trading's (Blake) videos: after a liquidity sweep, with the daily and 1h bias
 agreeing, enter at market on the first close straight back through the opposing fair value

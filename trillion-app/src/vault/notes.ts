@@ -31,6 +31,7 @@ export interface VaultStatus {
 const STRAT: Record<StrategyId, string> = {
   liquidity: 'Trillion Liquidity',
   tap: 'Liquidity tap entry',
+  liqvol: 'Liquidity heavy volume',
   pb: 'PB inversion',
   pbopen: 'PB session opens',
   icc: 'SCI ICC',
