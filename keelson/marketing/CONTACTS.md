@@ -5,6 +5,7 @@ Every detail comes from the organization's own website. Checked December 28, 202
 ## Already drafted (in Gmail, waiting for January 13)
 Wave 1: Scott Kennedy (Kennedy Marine), SSTL, Mitch Miller (Miller Marine Training), Art & Water.
 Wave 2, drafted December 28: Western Maritime Institute, Levac Safety, Sooke Whale Watching, Salt Spring Adventures, Ocean EcoVentures, Muskoka Barging.
+Wave 3, drafted December 29: Sidney Whale Watching, Orca Spirit, Dominion Diving, Marine Surveys Canada.
 
 ## Wave 2
 
