@@ -2,7 +2,10 @@
 
 Every detail comes from the organization's own website. Checked December 28, 2026, unless noted. These are published business contacts only.
 
-## Already drafted (in Gmail, waiting for January 13)
+## Sent December 29, 2026 (all 14, plus the Jason follow-up)
+Follow-up 1 (step 2) is due about January 5 to anyone who hasn't replied. Follow-up 2 (step 3) is due about January 12.
+
+The live site still showed the old prices ($90/$800) and had no help centre when these went out. Quote $300 a year per boat, and the Fleet plan at $1,500 for up to 10, in any reply.
 Wave 1: Scott Kennedy (Kennedy Marine), SSTL, Mitch Miller (Miller Marine Training), Art & Water.
 Wave 2, drafted December 28: Western Maritime Institute, Levac Safety, Sooke Whale Watching, Salt Spring Adventures, Ocean EcoVentures, Muskoka Barging.
 Wave 3, drafted December 29: Sidney Whale Watching, Orca Spirit, Dominion Diving, Marine Surveys Canada.
@@ -36,6 +39,12 @@ Wave 3, drafted December 29: Sidney Whale Watching, Orca Spirit, Dominion Diving
 | Who | Where | Phone | Notes |
 |---|---|---|---|
 | Waterton Shoreline Cruise Co. | Waterton Park, AB | 403-859-2362 | Tour boats on Waterton Lake; season May to October. The closest operator to Calgary. |
+
+### Wave 4 candidates (emails checked December 29)
+| Who | Where | Email | Phone | Notes |
+|---|---|---|---|---|
+| Cormorant Water Taxi | Bowen Island, BC (Howe Sound) | cormorantmarine@telus.net | 604-250-2630 | Captain and Chief of Operations: Mike Laudrum. Several captains, so a Fleet prospect. |
+| Tiki Time Tours | Kelowna and Vancouver | info@tikitimetours.ca | 250-808-7208 | 9-passenger tiki pontoons, two cities |
 
 ### Still to check
 - Camosun College (Victoria): the course PDFs blocked automated reading. A search result names Capt. Mori Peivast, peivastm@camosun.ca, but check it in a browser first.
