@@ -1,10 +1,11 @@
 import type { BotPayload, IntelPayload, Mover, Quote, TrendsPayload } from './data'
 import { MARKETS, type MarketId } from '../data/candles'
+import { limitHit, onApp } from '../bot/shown'
 import { STRATEGIES } from '../engine/strategies'
 import type { JournalData } from '../journal/model'
 import { clearToTrade, marketHours, newsImpact, whyMoving } from './smart'
 
-export type TabId = 'command' | 'markets' | 'intel' | 'trends' | 'bot' | 'backtest' | 'trades' | 'settings'
+export type TabId = 'command' | 'markets' | 'intel' | 'trends' | 'bot' | 'trades' | 'settings'
 
 export interface Snapshot {
   quotes: Partial<Record<MarketId, Quote>>
@@ -67,7 +68,7 @@ function botLine(b: BotPayload | null, now: number): string {
   const pos = open.length
     ? `It holds ${open.map((t) => `a ${t.sim.position!.side} on ${t.market}`).join(' and ')}.`
     : 'It has no open positions.'
-  return `Paper equity is ${money(s.equity)}, ${Math.abs(total) < 0.005 ? 'unchanged' : pct(total)} overall and ${Math.abs(today) < 0.005 ? 'flat' : `${today > 0 ? 'up' : 'down'} ${say(Math.abs(today), 2)} dollars`} today. ${pos} ${s.paused ? 'The bot is paused.' : s.day.halted ? 'It hit the daily loss limit and is standing aside until tomorrow.' : health}`
+  return `Paper equity is ${money(s.equity)}, ${Math.abs(total) < 0.005 ? 'unchanged' : pct(total)} overall and ${Math.abs(today) < 0.005 ? 'flat' : `${today > 0 ? 'up' : 'down'} ${say(Math.abs(today), 2)} dollars`} today. ${pos} ${s.paused ? 'The bot is paused.' : s.day.halted ? 'It hit the daily loss limit and is standing aside until tomorrow.' : limitHit(s) ? `${limitHit(s)} and rests until tomorrow. ${health}` : health}`
 }
 
 function nextEvents(i: IntelPayload | null, now: number, n = 2): string {
@@ -88,10 +89,10 @@ export function answer(input: string, s: Snapshot): Reply {
   if (!q) return { text: 'I did not catch that.' }
   const tz = s.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  const nav = q.match(/\b(open|show|go to|switch to|take me to)\b.*\b(command|home|markets?|charts?|intel|news|calendar|trends?|bot|backtest(ing)?|journal|my trades|settings)\b/)
+  const nav = q.match(/\b(open|show|go to|switch to|take me to)\b.*\b(command|home|markets?|charts?|intel|news|calendar|trends?|bot|journal|my trades|settings)\b/)
   if (nav) {
     const w = nav[2]
-    const go: TabId = /settings/.test(w) ? 'settings' : /journal|my trades/.test(w) ? 'trades' : /market|chart/.test(w) ? 'markets' : /intel|news|calendar/.test(w) ? 'intel' : /trend/.test(w) ? 'trends' : /backtest/.test(w) ? 'backtest' : w === 'bot' ? 'bot' : 'command'
+    const go: TabId = /settings/.test(w) ? 'settings' : /journal|my trades/.test(w) ? 'trades' : /market|chart/.test(w) ? 'markets' : /intel|news|calendar/.test(w) ? 'intel' : /trend/.test(w) ? 'trends' : w === 'bot' ? 'bot' : 'command'
     return { text: `Opening ${go}.`, go }
   }
   if (/\b(help|what can you do|commands)\b/.test(q)) {
@@ -114,14 +115,15 @@ export function answer(input: string, s: Snapshot): Reply {
   if (/\b(learn|learned|learnt|lesson|mistake|benched?)\b/.test(q)) {
     const l = s.bot?.state.lessons ?? []
     if (!s.bot) return { text: "I can't reach the bot right now.", go: 'bot' }
-    const benched = Object.values(s.bot.state.tracks).filter((t) => t.status === 'benched')
-    const latest = l[l.length - 1]
-    const bench = benched.length ? `${benched.length} of ${Object.keys(s.bot.state.tracks).length} strategy tracks are benched and trading in shadow: ${benched.map((t) => `${STRATEGIES[t.strategy].name} on ${t.market}`).join(', ')}.` : 'Every strategy track is active.'
+    const shown = Object.values(s.bot.state.tracks).filter(onApp)
+    const resting = shown.filter((t) => t.status === 'benched')
+    const latest = [...l].reverse().find((x) => !x.track || shown.some((t) => t.id === x.track))
+    const bench = resting.length ? `Resting until it recovers: ${resting.map((t) => `${STRATEGIES[t.strategy].name} on ${t.market}`).join(', ')}.` : `Trading paper money: ${shown.map((t) => `${STRATEGIES[t.strategy].name} on ${t.market}`).join(', ')}.`
     return { text: `${bench} ${latest ? `Latest note: ${latest.msg}` : 'No new lessons from live trades yet.'}`, go: 'bot' }
   }
   if (/\b(open (trades?|positions?)|any trades?|positions?)\b/.test(q)) {
     if (!s.bot) return { text: "I can't reach the bot right now." }
-    const open = Object.values(s.bot.state.tracks).filter((t) => t.sim.position)
+    const open = Object.values(s.bot.state.tracks).filter((t) => onApp(t) && t.sim.position)
     if (!open.length) return { text: 'No open positions, paper or shadow.', go: 'bot' }
     return {
       text: open.map((t) => `${t.sim.position!.taken ? 'Paper' : 'Shadow'} ${t.sim.position!.side} on ${t.market} from ${say(t.sim.position!.entry, MARKETS[t.market].decimals)}, stop ${say(t.sim.position!.stop, MARKETS[t.market].decimals)}, target ${say(t.sim.position!.target, MARKETS[t.market].decimals)}.`).join(' '),

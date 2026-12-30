@@ -45,7 +45,7 @@ export interface AlertHours {
 export interface AlertPrefs {
   /** Setups from the owner's strategy (paper money). */
   mine: boolean
-  /** Setups from the shadow trials (other than SCI ICC, which has its own switches). */
+  /** Kept for devices that saved it: research strategies no longer send alerts (SCI ICC has its own switches). */
   trials: boolean
   /** Paper trades closing, with the result. */
   closed: boolean
@@ -123,15 +123,13 @@ export function inHours(h: AlertHours | null | undefined, now: number): boolean 
   return h.from < h.to ? min >= h.from && min < h.to : min >= h.from || min < h.to
 }
 
-/** Benched non-trial strategies (ICT, scalper) only run in the background and never alert. */
+/** Only the owner's strategy and SCI ICC on gold send setups. Research strategies and the scalper never do. */
 export function wanted(e: AlertEvent, prefs: AlertPrefs, now = Date.now()): boolean {
   if (!inHours(prefs.hours, now)) return false
-  const def = STRATEGIES[e.strategy]
   if (e.kind === 'closed') return prefs.closed && e.taken
   if (e.strategy === 'icc') return prefs.icc && (prefs.iccMarkets ?? []).includes(e.market) && (e.kind !== 'stage' || prefs.iccEarly)
   if (e.kind === 'stage') return false
   if (e.strategy === 'liquidity') return prefs.mine
-  if (def?.trial) return prefs.trials
   return false
 }
 

@@ -48,12 +48,6 @@ export const IconBot = (p: P) => (
     <path d="M12 8V4.500M9.500 13v1.500M14.500 13v1.500M2.500 13v2M21.500 13v2" />
   </Icon>
 )
-export const IconBacktest = (p: P) => (
-  <Icon {...p}>
-    <path d="M4 12a8 8 0 1 0 2.400-5.700" />
-    <path d="M4 4.500v4h4M12 8v4.300l2.800 1.700" />
-  </Icon>
-)
 export const IconMic = (p: P) => (
   <Icon {...p}>
     <rect x="9" y="3.500" width="6" height="10.500" rx="3" />

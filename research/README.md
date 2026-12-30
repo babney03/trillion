@@ -71,6 +71,18 @@ coin-flip, and 1 for futures costs. MEXC (`mexcCandles` in `src/data/candles.ts`
 coin-flip run, and draw a few charts before trusting a score. The pieces are real days reused, so this shows
 the spread of luck, not new evidence about the future; live shadow results still decide.
 
+### Studying a live strategy's winners
+
+From `trillion-app/`, with the `bot/state` and `bot/journal` blobs saved as `state.json` and `journal.json` in a folder:
+
+```bash
+npx tsx scripts/study.ts scalper <folder> --idea "volume>=1,vol>=1.25" --since 2026-12-30
+```
+
+It downloads two years of prices (about a minute), compares winners with losers on facts known at entry, and
+marks a pattern HOLDS only when older trades agree in both halves. `--idea` tests an entry filter on the older
+trades and scores it on live trades after `--since`, the day the idea was written down. The study agents use this.
+
 ### Recipes (these reproduce the logged results)
 
 | Strategy | Params |

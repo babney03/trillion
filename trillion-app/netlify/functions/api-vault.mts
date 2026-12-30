@@ -6,23 +6,28 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const SESSIONS = `${NOTES_PREFIX}Research/Sessions/`
+/** One living note per live strategy, kept by its study bot. */
+const STUDIES = `${NOTES_PREFIX}Studies/`
 
 /**
- * GET: Obsidian sync status, plus what the research agents are doing (their agenda and latest session
- * notes; never the journal or reviews). POST: sync now (needs the Trillion PIN).
+ * GET: Obsidian sync status, plus what the research agents are doing (their agenda, latest session
+ * notes and strategy studies; never the journal or reviews). POST: sync now (needs the Trillion PIN).
  */
 export default async (req: Request) => {
   if (req.method === 'GET') {
     const s = store()
-    const [st, cfg, agenda, list] = await Promise.all([
+    const none = () => ({ blobs: [] as { key: string }[] })
+    const [st, cfg, agenda, list, studyList] = await Promise.all([
       vaultStatus(),
       vaultConfig(),
       s.get(`${NOTES_PREFIX}Research/Agenda.md`, { type: 'text' }).catch(() => null),
-      s.list({ prefix: SESSIONS }).catch(() => ({ blobs: [] as { key: string }[] })),
+      s.list({ prefix: SESSIONS }).catch(none),
+      s.list({ prefix: STUDIES }).catch(none),
     ])
     const latest = list.blobs.map((b) => b.key).sort().reverse().slice(0, 6)
-    const sessions = await Promise.all(latest.map(async (k) => ({ name: k.slice(SESSIONS.length, -3), text: ((await s.get(k, { type: 'text' }).catch(() => '')) ?? '').slice(0, 6000) })))
-    return json({ connected: cfg.from !== 'none', via: cfg.from, repo: cfg.repo ?? null, status: st, agenda, sessions })
+    const read = (keys: string[], prefix: string) => Promise.all(keys.map(async (k) => ({ name: k.slice(prefix.length, -3), text: ((await s.get(k, { type: 'text' }).catch(() => '')) ?? '').slice(0, 6000) })))
+    const [sessions, studies] = await Promise.all([read(latest, SESSIONS), read(studyList.blobs.map((b) => b.key).sort().slice(0, 6), STUDIES)])
+    return json({ connected: cfg.from !== 'none', via: cfg.from, repo: cfg.repo ?? null, status: st, agenda, sessions, studies })
   }
   if (req.method !== 'POST') return json({ error: 'Use GET or POST.' }, 405)
   const pin = process.env.TRILLION_PIN
