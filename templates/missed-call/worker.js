@@ -27,6 +27,42 @@ async function twilio(env, what, form) {
   if (!r.ok) throw new Error(`Twilio ${what} ${r.status}`);
 }
 
+/** Points the customer's number at this copy and says, line by line, what is and isn't ready.
+ *  Open only while customer.sh has put a one-time SETUP_KEY in place. */
+async function setup(request, env, origin) {
+  const lines = [], note = (ok, text) => lines.push({ ok, text }), done = () => Response.json({ lines });
+  const same = await signed('setup', [], request.headers.get('X-Setup'), env.SETUP_KEY);
+  if (!same) return new Response('Not found', { status: 404 });
+  if (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN) { note(false, 'The two Twilio keys aren’t in Cloudflare yet.'); return done(); }
+  const ask = async (url, form) => {
+    const r = await fetch(url, { method: form ? 'POST' : 'GET', headers: { Authorization: 'Basic ' + btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`) }, ...(form && { body: new URLSearchParams(form) }) });
+    if (!r.ok) throw new Error(`Twilio answered ${r.status} for ${new URL(url).pathname.split('/').pop()}`);
+    return r.json();
+  };
+  const home = `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}`, texting = 'https://messaging.twilio.com/v1/Services';
+  try {
+    const a = await ask(`${home}.json`); note(a.status === 'active', `Twilio account is ${a.status}.`); note(a.type === 'Full', a.type === 'Full' ? 'It’s a paid account.' : 'It’s still a trial account, so it has to be upgraded.');
+    const services = (await ask(`${texting}?PageSize=50`)).services || [];
+    for (const [number, c] of Object.entries(JSON.parse(env.CLIENTS))) {
+      const n = (await ask(`${home}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(number)}`)).incoming_phone_numbers?.[0];
+      if (!n) { note(false, `${flow.pretty(number)} isn’t a number on this Twilio account.`); continue; }
+      note(n.capabilities.voice && n.capabilities.sms, `${flow.pretty(number)} can take ${n.capabilities.voice ? 'calls' : 'no calls'} and ${n.capabilities.sms ? 'texts' : 'no texts'}.`);
+      const sorry = `<Response>${say(c, `You’ve reached ${c.business}. Our phone assistant isn’t available right now. Please call back in a few minutes. If you smell gas or anyone is in danger, hang up, get out, and call 911.`)}</Response>`;
+      await ask(`${home}/IncomingPhoneNumbers/${n.sid}.json`, { VoiceUrl: `${origin}/voice`, VoiceMethod: 'POST', StatusCallback: `${origin}/status`, StatusCallbackMethod: 'POST', SmsUrl: `${origin}/sms`, SmsMethod: 'POST', VoiceApplicationSid: '', SmsApplicationSid: '', TrunkSid: '', VoiceFallbackUrl: `https://twimlets.com/echo?Twiml=${encodeURIComponent(sorry)}`, VoiceFallbackMethod: 'GET' });
+      note(true, 'Calls and texts to it now come to the assistant, with a spoken backup if it’s down.');
+      let found = '';
+      for (const s of services) {
+        if (!(await ask(`${texting}/${s.sid}/PhoneNumbers?PageSize=100`)).phone_numbers?.some((p) => p.phone_number === number)) continue;
+        await ask(`${texting}/${s.sid}`, { UseInboundWebhookOnNumber: 'true' });       // or texts to the number never reach us
+        found = (await ask(`${texting}/${s.sid}/Compliance/Usa2p`)).compliance?.[0]?.campaign_status || found;
+      }
+      const us = c.language !== 'en-CA';
+      note(found === 'VERIFIED' || (!us && !found), found === 'VERIFIED' ? 'Texting is approved.' : found ? `Texting registration is ${found.toLowerCase().replace('_', ' ')}. Until it’s approved, the assistant rings the owner instead.` : us ? 'Texting isn’t registered yet. Until it is, the assistant rings the owner instead.' : 'No US texting registration found. A Canadian owner’s texts can work without it, so check with a real text.');
+    }
+  } catch (e) { note(false, /40[13]/.test(e.message) ? 'Twilio didn’t accept the two keys. Copy them again.' : e.message); }
+  return done();
+}
+
 /** Remembers one call (or one text) until the owner has it. */
 export class Call extends DurableObject {
   get(k) { return this.ctx.storage.get(k); }
@@ -98,6 +134,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method !== 'POST') return new Response('Missed-call assistant is running.');
+    if (url.pathname === '/setup') return setup(request, env, url.origin);
     const form = new URLSearchParams(await request.text());
     if (!(await signed(request.url, form, request.headers.get('X-Twilio-Signature'), env.TWILIO_AUTH_TOKEN))) return new Response('Not from Twilio', { status: 403 });
 

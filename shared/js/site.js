@@ -75,8 +75,9 @@
   }
 
   /* --- Quote form --------------------------------------------------------
-     With an `action` the browser submits it normally. Without one nothing is
-     sent, so say so: never tell a visitor a request arrived when it didn't. */
+     With an `action` the browser submits it normally, or in the background when
+     the page supplies the words to show (data-done, data-failed). Without one nothing
+     is sent, so say so: never tell a visitor a request arrived when it didn't. */
   var form = document.querySelector('[data-quote-form]');
   if (form && !form.getAttribute('action')) {
     form.addEventListener('submit', function (e) {
@@ -85,6 +86,21 @@
       if (!status) return;
       status.hidden = false;
       status.textContent = 'This is just a sample, so nothing was sent. On a live site, this request goes straight to the owner.';
+    });
+  }
+
+  if (form && form.dataset.done) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var status = form.querySelector('[data-form-status]'), button = form.querySelector('[type="submit"]'), body = new FormData(form);
+      if (button.disabled) return;
+      button.disabled = true; status.hidden = false; status.textContent = 'Sending…';
+      body.delete('redirect');                      // only for browsers without JavaScript
+      fetch(form.action, { method: 'POST', body: body, headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (!d.success) throw new Error(d.message); form.reset(); status.textContent = form.dataset.done; })
+        .catch(function () { status.textContent = form.dataset.failed; })
+        .then(function () { button.disabled = false; });
     });
   }
 

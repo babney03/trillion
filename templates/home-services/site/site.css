@@ -30,6 +30,7 @@ p { text-wrap: pretty; }
 .site-header { position: fixed; inset: 0 0 auto; z-index: 40; color: #fff; transition: color .5s, background-color .35s; }
 .site-header .bar { display: flex; align-items: center; gap: 1.75rem; padding: 1rem var(--edge); }
 .brandmark { margin-right: auto; font-weight: 700; font-stretch: 108%; letter-spacing: -.01em; line-height: 1.15; text-decoration: none; }
+.brandmark img { display: block; height: 2.75rem; width: auto; max-width: 12rem; object-fit: contain; padding: .3rem .55rem; border-radius: var(--r); background: #fff; }
 .nav__links { display: flex; gap: 1.6rem; }
 .nav__links a { text-decoration: none; padding: .6rem 0; font-size: 1rem; }
 .nav__links a:hover { text-decoration: underline; text-underline-offset: .35em; text-decoration-thickness: 1.5px; }
@@ -135,6 +136,8 @@ p { text-wrap: pretty; }
 .slot, .quotes { margin-top: clamp(3rem, 6vw, 5rem); max-width: 44rem; }
 .slot { padding: 1.5rem 0 0; border-top: 1px solid var(--line); color: var(--ink-2); }
 .slot b { display: block; color: var(--ink); font-size: 1.25rem; margin-bottom: .3rem; }
+.work__grid { list-style: none; margin: clamp(2rem, 4vw, 3.5rem) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+.work__grid img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; } .work__grid p { margin-top: .6rem; color: var(--ink-2); }
 .quotes { display: grid; gap: 2rem; } .quotes p { font-size: 1.4rem; line-height: 1.4; } .quotes footer { margin-top: .6rem; color: var(--ink-2); }
 .areas { background: var(--paper); }
 .areas__grid, .faq__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: clamp(2rem, 6vw, 6rem); }
