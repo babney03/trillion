@@ -64,6 +64,7 @@ const steps = {
     const page = readFileSync(join(home, 'agreement.html'), 'utf8').replace(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, k, t) => (c.buys.includes(k) ? t : '')).replace(/\{\{(\w+)\}\}/g, (_, k) => (fill[k] === undefined ? stop(`agreement.html asks for ${k}, which isn’t in me.json.`) : esc(fill[k])));
     const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), p = await b.newPage(); await p.setContent(page, { waitUntil: 'load' });
     await p.pdf({ path: join(dir, 'agreement.pdf'), format: 'Letter', printBackground: true, preferCSSPageSize: true }); await b.close(); console.log(`Agreement to send them: ${join(dir, 'agreement.pdf')}`);
+    const pay = me.pay?.[c.country]; for (const [k, what] of [['site', 'Website, half now and half before it goes live'], ['assistant', 'Assistant, monthly']]) if (pay?.[k] && c.buys.includes(k)) console.log(`${what}: ${pay[k]}`);
   },
   /** Brings in what they sent and drafts their site and assistant settings. */
   async pull() {

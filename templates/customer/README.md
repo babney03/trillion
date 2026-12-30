@@ -1,10 +1,10 @@
 # One customer, from yes to live
 
-`customer.sh` does each step. Customer details live in a separate **private** repository, `trades-customers`, cloned beside this one (or set `CUSTOMERS`). It holds `me.json` (name, address, prices, our Cloudflare account id), `agreement.html`, the owner's guide, and a folder per customer. Nothing from it belongs in this public repository.
+`customer.sh` does each step. Customer details live in a separate **private** repository, `trades-customers`, cloned beside this one (or set `CUSTOMERS`). It holds `me.json` (name, address, prices, payment links by country, our Cloudflare account id), `agreement.html`, the owner's guide, and a folder per customer. Nothing from it belongs in this public repository.
 
 | Command | What it does |
 |---|---|
-| `customer.sh new "Company" --contact "Name" --us --site --assistant` | Makes the agreement PDF and a private form link. Use `--ca` for Canada; leave out what they didn't buy. |
+| `customer.sh new "Company" --contact "Name" --us --site --assistant` | Makes the agreement PDF and a private form link, and prints their payment links. Use `--ca` for Canada; leave out what they didn't buy. |
 | `customer.sh pull "Company"` | Brings in their answers and photos, drafts `site.json` and `clients.json`, and lists what's missing. |
 | `customer.sh site "Company"` | Builds, checks and puts up a review copy that search engines skip. |
 | `customer.sh site "Company" --live` | Puts it on their own address, in their own Cloudflare account. |
