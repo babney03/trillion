@@ -216,7 +216,7 @@ export async function scene(canvas, opt = {}) {
   const rooms = ['basement', 'kitchen', 'living', 'bath', 'bed', 'attic', 'street'];
   let W = 1, H = 1, last = 0, clock = 0, dirty = true, dpr = 1, slow = .016, frames = 0, lag = 0, primed = false;
   const size = () => { if (W === canvas.clientWidth && H === canvas.clientHeight) return; W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio, small ? 2 : 1.75, opt.dpr || 9); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); };
-  const portrait = () => W / H < .8;
+  const portrait = () => W / H <= 1.2;   // the same line the stylesheet draws
   // distance that fits a w x h subject into the part of the screen the words leave free
   const frame = (s, wide) => {
     const v = Math.tan(cam.fov * Math.PI / 360), a = W / H, p = portrait(), fw = wide || p ? .94 : .6, fh = p && !wide ? .5 : s.full ? 1 : .88;
@@ -248,7 +248,7 @@ export async function scene(canvas, opt = {}) {
       F[a.focus || 'all'] = (F[a.focus || 'all'] || 0) + 1 - k; F[b.focus || 'all'] = (F[b.focus || 'all'] || 0) + k;
     } else {
       const s = SHOT[free.shot], whole = free.shot === 'whole';
-      put(goal, s, s.full || (whole && !portrait()), free.yaw, free.pitch, free.zoom); if (whole) { goal.sy = portrait() ? .16 : .04; goal.sx = portrait() ? 0 : .3; }
+      put(goal, s, s.full || (whole && !portrait()), free.yaw, free.pitch, free.zoom); if (whole) { goal.sy = portrait() ? .16 : .04; goal.sx = portrait() ? 0 : .3; if (!portrait()) goal.dist *= Math.max(1, 1.55 * H / W); /* step back in squarer windows, so the list keeps its room */ }
       st = { open: free.open, day: free.day, xray: free.xray, flow: 9, van: s.empty ? 0 : 1, valve: 0, drip: free.shot === 'sink' ? 1 : 0, warm: free.shot === 'heating' ? 1 : .2, shower: free.shot === 'bathroom' ? 1 : 0 };
       F[s.focus || 'all'] = 1;
     }

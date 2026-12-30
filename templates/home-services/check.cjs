@@ -52,6 +52,9 @@ http.createServer((q, r) => { const u = q.url.split('?')[0]; fs.readFile(path.jo
       ok('sample form says nothing was sent', /nothing was sent/.test(await p.locator('[data-form-status]').innerText()));
     }
   }
+  if (kind === 'desk') for (const [w, h] of [[700, 850], [760, 850], [900, 850], [1024, 768]]) {   // half-size windows and tablets
+    await p.setViewportSize({ width: w, height: h }); await to('.explore', .2); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ tall: Math.max(...[...document.querySelectorAll('.tools button')].map((b) => b.offsetHeight)), wide: document.documentElement.scrollWidth - innerWidth })); ok(`the house buttons keep their shape at ${w} by ${h}`, r.tall > 30 && r.tall < 70 && r.wide <= 0, JSON.stringify(r)); }
   ok('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no errors', !bad.length, bad.slice(0, 3).join(' | '));
   await b.close(); process.exit();
 });

@@ -173,10 +173,10 @@ details p { padding: 0 2rem 1.4rem 0; color: var(--ink-2); max-width: 40rem; }
 .site-footer span:first-child { margin-right: auto; }
 .callbar { display: none; }
 
-@media (max-width: 1080px) { .nav__links { display: none; } .nav__toggle { display: grid; } .site-header .bar { gap: .75rem; } .beat__copy { width: 44vw; } }
+@media (max-width: 1080px) { .nav__links { display: none; } .nav__toggle { display: grid; } .site-header .bar { gap: .75rem; } .beat__copy { width: 44vw; } .explore__side { width: 24vw; min-width: 14rem; } }
 
 /* tall, narrow screens: picture above, words below */
-@media (max-aspect-ratio: 4/5) {
+@media (max-aspect-ratio: 6/5) {
   .beat { height: 145vh; height: 145svh; }
   .beat__copy { width: auto; justify-content: flex-end; padding: 0 var(--edge) 5.6rem; gap: .85rem; }
   .beat h1 { font-size: clamp(2.35rem, 10.4vw, 4.6rem); }
@@ -186,7 +186,7 @@ details p { padding: 0 2rem 1.4rem 0; color: var(--ink-2); max-width: 40rem; }
   .stage__shade i { background: linear-gradient(0deg, rgb(11 27 35 / .92), rgb(11 27 35 / .74) 34%, transparent 58%); }
   .stage .still { height: 62%; object-position: 80% 50%; }
   .loading { right: auto; left: var(--edge); top: 5rem; bottom: auto; }
-  .explore__side { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; padding: 0 var(--edge) 5.4rem; }
+  .explore__side { left: 0; right: 0; top: auto; bottom: 0; translate: none; width: auto; min-width: 0; padding: 0 var(--edge) 5.4rem; }
   .explore__lead { margin-top: .4rem; }
   .picks { display: flex; gap: .5rem; margin: 1rem calc(var(--edge) * -1) 0; padding: 0 var(--edge) .25rem; border: 0; overflow-x: auto; scrollbar-width: none; }
   .picks li { flex: none; }
@@ -210,12 +210,12 @@ details p { padding: 0 2rem 1.4rem 0; color: var(--ink-2); max-width: 40rem; }
   .callbar .btn { min-height: 3rem; padding: .4rem; }
   .demo { top: 4.1rem; bottom: auto; left: var(--edge); translate: none; background: none; padding: 0; text-align: left; font-size: .8125rem; }
   .is-day .demo { color: var(--ink); }
-  .tools { top: 6.6rem; } .loading { top: 6.6rem; }
+  .tools { top: 6.6rem; bottom: auto; } .loading { top: 6.6rem; }
   .site-footer { padding-bottom: 6.5rem; }
 }
-@media (max-height: 640px) and (min-aspect-ratio: 4/5) { .beat h1 { font-size: 2.2rem; } .beat h2 { font-size: 1.8rem; } .beat p { font-size: 1rem; } .beat__copy { gap: .7rem; padding-top: 4rem; } .explore__lead { display: none; } .picks button { min-height: 2.75rem; padding: .3rem 0; } }
+@media (max-height: 640px) and (min-aspect-ratio: 6/5) { .beat h1 { font-size: 2.2rem; } .beat h2 { font-size: 1.8rem; } .beat p { font-size: 1rem; } .beat__copy { gap: .7rem; padding-top: 4rem; } .explore__lead { display: none; } .picks button { min-height: 2.75rem; padding: .3rem 0; } }
 /* small phones, and any phone with the browser's own bars showing */
-@media (max-aspect-ratio: 4/5) and (max-height: 700px) {
+@media (max-aspect-ratio: 6/5) and (max-height: 700px) {
   .beat h1 { font-size: clamp(1.8rem, 8.8vw, 2.3rem); } .beat h2 { font-size: clamp(1.55rem, 7vw, 2rem); }
   .beat p { font-size: 1rem; line-height: 1.42; } .beat .sign { font-size: .9375rem; line-height: 1.4; padding-top: .55rem; }
   .beat__copy { gap: .6rem; padding-bottom: 5rem; } .beat:first-child .beat__copy { padding-bottom: 1.5rem; } .beat .cue { display: none; }
@@ -226,9 +226,9 @@ details p { padding: 0 2rem 1.4rem 0; color: var(--ink-2); max-width: 40rem; }
   .explore h2 { font-size: 1.35rem; } .explore__lead { font-size: .9688rem; line-height: 1.4; } .picks { margin-top: .7rem; }
   .tools button { font-size: .8438rem; padding: .3rem .65rem; }
 }
-@media (max-aspect-ratio: 4/5) and (max-height: 600px) { .explore:has(.card:not([hidden])) .tools { display: none; } }
+@media (max-aspect-ratio: 6/5) and (max-height: 600px) { .explore:has(.card:not([hidden])) .tools { display: none; } }
 /* a phone held sideways */
-@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+@media (max-height: 480px) and (min-aspect-ratio: 6/5) {
   .site-header .bar { padding-block: .5rem; } .site-header .btn { display: inline-flex; } .callbar { display: none; }
   .demo, .is-day .demo { inset: auto var(--edge) .5rem auto; translate: none; padding: .2rem .65rem; background: rgb(8 20 26 / .78); color: #fff; font-size: .6875rem; }
   .loading { top: 4.4rem; bottom: auto; left: auto; right: var(--edge); }
