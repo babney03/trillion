@@ -1,6 +1,6 @@
 # One customer, from yes to live
 
-`customer.sh` does each step. Customer details live in a separate **private** repository, `trades-customers`, cloned beside this one (or set `CUSTOMERS`). It holds `me.json` (name, address, prices), `agreement.html`, the owner's guide, and a folder per customer. Nothing from it belongs in this public repository.
+`customer.sh` does each step. Customer details live in a separate **private** repository, `trades-customers`, cloned beside this one (or set `CUSTOMERS`). It holds `me.json` (name, address, prices, our Cloudflare account id), `agreement.html`, the owner's guide, and a folder per customer. Nothing from it belongs in this public repository.
 
 | Command | What it does |
 |---|---|
@@ -21,7 +21,7 @@
 - Only real reviews, word for word. Look once at the pictures in the customer's `shots/`.
 
 ## Going live
-- The owner adds their domain to their own free Cloudflare account, checks that their email settings came across, and invites us. Our `CLOUDFLARE_API_TOKEN` has to cover every account we're a member of.
+- The owner adds their domain to their own free Cloudflare account, checks that their email settings came across, and invites us. Our `CLOUDFLARE_API_TOKEN` has to be a *user* token for all accounts; an account token (`/user/tokens/verify` refuses it) only reaches our own.
 - `--live` stops if the domain isn't ready, shows what it would replace, and leaves email settings alone. It has not been run on a real domain yet: watch the first one closely.
 - Quote requests go through the owner's own Web3Forms key (free, 250 a month). Send one real request after going live.
 

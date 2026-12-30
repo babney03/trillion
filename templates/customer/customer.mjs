@@ -26,7 +26,7 @@ async function cf(path, { method = 'GET', body, raw } = {}) {
   if (raw) return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
   const d = await r.json(); if (!d.success) throw new Error(`Cloudflare: ${d.errors?.map((e) => e.message).join(', ') || r.status}`); return d.result;
 }
-const account = async () => { const l = await cf('/accounts'); if (l.length === 1) return l[0].id; const own = load(join(home, 'me.json')).cloudflare; return own || stop('Several Cloudflare accounts are open to us. Put ours in me.json as "cloudflare".'); };
+const account = async () => { const own = load(join(home, 'me.json')).cloudflare; if (own) return own; const l = await cf('/accounts'); return l.length === 1 ? l[0].id : stop('Several Cloudflare accounts are open to us. Put ours in me.json as "cloudflare".'); };
 const store = async (make) => { const a = await account(), l = await cf(`/accounts/${a}/storage/kv/namespaces?per_page=100`); const n = l.find((x) => x.title === 'customer-form') || (make && await cf(`/accounts/${a}/storage/kv/namespaces`, { method: 'POST', body: { title: 'customer-form' } })); return n ? { id: n.id, at: `/accounts/${a}/storage/kv/namespaces/${n.id}` } : stop('The customer form isn’t online yet. Run: customer.sh form'); };
 /** Runs wrangler beside the files, never inside them: it leaves its own notes, with the account's name, where it runs. */
 function run(args, { input, cwd = mkdtempSync(join(tmpdir(), 'cf-')), env = {} } = {}) {
@@ -131,4 +131,6 @@ const steps = {
 };
 if (!steps[cmd]) stop(`Use: customer.sh ${Object.keys(steps).join(' | ')}`);
 if (!['form', 'new', 'status'].includes(cmd) && !existsSync(file)) stop(`No customer called "${who}" in ${home}.`);
+// everything of ours goes on our own account, even when the key can reach customers' accounts too
+if (cmd !== 'agreement' && cmd !== 'done') process.env.CLOUDFLARE_ACCOUNT_ID = await account();
 await steps[cmd]().catch((e) => stop(e.message));

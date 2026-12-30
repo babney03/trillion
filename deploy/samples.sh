@@ -17,6 +17,8 @@ for d in $plumb $call; do printf '/*\n  X-Robots-Tag: noindex\n  X-Content-Type-
 if find "$tmp/$plumb" "$tmp/$call" -name '.*' | grep .; then echo 'Hidden files would be published'; exit 1; fi
 if grep -rilF claude "$tmp" --include='*.html' --include='*.js'; then echo 'A copy still mentions Claude'; exit 1; fi
 [ "${1:-}" = --dry-run ] && { echo "Ready in $tmp"; exit 0; }
+mine="$root/../trades-customers/me.json"   # says which Cloudflare account is ours, if the key reaches several
+[ -f "$mine" ] && export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("cloudflare",""))' "$mine")}"
 wr="$root/templates/missed-call/node_modules/.bin/wrangler"; export WRANGLER_SEND_METRICS=false CI=1
 # Run beside the pages, not inside them: wrangler leaves its own working files, with the
 # account name in them, where it runs. preview_urls off keeps old versions unreachable.
