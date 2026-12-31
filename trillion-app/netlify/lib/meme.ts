@@ -140,7 +140,10 @@ export async function loadMissed(s: Store, now = Date.now()): Promise<MissedStat
  * the candle requests under the feed's free limit by giving way to the open positions.
  */
 export async function missedCycle(state: MemeState, now = Date.now(), s: Store = store()): Promise<MissedState> {
-  const m = await loadMissed(s, now)
+  const raw = await readJson<Partial<MissedState>>(s, MEME_MISSED)
+  const m = isMissedState(raw) ? raw : initMissed(now)
+  // The rules changed, so the record starts again. The old one is kept for the research, not thrown away.
+  if (raw?.tally?.all && raw !== m) await s.setJSON(`${MEME_MISSED}-until-${new Date(now).toISOString().slice(0, 10)}`, raw)
   const waiting = due(m, now)
   const end = waiting.slice(0, MISSED.donePerTick)
   // Nothing new is followed while finished tokens are still queueing for their prices.
@@ -167,7 +170,7 @@ export async function missedCycle(state: MemeState, now = Date.now(), s: Store =
     // A pool missing from a feed that did answer is only called gone on the last try.
     const gone = !!now_ && !liq.has(f.pair) && f.tries === MISSED.tries - 1
     if (!now_ || (!liq.has(f.pair) && !gone) || (!cs?.length && !gone)) return retry(m, f)
-    record(m, settle(f, cs ?? [], liq.get(f.pair) ?? 0, now))
+    record(m, settle(f, cs ?? [], liq.get(f.pair) ?? 0, now, state.sol?.now))
   })
   // Without a rug report there is no telling whether it was safe, so it waits for the next cycle.
   start.forEach((c, i) => verdicts[i] && follow(m, state, c, verdicts[i]!, now))

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Candle } from '../engine/types'
+import { sellCosts } from '../meme/core'
 import { sellFill } from '../meme/sim'
 import { STRATEGIES, STRATEGY_IDS } from '../meme/strategies'
-import type { MemeStrategyId, MemeTrade, Position } from '../meme/types'
+import type { MemeStrategyId, MemeTrade, Position, Seen } from '../meme/types'
 import { Notice, Seg, Skeleton } from './bits'
 import { CandleChart, type BarMark, type PriceLine } from './Chart'
 import { ago, fmtPct, fmtSigned, fmtUsd, stamp, tone } from './format'
@@ -12,6 +13,12 @@ const MIN = 60_000
 /** Enough decimals to show four figures of a price like 0.0009195. */
 const decimalsFor = (x: number) => Math.min(12, Math.max(2, 3 - Math.floor(Math.log10(Math.max(x, 1e-11)))))
 const price = (x: number) => (x >= 1 ? x.toFixed(3) : x.toPrecision(3))
+
+/** What the bot could see when it bought, in one line. */
+function saw(s: Seen): string {
+  const x = s.hype?.x === 'account' ? 'has an X account' : s.hype?.x === 'post' ? 'its X link is a single post' : s.hype?.x === 'other' ? 'its X link is not an account' : 'no X link'
+  return `${(s.ageMin / 1440).toFixed(1)} days old, ${fmtUsd(s.liqUsd, 0)} liquidity, rug risk ${s.rug} of 100, ${+(s.fee * 100).toFixed(3)}% pool fee, ${x}, ${s.hype?.boosts ? `${s.hype.boosts} paid boosts` : 'no paid promotion'}`
+}
 
 const cache = new Map<string, Promise<Candle[]>>()
 /** 1-minute candles straight from GeckoTerminal, around the stretch that was held. */
@@ -73,14 +80,14 @@ export function HeldChart({ pair, symbol, from, to, entry, exit, stop, target, w
 }
 
 /** An open position as a track from its stop to its target, with the price moving along it. */
-function OpenCard({ p, px, liq, now }: { p: Position; px: number; liq: number; now: number }) {
+function OpenCard({ p, px, liq, sol, now }: { p: Position; px: number; liq: number; sol?: number; now: number }) {
   const [open, setOpen] = useState(false)
   const rule = STRATEGIES[p.strategy].exits
   // Momentum has no target, so its track runs to a little past the best price so far.
   const top = p.targetPx ?? Math.max(p.peakPx * 1.05, p.signalPx * (1 + rule.trailArm + 0.05))
   const low = Math.min(p.stopPx, p.signalPx * (1 - rule.stop))
   const at = (x: number) => `${Math.min(100, Math.max(0, ((x - low) / (top - low)) * 100))}%`
-  const pnl = sellFill(px, p.qty, liq) - p.costUsd
+  const pnl = sellFill(px, p.qty, liq, sellCosts(p, px, sol)) - p.costUsd
   const left = Math.max(0, Math.round(rule.maxHoldMin - (now - p.openedAt) / MIN))
   return (
     <article className="plate held-card">
@@ -112,13 +119,13 @@ function OpenCard({ p, px, liq, now }: { p: Position; px: number; liq: number; n
   )
 }
 
-export function OpenNow({ open, quotes, now }: { open: Position[]; quotes: Map<string, { px: number; liq: number }>; now: number }) {
+export function OpenNow({ open, quotes, sol, now }: { open: Position[]; quotes: Map<string, { px: number; liq: number }>; /** SOL's price, which sets pump.fun's fee. */ sol?: number; now: number }) {
   if (!open.length) return <div className="empty panel"><strong>Flat.</strong>Nothing is held right now. The radar above shows what is closest.</div>
   return (
     <div className="held-grid">
       {open.map((p) => {
         const q = quotes.get(p.pair)
-        return <OpenCard key={p.id} p={p} px={q?.px ?? p.lastPx} liq={q?.liq ?? p.lastLiq} now={now} />
+        return <OpenCard key={p.id} p={p} px={q?.px ?? p.lastPx} liq={q?.liq ?? p.lastLiq} sol={sol} now={now} />
       })}
     </div>
   )
@@ -155,6 +162,7 @@ export function ClosedTrades({ trades, which, setWhich }: { trades: MemeTrade[];
                   <div className="closed-more">
                     <dl>
                       <div><dt>Why it bought</dt><dd>{STRATEGIES[t.strategy].name}: {t.reason}.</dd></div>
+                      {t.seen && <div><dt>What it saw</dt><dd>{saw(t.seen)}.</dd></div>}
                       <div><dt>Why it sold</dt><dd>{t.exitReason}.</dd></div>
                       <div><dt>Held</dt><dd><span className="num">{Math.round((t.closedAt - t.openedAt) / MIN)}</span> min</dd></div>
                       <div><dt>The money</dt><dd>Put in <span className="num">{fmtUsd(t.costUsd)}</span>, got back <span className="num">{fmtUsd(t.proceedsUsd)}</span>. Costs took <span className="num">{fmtUsd(t.frictionUsd)}</span>.</dd></div>

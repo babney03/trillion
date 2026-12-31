@@ -16,7 +16,7 @@ const cand = (x: Partial<Candidate> = {}): Candidate => ({
   priceUsd: 1,
   liqUsd: 100_000,
   fdv: 1_000_000,
-  ageMin: 600,
+  ageMin: 3 * 1440,
   vol: { m5: 30_000, h1: 60_000, h24: 400_000 },
   txns: { m5: { buys: 60, sells: 20 }, h1: { buys: 400, sells: 300 } },
   chg: { m5: 4, h1: 6, h6: 10, h24: 30 },
@@ -112,6 +112,15 @@ describe('missed movers: what would have happened', () => {
   })
 })
 
+describe('missed movers: fees', () => {
+  it('replays a pump.fun coin at its real fee', () => {
+    const run = [c(0, 1e-4, 1.25e-4, 0.99e-4, 1.2e-4)]
+    const plain = settle(f({ mint: 'Xpump', px: 1e-4 }), run, 100_000, END, 100)
+    const real = settle(f({ mint: 'Xpump', px: 1e-4, dex: 'pumpswap', quote: 'SOL' }), run, 100_000, END, 100)
+    expect(plain.tight - real.tight).toBeCloseTo(0.02, 2)
+  })
+})
+
 describe('missed movers: the record', () => {
   it('counts a rule on its own only when it was the one thing in the way', () => {
     const m = initMissed(T0)
@@ -175,6 +184,15 @@ describe('missed movers: the server job', () => {
     expect(m.open.map((x) => x.mint)).toEqual(['A'])
     expect(saved).toEqual(['meme/missed'])
     expect(bot).toEqual(before)
+  })
+
+  it('keeps the old record when the rules change, and starts a new one', async () => {
+    const old = { ...initMissed(T0), key: 'old rules', tally: { all: { n: 5 } } }
+    const saved: Record<string, any> = {}
+    const m = await missedCycle(initState(T0), T0, { get: async () => old, setJSON: async (k: string, v: unknown) => void (saved[k] = v) } as any)
+    expect(saved['meme/missed-until-2026-12-24']).toEqual(old)
+    expect(saved['meme/missed']).toEqual(m)
+    expect(m.tally).toEqual({})
   })
 
   it('waits its turn when the price feed refuses, without using up a token or following more', async () => {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { initState, RULES, shortlist, step, type TickInput } from '../src/meme/core'
+import { initState, RULES, RULES_V, shortlist, step, underRules, type TickInput } from '../src/meme/core'
+import { costsFor, swapFee } from '../src/meme/fees'
 import { buyFill, COSTS, impact, sellFill, walkExits, type ExitRule } from '../src/meme/sim'
 import { diffInterval, meanInterval, statsFor, verdictFor } from '../src/meme/stats'
-import { earlyChecks, fromDex, rugVerdict, STRATEGIES } from '../src/meme/strategies'
+import { earlyChecks, fromDex, MIN_AGE_MIN, rugVerdict, STRATEGIES, tradable } from '../src/meme/strategies'
 import type { Candidate, Candle, MemeTrade, Position, RugVerdict } from '../src/meme/types'
 
 // Made-up tokens and prices only.
@@ -18,7 +19,7 @@ const cand = (x: Partial<Candidate> = {}): Candidate => ({
   priceUsd: 0.001,
   liqUsd: 100_000,
   fdv: 1_000_000,
-  ageMin: 600,
+  ageMin: 3 * 1440,
   vol: { m5: 30_000, h1: 60_000, h24: 400_000 },
   txns: { m5: { buys: 60, sells: 20 }, h1: { buys: 400, sells: 300 } },
   chg: { m5: 4, h1: 6, h6: 10, h24: 30 },
@@ -69,6 +70,35 @@ describe('meme fills', () => {
   })
 })
 
+describe('pump.fun fees', () => {
+  const pump = { mint: 'Coin1pump', dex: 'pumpswap', quote: 'SOL' }
+  // At $100 a SOL, a price of 0.001 is a $1M coin, or 10,000 SOL.
+  it('charges a small coin about 1% and a big one 0.3%, by its value in SOL', () => {
+    expect(swapFee(pump, 0.00003, 100)).toBe(0.0125)
+    expect(swapFee(pump, 0.0001, 100)).toBe(0.012)
+    expect(swapFee(pump, 0.001, 100)).toBe(0.0095)
+    expect(swapFee(pump, 0.02, 100)).toBe(0.003)
+    // The same dollar value is more SOL when SOL is cheap, so a lower fee.
+    expect(swapFee(pump, 0.001, 20)).toBeLessThan(swapFee(pump, 0.001, 100))
+    // On the edge of a row the next row applies.
+    expect(swapFee(pump, 42 / 1e6, 100)).toBe(0.012)
+  })
+  it('uses the dollar table for dollar pools, and the ordinary fee everywhere else', () => {
+    expect(swapFee({ ...pump, quote: 'USDC' }, 0.001, null)).toBe(0.01)
+    expect(swapFee({ ...pump, dex: 'raydium' }, 0.001, 100)).toBe(COSTS.swapFee)
+    expect(swapFee({ ...pump, mint: 'SomeOtherCoin' }, 0.001, 100)).toBe(COSTS.swapFee)
+    expect(swapFee({ mint: 'Coin1pump' }, 0.001, 100)).toBe(COSTS.swapFee)
+    expect(swapFee({ ...pump, dex: 'pumpfun' }, 0.001, 100)).toBe(0.0125)
+  })
+  it('never flatters a trade when the SOL price is missing', () => {
+    for (const sol of [null, undefined, 0]) expect(swapFee(pump, 0.02, sol)).toBe(0.012)
+  })
+  it('costs a small pump.fun coin about two points more for the round trip', () => {
+    const trip = (c: typeof COSTS) => 1 - sellFill(1, buyFill(1, 100, 100_000, c).qty, 100_000, c) / 100
+    expect(trip(costsFor(pump, 0.0001, 100)) - trip(COSTS)).toBeCloseTo(0.018, 2)
+  })
+})
+
 describe('meme exits on 1-minute candles', () => {
   it('assumes the stop is hit first when one candle touches both', () => {
     const w = walkExits(pos(), [c(0, 1, 1.25, 0.9, 1.2)], QUICK, T0 + 10 * MIN)
@@ -108,6 +138,17 @@ describe('meme exits on 1-minute candles', () => {
   })
 })
 
+describe('two-day minimum age', () => {
+  const hot = { txns: { m5: { buys: 60, sells: 20 }, h1: { buys: 400, sells: 200 } }, chg: { m5: 4, h1: 12, h6: 10, h24: 30 } }
+  it('holds for every strategy, including the random baseline', () => {
+    for (const id of ['early', 'momentum', 'random'] as const) {
+      expect(STRATEGIES[id].signal(cand({ ...hot, ageMin: MIN_AGE_MIN }))).not.toBeNull()
+      expect(STRATEGIES[id].signal(cand({ ...hot, ageMin: MIN_AGE_MIN - 1 }))).toBeNull()
+    }
+    expect(tradable(cand({ ageMin: MIN_AGE_MIN - 1 }))).toBe(false)
+  })
+})
+
 describe('meme rug check and signals', () => {
   const clean = { mintAuthority: null, freezeAuthority: null, transferFee: { pct: 0 }, risks: [], score_normalised: 1, totalMarketLiquidity: 95_000, rugged: false }
 
@@ -140,7 +181,7 @@ describe('meme rug check and signals', () => {
       ['Volume, 24 hours', { vol: { m5: 30_000, h1: 60_000, h24: 49_000 } }],
       ['Market value', { fdv: 3e9 }],
       ['Age', { ageMin: 8 * 1440 }],
-      ['Age', { ageMin: 59 }],
+      ['Age', { ageMin: MIN_AGE_MIN - 1 }],
     ]
     for (const [label, x] of breaks) {
       expect(earlyChecks(cand(x)).filter((q) => !q.ok).map((q) => q.label)).toEqual([label])
@@ -222,6 +263,63 @@ describe('meme bot cycle', () => {
     // No buying straight back in.
     const again = cand({ mint: 'A', pair: 'PA' })
     expect(shortlist(s, [again], T0 + 20 * MIN, () => 0.99).filter((p) => p.strategy === 'early')).toEqual([])
+  })
+})
+
+describe('what the bot saw', () => {
+  const ok: RugVerdict = { mint: 'Apump', at: T0, ok: true, score: 7, reasons: [] }
+  const input = (x: Partial<TickInput>): TickInput => ({ now: T0, pools: [], held: {}, candles: {}, picks: [], verdicts: [], solPx: 100, errors: [], ms: 1, ...x })
+  const coin = cand({ mint: 'Apump', pair: 'PA', quote: 'SOL', hype: { x: 'account', links: 2, boosts: 50 } })
+  const buy = () => {
+    const s = initState(T0)
+    step(s, input({ pools: [coin], picks: shortlist(s, [coin], T0, () => 0.99).filter((p) => p.strategy === 'early'), verdicts: [ok] }))
+    return s
+  }
+
+  it('is kept from the buy through to the closed trade', () => {
+    const s = buy()
+    const seen = { ageMin: 4320, liqUsd: 100_000, dex: 'pumpswap', quote: 'SOL', rug: 7, fee: 0.0095, sol: 100, hype: { x: 'account', links: 2, boosts: 50 }, chg: coin.chg, vol: coin.vol, txns: coin.txns }
+    expect(s.accounts.early.positions[0].seen).toMatchObject(seen)
+    const [t] = step(s, input({ now: T0 + 50 * MIN, held: { PA: { priceUsd: 0.001, liqUsd: 100_000 } }, candles: { PA: [[T0 + 44 * MIN, 0.001, 0.001, 0.001, 0.001]] } }))
+    expect(t.seen).toMatchObject(seen)
+  })
+
+  it('charges the real fee both ways, and keeps the last SOL price when the feed fails', () => {
+    const s = buy()
+    const c = costsFor(coin, 0.001, 100)
+    const { qty } = buyFill(0.001, 150, 100_000, c)
+    expect(s.accounts.early.positions[0].qty).toBeCloseTo(qty)
+    const [t] = step(s, input({ now: T0 + 50 * MIN, solPx: null, held: { PA: { priceUsd: 0.001, liqUsd: 100_000 } }, candles: { PA: [[T0 + 44 * MIN, 0.001, 0.001, 0.001, 0.001]] } }))
+    expect(t.proceedsUsd).toBeCloseTo(sellFill(0.001, qty, 100_000, c))
+  })
+
+  it('an older position without the record still closes, at the fee it was bought with', () => {
+    const s = initState(T0)
+    s.accounts.early.positions = [pos({ mint: 'Oldpump', pair: 'PO' })]
+    const [t] = step(s, input({ now: T0 + 50 * MIN, held: { PO: { priceUsd: 1, liqUsd: 100_000 } }, candles: { PO: [[T0 + 44 * MIN, 1, 1, 1, 1]] } }))
+    expect(t.proceedsUsd).toBeCloseTo(sellFill(1, 98, 100_000))
+    expect('seen' in t).toBe(false)
+  })
+
+  it('reads the free hype signs from the feed', () => {
+    const p = { chainId: 'solana', dexId: 'pumpswap', pairAddress: 'P', baseToken: { address: 'M', symbol: 'FROG' }, quoteToken: { symbol: 'SOL' }, priceUsd: '0.002', liquidity: { usd: 80000 }, pairCreatedAt: T0 }
+    const hype = (url: string | null, more = {}) => fromDex({ ...p, info: { socials: url ? [{ type: 'twitter', url }] : [], websites: [{}] }, ...more }, T0)!.hype
+    expect(hype('https://x.com/frog_coin?s=20')).toEqual({ x: 'account', links: 2, boosts: 0 })
+    expect(hype('https://x.com/someone/status/123', { boosts: { active: 30 } })).toEqual({ x: 'post', links: 2, boosts: 30 })
+    expect(hype('https://x.com/i/communities/99')!.x).toBe('other')
+    expect(hype(null)).toEqual({ x: null, links: 1, boosts: 0 })
+    expect(fromDex(p, T0)!.hype).toEqual({ x: null, links: 0, boosts: 0 })
+  })
+
+  it('stamps the rule change once on a running bot, and judges only trades opened since', () => {
+    const s = initState(T0)
+    delete s.rules
+    step(s, input({ now: T0 + 5 * MIN }))
+    step(s, input({ now: T0 + 10 * MIN }))
+    expect(s.rules).toEqual({ v: RULES_V, at: T0 + 5 * MIN })
+    expect(s.log.filter((l) => /New rules/.test(l.msg)).length).toBe(1)
+    const at = (openedAt: number) => ({ openedAt }) as MemeTrade
+    expect(underRules(s, [at(T0), at(T0 + 5 * MIN)])).toEqual([at(T0 + 5 * MIN)])
   })
 })
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { equityOf } from '../../meme/core'
+import { equityOf, underRules } from '../../meme/core'
 import { COSTS } from '../../meme/sim'
 import { ENOUGH, statsFor, verdictFor } from '../../meme/stats'
 import { bestPools, STRATEGIES, STRATEGY_IDS } from '../../meme/strategies'
@@ -134,7 +134,7 @@ export function Meme() {
 
   const byStrategy = useMemo(() => {
     const out = {} as Record<MemeStrategyId, MemeTrade[]>
-    for (const id of STRATEGY_IDS) out[id] = (data?.trades ?? []).filter((t) => t.strategy === id)
+    for (const id of STRATEGY_IDS) out[id] = (data ? underRules(data.state, data.trades) : []).filter((t) => t.strategy === id)
     return out
   }, [data])
   const lines = useMemo<Line[]>(
@@ -172,7 +172,7 @@ export function Meme() {
     sizer: '15% of cash',
     executor: `${open.length} open`,
     logger: `${s.totals.logged} logged`,
-    equity: fmtUsd(STRATEGY_IDS.reduce((n, id) => n + equityOf(s.accounts[id]), 0), 0),
+    equity: fmtUsd(STRATEGY_IDS.reduce((n, id) => n + equityOf(s.accounts[id], s.sol?.now), 0), 0),
   }
 
   const reset = async () => {
@@ -204,7 +204,7 @@ export function Meme() {
 
       <section className="section reveal">
         <div className="section-head"><h2>Open now</h2></div>
-        <OpenNow open={open} quotes={live.quotes} now={now} />
+        <OpenNow open={open} quotes={live.quotes} sol={s.sol?.now} now={now} />
       </section>
 
       <section className="section reveal">
@@ -215,7 +215,7 @@ export function Meme() {
             const ts = byStrategy[id]
             const st = statsFor(ts, a.curve)
             const v = verdictFor(id, st, ts, id === 'random' ? null : byStrategy.random)
-            const eq = equityOf(a)
+            const eq = equityOf(a, s.sol?.now)
             return (
               <article key={id} className={`plate verdict-card${id === 'early' ? ' lead' : ''}`}>
                 <header>
@@ -239,6 +239,9 @@ export function Meme() {
             )
           })}
         </div>
+        {s.rules && s.rules.at > s.startedAt && (
+          <p className="small muted">The rules changed on {stamp(s.rules.at)}: tokens must be at least two days old, and pump.fun coins pay their real fees. Trade counts and averages start from there. The balances and the worst dip carry on from before.</p>
+        )}
         {lines.some((l) => l.points.length > 2) && <LineChart lines={lines} height={240} />}
         <p className="small muted">
           {solPct === null ? 'Holding SOL instead will show here after the first cycle.' : <>Holding SOL instead over the same time: <span className={`num ${tone(solPct)}`}>{fmtPct(solPct * 100, 1)}</span>.</>} A strategy is only called profitable once the whole likely range of its average trade is above zero after costs, over at least {ENOUGH} trades, and it beats the random baseline.
@@ -283,7 +286,7 @@ export function Meme() {
       <section className="section reveal">
         <details className="panel prose small">
           <summary>How the paper fills are worked out</summary>
-          <p>Paper results flatter meme trading, so every fill is made worse the way a real one would be: the pool's {(COSTS.swapFee * 100).toFixed(2)}% swap fee each way, {(COSTS.delay * 100).toFixed(0)}% lost to the price moving and bots front-running each way, ${COSTS.networkUsd.toFixed(2)} network fee per swap, and price impact from the pool's actual depth. Stops and targets are checked on 1-minute candles assuming the worst inside each candle. If a pool's liquidity is pulled, the sale happens into what is left; if the pool vanishes, the position is written off at zero.</p>
+          <p>Paper results flatter meme trading, so every fill is made worse the way a real one would be: the pool's own swap fee each way (about 1% on small pump.fun coins, falling to 0.3% as a coin grows, and {(COSTS.swapFee * 100).toFixed(1)}% elsewhere), {(COSTS.delay * 100).toFixed(0)}% lost to the price moving and bots front-running each way, ${COSTS.networkUsd.toFixed(2)} network fee per swap, and price impact from the pool's actual depth. Stops and targets are checked on 1-minute candles assuming the worst inside each candle. If a pool's liquidity is pulled, the sale happens into what is left; if the pool vanishes, the position is written off at zero.</p>
           <p>What paper cannot show: tokens that let you buy but block selling after launch, being far slower than snipers, and how you would feel holding through a 40% candle. Treat a good paper record as permission to test with very small money, not as proof.</p>
         </details>
         <details className="panel small" style={{ marginTop: 12 }}>

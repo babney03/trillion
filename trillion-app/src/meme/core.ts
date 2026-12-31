@@ -1,6 +1,7 @@
+import { costsFor } from './fees'
 import { buyFill, COSTS, impact, sellFill, walkExits } from './sim'
 import { earlyScore, STRATEGIES, STRATEGY_IDS, tradable } from './strategies'
-import type { Account, Agent, BoardItem, Candidate, Candle, LogLine, MemeState, MemeStrategyId, MemeTrade, Position, RugVerdict } from './types'
+import type { Account, Agent, BoardItem, Candidate, Candle, LogLine, MemeState, MemeStrategyId, MemeTrade, Position, RugVerdict, Seen } from './types'
 
 export const START_USD = 1000
 export const RULES = {
@@ -23,12 +24,16 @@ export const RULES = {
   curveMax: 2000,
 }
 
+/** Raise when a change makes older trades a poor guide to the bot. 2: two-day minimum age and real pool fees. */
+export const RULES_V = 2
+
 const blankAccount = (strategy: MemeStrategyId): Account => ({ strategy, start: START_USD, cash: START_USD, positions: [], curve: [] })
 
 export function initState(now: number): MemeState {
   return {
     v: 1,
     startedAt: now,
+    rules: { v: RULES_V, at: now },
     lastTickAt: 0,
     ticks: 0,
     accounts: Object.fromEntries(STRATEGY_IDS.map((id) => [id, blankAccount(id)])) as Record<MemeStrategyId, Account>,
@@ -111,9 +116,15 @@ export function needsRugCheck(s: MemeState, picks: Pick[], now: number): Candida
 }
 
 /** What an account would really get selling everything now. */
-export function equityOf(a: Account): number {
-  return a.cash + a.positions.reduce((sum, p) => sum + sellFill(p.lastPx, p.qty, p.lastLiq), 0)
+export function equityOf(a: Account, solUsd: number | null | undefined): number {
+  return a.cash + a.positions.reduce((sum, p) => sum + sellFill(p.lastPx, p.qty, p.lastLiq, sellCosts(p, p.lastPx, solUsd)), 0)
 }
+
+/** What selling a position costs at this price. */
+export const sellCosts = (p: Position, px: number, solUsd: number | null | undefined) => costsFor({ mint: p.mint, dex: p.seen?.dex, quote: p.seen?.quote }, px, solUsd)
+
+/** Trades opened under the rules running now: the ones that say how the bot does today. */
+export const underRules = (s: MemeState, trades: MemeTrade[]) => trades.filter((t) => t.openedAt >= (s.rules?.at ?? 0))
 
 export interface TickInput {
   now: number
@@ -147,6 +158,13 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
     }
   }
 
+  // A failed price request keeps the last known one, so fees are still sized properly.
+  const sol = inp.solPx && inp.solPx > 0 ? inp.solPx : (s.sol?.now ?? null)
+  if (s.rules?.v !== RULES_V) {
+    s.rules = { v: RULES_V, at: now }
+    say('logger', 'New rules from here: tokens must be at least two days old, and pump.fun coins pay their real fees')
+  }
+
   // Rug verdicts, kept for a while; old ones dropped.
   for (const v of inp.verdicts) {
     s.rug[v.mint] = v
@@ -173,7 +191,7 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
         p.lastPx = h.priceUsd
         p.lastLiq = h.liqUsd
         if (h.liqUsd < p.liqAtEntry * (1 - RULES.liqDrop)) {
-          exit = { kind: 'liquidity', px: h.priceUsd, why: `Liquidity pulled: ${money(p.liqAtEntry)} down to ${money(h.liqUsd)}`, proceeds: sellFill(h.priceUsd, p.qty, h.liqUsd) }
+          exit = { kind: 'liquidity', px: h.priceUsd, why: `Liquidity pulled: ${money(p.liqAtEntry)} down to ${money(h.liqUsd)}`, proceeds: sellFill(h.priceUsd, p.qty, h.liqUsd, sellCosts(p, h.priceUsd, sol)) }
         } else {
           let cs = inp.candles[p.pair] ?? []
           // Without candles, check the latest price as one candle so the stop still works.
@@ -182,7 +200,7 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
           p.peakPx = w.peakPx
           p.stopPx = w.stopPx
           p.checkedTo = w.checkedTo
-          if (w.hit) exit = { kind: w.hit.kind, px: w.hit.px, why: w.hit.why, proceeds: sellFill(w.hit.px, p.qty, h.liqUsd) }
+          if (w.hit) exit = { kind: w.hit.kind, px: w.hit.px, why: w.hit.why, proceeds: sellFill(w.hit.px, p.qty, h.liqUsd, sellCosts(p, w.hit.px, sol)) }
         }
       }
       if (!exit) {
@@ -210,6 +228,7 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
         exitReason: exit.why,
         pair: p.pair,
         signalPx: p.signalPx,
+        ...(p.seen ? { seen: p.seen } : {}),
       }
       closed.push(t)
       a.cash += exit.proceeds
@@ -243,7 +262,10 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
       say('sizer', `$${c.symbol}: skipped, only ${money(Math.max(0, size))} to spend`, { strategy: pick.strategy, symbol: c.symbol })
       continue
     }
-    const fill = buyFill(c.priceUsd, size, c.liqUsd)
+    const costs = costsFor(c, c.priceUsd, sol)
+    const fill = buyFill(c.priceUsd, size, c.liqUsd, costs)
+    const { mint: _m, pair: _p, symbol: _s, name: _n, priceUsd: _px, ...facts } = c
+    const seen: Seen = { ...facts, ageMin: Math.round(c.ageMin), rug: v.score, fee: costs.swapFee, sol }
     const rule = STRATEGIES[pick.strategy].exits
     a.cash -= size
     a.positions.push({
@@ -266,10 +288,11 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
       lastPx: c.priceUsd,
       lastLiq: c.liqUsd,
       reason: pick.why,
+      seen,
     })
     newPer[pick.strategy] = (newPer[pick.strategy] ?? 0) + 1
     entered++
-    say('sizer', `$${c.symbol}: ${money(size)}, ${((size / (a.cash + size)) * 100).toFixed(0)}% of available cash${size < (a.cash + size) * RULES.sizeFrac - 0.01 ? ' (capped at 1% of the pool)' : ''}, ${(impact(size, c.liqUsd) * 100).toFixed(2)}% price impact`, { strategy: pick.strategy, symbol: c.symbol })
+    say('sizer', `$${c.symbol}: ${money(size)}, ${((size / (a.cash + size)) * 100).toFixed(0)}% of available cash${size < (a.cash + size) * RULES.sizeFrac - 0.01 ? ' (capped at 1% of the pool)' : ''}, ${(impact(size, c.liqUsd) * 100).toFixed(2)}% price impact, ${+(costs.swapFee * 100).toFixed(3)}% pool fee`, { strategy: pick.strategy, symbol: c.symbol })
     say('executor', `Bought $${c.symbol} at ${px(fill.entryPx)} after costs (market ${px(c.priceUsd)}). ${pick.why}`, { strategy: pick.strategy, symbol: c.symbol })
   }
 
@@ -286,7 +309,7 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
   let total = 0
   for (const id of STRATEGY_IDS) {
     const a = s.accounts[id]
-    const v = equityOf(a)
+    const v = equityOf(a, sol)
     total += v
     a.curve.push({ t: now, v })
     if (a.curve.length > RULES.curveMax) {

@@ -2,7 +2,7 @@ import type { Candle, ExitKind, Position } from './types'
 
 /**
  * What a real swap on a Solana meme pool costs. Paper results without these look far better than live trading.
- * - swapFee: the pool's fee on each side (Raydium and PumpSwap charge 0.25%, Meteora often more).
+ * - swapFee: an ordinary pool's fee on each side. pump.fun coins pay more; see fees.ts.
  * - delay: the price moves against you between the signal and the swap landing, and bots sandwich market orders.
  * - networkUsd: base plus priority fee for each swap.
  * - maxPoolShare: never trade more than this share of the pool, or impact alone eats the trade.

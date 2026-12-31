@@ -17,6 +17,28 @@ export interface Candidate {
   vol: { m5: number; h1: number; h24: number }
   txns: { m5: { buys: number; sells: number }; h1: { buys: number; sells: number } }
   chg: { m5: number; h1: number; h6: number; h24: number }
+  /** What the pool is priced in: SOL or a dollar coin. Missing on records from before 2027. */
+  quote?: string
+  hype?: Hype
+}
+
+/** Free signs of hype, from the same feed as the prices. Only recorded: no rule uses them. */
+export interface Hype {
+  /** What its X link points at: an account, a single post, something else, or nothing. */
+  x: 'account' | 'post' | 'other' | null
+  /** Website, X, Telegram and other links it lists. */
+  links: number
+  /** Paid promotion running on DexScreener now. */
+  boosts: number
+}
+
+/** Everything the bot could see when it bought, kept with the trade so winners and losers can be compared later. */
+export interface Seen extends Omit<Candidate, 'mint' | 'pair' | 'symbol' | 'name' | 'priceUsd'> {
+  /** The rug check's risk score, 0 to 100. */
+  rug: number
+  /** The pool's fee when it bought, as a fraction. */
+  fee: number
+  sol: number | null
 }
 
 /** How far a token got in one cycle. */
@@ -68,6 +90,7 @@ export interface Position {
   lastPx: number
   lastLiq: number
   reason: string
+  seen?: Seen
 }
 
 export type ExitKind = 'stop' | 'target' | 'trail' | 'time' | 'liquidity' | 'gone'
@@ -94,6 +117,8 @@ export interface MemeTrade {
   /** For the trade's chart; missing on the first few trades, closed before these were kept. */
   pair?: string
   signalPx?: number
+  /** Missing on trades opened before 2027. */
+  seen?: Seen
 }
 
 export interface Account {
@@ -130,6 +155,8 @@ export interface TickSummary {
 export interface MemeState {
   v: 1
   startedAt: number
+  /** Which rules are running and since when, so results under older ones are not mixed in. */
+  rules?: { v: number; at: number }
   lastTickAt: number
   ticks: number
   accounts: Record<MemeStrategyId, Account>
