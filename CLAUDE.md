@@ -6,8 +6,11 @@ Target: at most half of what the first 3D plumber site took; a site on an existi
 ## One sample per trade, not one per company
 Every plumbing company gets the same sample (`clients/demo-plumber`), which says it is only a sample and that anything can be changed or added. Do not build a sample for each prospect. Build a real site only after an owner says yes.
 
+## A new customer
+Follow `templates/customer/README.md`: `customer.sh` makes the agreement and form link, drafts the site from their answers, publishes it and sets up the assistant. Customer details stay in the private `trades-customers` repository. Attach it with `add_repo` and clone it beside this one if it isn't there. Never ask for passwords or keys in chat.
+
 ## Another plumbing or heating client
-1. Copy `clients/demo-plumber/site.json` to the new client's folder and edit it: business, colours, van lettering, film text, services, towns, questions, hours. For a live site set `"demo": false`, `url` and `form.action`. This repository is public: keep real client folders outside it.
+1. Copy `clients/demo-plumber/site.json` to the new client's folder and edit it: business, colours, van lettering, film text, services, towns, questions, hours. For a live site set `"demo": false`, `url` and `form.key` (`customer.sh pull` does this). This repository is public: keep real client folders outside it.
 2. Run `templates/home-services/make.sh <client folder>`. It builds, redraws the stills and runs every check.
 3. Look at the pictures it names once, fix what is wrong, publish.
 

@@ -18,7 +18,7 @@ http.createServer((q, r) => { const u = q.url.split('?')[0]; fs.readFile(path.jo
   if (kind === 'calm') {
     const beats = await p.locator('.beat').count(); const e = [];
     for (const f of [1.05, 1.5, 1.9]) { await p.evaluate((f) => { const i = Math.floor(f), e = document.querySelectorAll('.beat')[i]; scrollTo(0, e.getBoundingClientRect().top + scrollY + (f - i) * e.offsetHeight); }, f); await p.waitForTimeout(400); e.push(await p.evaluate(() => house.state.open)); }
-    ok('has 8 scenes', beats === 8, beats); ok('front is either shut or open, never mid-swing', e.every((v) => v === 0 || v === 1), JSON.stringify(e));
+    ok('has every scene', beats === (JSON.parse(await p.locator('#site-data').textContent()).scenes), beats); ok('front is either shut or open, never mid-swing', e.every((v) => v === 0 || v === 1), JSON.stringify(e));
   } else {
     await to('.explore', .2); await p.waitForTimeout(300); await settle();
     await p.waitForTimeout(400); await p.screenshot({ path: `${S}/${kind}-2-look.png` });
@@ -38,12 +38,23 @@ http.createServer((q, r) => { const u = q.url.split('?')[0]; fs.readFile(path.jo
     await p.locator('.picks [data-id]').first().click(); await p.waitForTimeout(300); const ask = p.locator('.card [data-ask]'); const id = await ask.getAttribute('data-ask'); await settle(); await ask.click(); await p.waitForTimeout(900);
     ok('"Ask about this" fills the form', (await p.locator('#f-service').inputValue()) !== '', `${id} -> ${await p.locator('#f-service').inputValue()}`);
     const btn = p.locator('form button[type="submit"], form button').last(); await btn.click(); ok('empty form is refused', await p.evaluate(() => !document.querySelector('form').checkValidity()));
-    if (await p.locator('form[action]').count()) console.log('INFO', kind, 'live form: nothing sent, so the owner gets no test request');
+    if (await p.locator('form[data-done]').count()) {                    // answered here, so the owner gets no test request
+      let got = '', good = false; const to = await p.locator('form[data-done]').getAttribute('action'), status = p.locator('[data-form-status]');
+      await p.route(to, (r) => { got = r.request().postData() || ''; return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, json: { success: good } }); });
+      await p.locator('#f-name').fill('Dana'); await p.locator('#f-phone').fill('2505550188'); await btn.click();
+      await p.waitForFunction(() => /didn’t send/.test(document.querySelector('[data-form-status]').innerText), null, { timeout: 5000 }).catch(() => {});
+      ok('says so when a request fails, and keeps what was typed', /didn’t send/.test(await status.innerText()) && (await p.locator('#f-name').inputValue()) === 'Dana', await status.innerText());
+      good = true; await btn.click(); await p.waitForFunction(() => /got it/.test(document.querySelector('[data-form-status]').innerText), null, { timeout: 5000 }).catch(() => {});
+      ok('sends the request', /got it/.test(await status.innerText()) && got.includes('2505550188') && !got.includes('thanks.html'), await status.innerText());
+    }
     else {
       await p.locator('#f-name').fill('Test Person'); await p.locator('#f-phone').fill('555 010 0199'); await btn.click(); await p.waitForTimeout(300);
       ok('sample form says nothing was sent', /nothing was sent/.test(await p.locator('[data-form-status]').innerText()));
     }
   }
+  if (kind === 'desk') for (const [w, h] of [[700, 850], [760, 850], [900, 850], [1024, 768]]) {   // half-size windows and tablets
+    await p.setViewportSize({ width: w, height: h }); await to('.explore', .2); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ tall: Math.max(...[...document.querySelectorAll('.tools button')].map((b) => b.offsetHeight)), wide: document.documentElement.scrollWidth - innerWidth })); ok(`the house buttons keep their shape at ${w} by ${h}`, r.tall > 30 && r.tall < 70 && r.wide <= 0, JSON.stringify(r)); }
   ok('no sideways scroll', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no errors', !bad.length, bad.slice(0, 3).join(' | '));
   await b.close(); process.exit();
 });

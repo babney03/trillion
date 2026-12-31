@@ -12,7 +12,9 @@ const s = JSON.parse(readFileSync(input, 'utf8'));
 
 const missing = ['name', 'phone', 'email', 'city'].filter((k) => !s.business?.[k]);
 if (missing.length) { console.error(`site.json is missing business: ${missing.join(', ')}`); process.exit(1); }
-if (!s.demo && !s.form.action) { console.error('A live site needs form.action, or quote requests go nowhere.'); process.exit(1); }
+// Quote requests go to the owner's email through their own free Web3Forms key, which is public by design.
+const send = s.form.action || (s.form.key && 'https://api.web3forms.com/submit');
+if (!s.demo && !send) { console.error('A live site needs form.key (or form.action), or quote requests go nowhere.'); process.exit(1); }
 
 // html`` escapes every value unless it is already html.
 class Raw { constructor(v) { this.v = v; } toString() { return this.v; } }
@@ -77,7 +79,7 @@ ${s.demo
 ${s.demo && html`<p class="demo">Just a sample, for a made-up company. Anything can be changed.</p>`}
 <header class="site-header" data-header>
   <nav class="bar" aria-label="Main">
-    <a class="brandmark" href="#top">${b.name}</a>
+    <a class="brandmark" href="#top">${s.logo ? html`<img src="assets/work/${s.logo}" alt="${b.name}">` : b.name}</a>
     <div class="nav__links">${links.map(([h, t]) => html`<a href="${h}">${t}</a>`)}</div>
     <a class="btn btn--sm" href="${tel}">${b.phone}</a>
     <button class="nav__toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="drawer" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
@@ -119,14 +121,17 @@ ${s.demo && html`<p class="demo">Just a sample, for a made-up company. Anything 
   ${s.reviews.length > 0 && html`<div class="quotes" id="reviews">${s.reviews.map((r) => html`<blockquote><p>“${r.quote}”</p><footer>${r.name}, ${r.source}</footer></blockquote>`)}</div>`}
   ${s.demo && !s.reviews.length && html`<p class="slot"><b>Your Google reviews go here.</b> We only use real reviews from your customers, so this sample leaves the space empty.</p>`}
 </section>
+${s.photos?.length > 0 && html`<section class="section work" id="work"><h2>Recent work</h2>
+  <ul class="work__grid">${s.photos.map((x) => html`<li><img src="assets/work/${x.file}" alt="${x.alt || `A job by ${b.name}`}" loading="lazy">${x.alt && html`<p>${x.alt}</p>`}</li>`)}</ul></section>`}
 <section class="section areas" id="areas"><div class="areas__grid"><div><h2>${s.areas.title}</h2><p>${s.areas.text}</p></div><ul class="towns">${s.areas.towns.map((t) => html`<li>${t}</li>`)}</ul></div></section>
-<section class="section faq"><div class="faq__grid"><h2>Common questions</h2><div>${s.faq.map((f, i) => html`<details${i === 0 && raw(' open')}><summary>${f.q}</summary><p>${f.a}</p></details>`)}</div></div></section>
+${s.faq.length > 0 && html`<section class="section faq"><div class="faq__grid"><h2>Common questions</h2><div>${s.faq.map((f, i) => html`<details${i === 0 && raw(' open')}><summary>${f.q}</summary><p>${f.a}</p></details>`)}</div></div></section>`}
 <section class="section contact" id="contact"><img src="assets/still-night.webp" alt="" width="1600" height="1000" loading="lazy">
   <div class="contact__grid">
     <div><h2>Call, or send us the details.</h2><a class="bigphone" href="${tel}">${b.phone}</a>
       <dl class="hours">${s.hours.map(([d, t]) => html`<div><dt>${d}</dt><dd>${t}</dd></div>`)}</dl></div>
     <div class="panel"><h3>Request a quote</h3>
-      <form class="form" data-quote-form method="post"${s.form.action && html` action="${s.form.action}"`}>
+      <form class="form" data-quote-form method="post"${send && html` action="${send}" data-done="Thanks, we’ve got it. We’ll call you back." data-failed="That didn’t send. Please call ${b.phone} instead."`}>
+        ${s.form.key && html`<input type="hidden" name="access_key" value="${s.form.key}"><input type="hidden" name="subject" value="New quote request from your website"><input type="hidden" name="from_name" value="${b.name} website"><input type="hidden" name="redirect" value="${s.url.replace(/\/$/, '')}/thanks.html"><input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" hidden>`}
         <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name" required></div>
         <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" required></div>
         <div class="field"><label for="f-service">What do you need?</label><select id="f-service" name="service">${s.services.map((x) => html`<option>${x.title}</option>`)}<option>Something else</option></select></div>
@@ -139,7 +144,7 @@ ${s.demo && html`<p class="demo">Just a sample, for a made-up company. Anything 
 ${s.demo && html`<section class="section" id="sample"><div class="faq__grid"><h2>This is just a sample</h2><div><p>The company here is made up. Yours would have your name, colors, photos, services and towns. Any part of it can be changed until it meets your standards, and features you want can be added.</p></div></div></section>`}
 <footer class="site-footer"><span>© <span data-year></span> ${b.name}, ${place}</span><span>${b.license}</span><a href="mailto:${b.email}">${b.email}</a></footer>
 <div class="callbar" data-callbar><a class="btn btn--quiet" href="#contact">Get a quote</a><a class="btn" href="${tel}">Call now</a></div>
-<script type="application/json" id="site-data">${json({ house: { ...s.house, bytes, bytesSmall }, services: s.services })}</script>
+<script type="application/json" id="site-data">${json({ house: { ...s.house, bytes, bytesSmall }, services: s.services, scenes: s.film.length })}</script>
 <script src="site.js" defer></script>
 <script type="module" src="page.js"></script>
 ${s.demo && raw(KEEP_TYPED)}
@@ -153,4 +158,7 @@ writeFileSync(join(out, 'index.html'), page.toString());
 cpSync(join(here, 'site'), out, { recursive: true });
 cpSync(join(here, '../../shared/js/site.js'), join(out, 'site.js'));
 if (files.length) cpSync(assets, join(out, 'assets'), { recursive: true });
+// the customer's own logo and job photos sit beside site.json, in photos/
+for (const f of [s.logo, ...(s.photos || []).map((x) => x.file)].filter(Boolean)) cpSync(join(dirname(resolve(input)), 'photos', f), join(out, 'assets/work', f));
+if (s.form.key) writeFileSync(join(out, 'thanks.html'), html`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Thanks</title><link rel="stylesheet" href="site.css"></head><body><section class="section"><h1>Thanks, we’ve got it.</h1><p>We’ll call you back. If it’s urgent, call <a href="${tel}">${b.phone}</a>.</p><p><a href="./">Back to ${b.name}</a></p></section></body></html>`.toString());
 console.log(`Built ${join(out, 'index.html')} with ${files.length} asset files, ${(bytes / 1048576).toFixed(1)} MB of 3D (${(bytesSmall / 1048576).toFixed(1)} MB on phones)`);

@@ -34,7 +34,7 @@ const engine = (more) => new Miniflare(convertV4MiniflareOptions({
   modules: ['worker.js', 'flow.js'].map((path) => ({ type: 'ESModule', path, contents: readFileSync(new URL(path, import.meta.url), 'utf8') })),
   compatibilityDate: '2026-09-01', durableObjects: { CALLS: { className: 'Call', useSQLite: true } },
   bindings: { TWILIO_ACCOUNT_SID: 'ACtest', RETRY_MS: 400, CLIENTS: JSON.stringify(clients), ...more },
-  outboundService: async (q) => { const f = Object.fromEntries(new URLSearchParams(await q.text())), kind = q.url.split('/').pop().replace('.json', ''); if (fail(kind, f)) return new Response('{}', { status: 400 }); sent.push({ kind, ...f }); return new Response('{}', { status: 201 }); },
+  outboundService: async (q) => { if (/setup-/.test(q.headers.get('Authorization') && atob(q.headers.get('Authorization').slice(6)))) return twilioSetup(q); const f = Object.fromEntries(new URLSearchParams(await q.text())), kind = q.url.split('/').pop().replace('.json', ''); if (fail(kind, f)) return new Response('{}', { status: 400 }); sent.push({ kind, ...f }); return new Response('{}', { status: 201 }); },
 }));
 const mf = engine({ TWILIO_AUTH_TOKEN: TOKEN });
 const sign = (u, f, t = TOKEN) => createHmac('sha1', t).update(u + Object.keys(f).sort().map((x) => x + f[x]).join('')).digest('base64');
@@ -72,4 +72,26 @@ r = await text('M4', 'STOP'); x = await take(); ok('STOP is left alone', x.lengt
 r = await text('M5', 'on my way', { From: OWNER }); x = await take(); ok('owner texting the line', x.length === 0 && r.text.includes('own number'), r.text);
 r = await text('M6', 'auto', { From: OWNER }); ok('no loop with an auto-reply', !r.text.includes('<Message>'));
 r = await post('/turn', { CallSid: 'Z', From: '+12505550188', To: LINE, SpeechResult: 'hi' }); ok('unknown call starts over', r.text.includes('<Redirect'));
-await mf.dispose(); console.log(bad ? `${bad} of ${n} failed` : `${n} checks passed`); process.exit(bad ? 1 : 0);
+await mf.dispose();
+
+// --- connecting a new customer's number
+let acct, made = []; const key = createHmac('sha1', 'one-time').update('setup').digest('base64');
+const twilioSetup = async (q) => {
+  const u = new URL(q.url), p = u.pathname, body = q.method === 'POST' && Object.fromEntries(new URLSearchParams(await q.text())), j = (x) => Response.json(x);
+  if (acct.refuse) return new Response('{}', { status: 401 });
+  if (body) { made.push([p, body]); return j({}); }
+  if (p.endsWith('/Usa2p')) return j({ compliance: acct.campaign ? [{ campaign_status: acct.campaign }] : [] });
+  if (p.endsWith('/PhoneNumbers')) return j({ phone_numbers: [{ phone_number: LINE }] });
+  if (p === '/v1/Services') return j({ services: acct.campaign ? [{ sid: 'MG1' }] : [] });
+  if (p.endsWith('/IncomingPhoneNumbers.json')) return j({ incoming_phone_numbers: acct.none || u.searchParams.get('PhoneNumber') !== LINE ? [] : [{ sid: 'PN1', capabilities: { voice: true, sms: true } }] });
+  return j({ status: 'active', type: acct.type || 'Full' });
+};
+const connect = async (a, more = {}, k = key) => { acct = a; made = []; const m = engine({ TWILIO_ACCOUNT_SID: 'ACsetup-', TWILIO_AUTH_TOKEN: TOKEN, SETUP_KEY: 'one-time', ...more }), q = await m.dispatchFetch(URL0 + '/setup', { method: 'POST', headers: { 'X-Setup': k } }), t = q.status === 200 ? (await q.json()).lines : []; await m.dispose(); return { status: q.status, t, bad: t.filter((l) => !l.ok).map((l) => l.text).join(' ') }; };
+const good = await connect({ campaign: 'VERIFIED' }); ok('connects', good.t.length === 5 && !good.bad, good); const num = made.find(([p]) => p.includes('/IncomingPhoneNumbers/PN1'))?.[1] || {};
+ok('sets every address', num.VoiceUrl === URL0 + '/voice' && num.StatusCallback === URL0 + '/status' && num.SmsUrl === URL0 + '/sms' && num.VoiceMethod === 'POST' && num.VoiceFallbackUrl.startsWith('https://twimlets.com/echo?Twiml=%3CResponse%3E'), num);
+ok('texts reach us through a texting service', made.some(([p, b]) => p === '/v1/Services/MG1' && b.UseInboundWebhookOnNumber === 'true'), made.map((m) => m[0]));
+ok('wrong setup key is refused', (await connect({}, {}, 'bm8=')).status === 404 && !made.length); ok('setup is shut without a key', (await connect({}, { SETUP_KEY: '' })).status === 404 && !made.length);
+ok('says when keys are missing', /aren’t in Cloudflare/.test((await connect({}, { TWILIO_AUTH_TOKEN: '' })).bad)); ok('says when it’s a trial', /trial/.test((await connect({ type: 'Trial' })).bad));
+ok('says when the number isn’t there', /isn’t a number/.test((await connect({ none: true })).bad) && !made.length); ok('says when keys are wrong', /didn’t accept/.test((await connect({ refuse: true })).bad));
+ok('says texting is waiting', /in progress/.test((await connect({ campaign: 'IN_PROGRESS' })).bad));
+console.log(bad ? `${bad} of ${n} failed` : `${n} checks passed`); process.exit(bad ? 1 : 0);

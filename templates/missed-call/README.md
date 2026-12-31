@@ -11,6 +11,8 @@ Calls the owner misses are forwarded here. It asks what is wrong, texts the owne
 Nothing is bought until a customer has paid. The customer opens the Twilio account in their business's name, with their card, and invites us to it. The number is theirs and Twilio bills them directly. Show the sample page to sell it. No real call has been made through this system yet: run step 6 in full with the first customer before their phone is forwarded, and promise no start date until texting is registered.
 
 ## Setting up a client
+`templates/customer/customer.sh assistant` does steps 2 to 5 below, and `--connect` checks the number, account and texting approval. The steps are kept for doing it by hand.
+
 Each customer with their own Twilio account gets their own copy running, with only their keys in it: add `--name missed-call-<client>` to every `wrangler` command below.
 
 1. In Twilio, upgrade the account (trial numbers are shared, so a trial can't keep one for us), then buy a local number that has voice and SMS. Register it for business texting, which can take days. Until that is approved texts may be blocked, and the assistant rings the owner instead.
