@@ -281,7 +281,7 @@ export default function Home() {
           <div className="wrap">
             <div className="sec__head">
               <h2 id="price-h">Pricing</h2>
-              <p>Build and preview for free. Pay per vessel when you issue your manual and start keeping records. Pay by card through Square. Prices in Canadian dollars, before GST.</p>
+              <p>Build and preview for free. Pay per vessel when you issue your manual and start keeping records. Pay by card through Stripe; cancel any time. Prices in Canadian dollars, before GST.</p>
             </div>
             <table className="prices">
               <tbody>
@@ -294,7 +294,7 @@ export default function Home() {
                 </tr>
                 <tr>
                   <td className="plan">Keeper, monthly</td>
-                  <td>Issue your manual and print it or open it in Word, keep every record with photos and signatures, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Paid a month at a time, so you can stop any month.</td>
+                  <td>Issue your manual and print it or open it in Word, keep every record with photos and signatures, have crew sign off on their own phones, and get reminders by email and in your calendar for everything that comes due. Cancel any month.</td>
                   <td className="amt">
                     $30<small>per vessel, per month</small>
                   </td>

@@ -1,5 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { listFor, signoffs, ownerKey, tokenKey } from "../lib/signoff.mts";
+import { cancelSubscription } from "../lib/billing.mts";
 import { guard, json, fail, currentUser, readJson, users, data, misc, photos, publicAccount, sendVerification, checkPassword, clearCookie, sha256 } from "../lib/server.mts";
 
 export default async (req: Request) => {
@@ -28,6 +29,12 @@ export default async (req: Request) => {
   // Delete the account and everything in it
   const body = await readJson<{ password?: string }>(req);
   if (!body?.password || !(await checkPassword(body.password, user))) return fail("That password isn't right.", 401);
+  // Stop the subscription first, so a deleted account is never charged again.
+  try {
+    await cancelSubscription(user);
+  } catch {
+    return fail("Couldn't cancel your subscription with Stripe just now, so nothing was deleted. Try again in a minute.", 502);
+  }
   for (const h of user.sessions) await misc().delete(`session/${h}`);
   await data().delete(`state/${user.id}`);
   for (const so of await listFor(user.id)) {
@@ -36,13 +43,11 @@ export default async (req: Request) => {
   }
   const { blobs } = await photos().list({ prefix: `u/${user.id}/` });
   for (const b of blobs) await photos().delete(b.key);
-  // Checkouts they started. Square keeps its own record of any payment.
+  // Checkouts they started. Stripe keeps its own record of any payment.
   const { blobs: checkouts } = await misc().list({ prefix: "checkout/" });
   for (const b of checkouts) {
-    const c = (await misc().get(b.key, { type: "json" })) as { userId?: string; orderId?: string } | null;
-    if (c?.userId !== user.id) continue;
-    if (c.orderId) await misc().delete(`checkout-order/${c.orderId}`);
-    await misc().delete(b.key);
+    const c = (await misc().get(b.key, { type: "json" })) as { userId?: string } | null;
+    if (c?.userId === user.id) await misc().delete(b.key);
   }
   await users().delete(`email/${sha256(user.email)}`);
   await users().delete(`user/${user.id}`);

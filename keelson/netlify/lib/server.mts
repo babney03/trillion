@@ -2,7 +2,7 @@
 // request checks and email. Runs in Netlify Functions; data in Netlify Blobs.
 
 import { store } from "./kv.mts";
-import { publicPlan, squareReady } from "./billing.mts";
+import { publicPlan, billingReady } from "./billing.mts";
 import type { Plan, Payment } from "./billing.mts";
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, createHash, createHmac } from "node:crypto";
 import { promisify } from "node:util";
@@ -145,7 +145,7 @@ export const publicAccount = (u: User) => ({
   reminders: u.reminders,
   emailReady: emailReady(),
   plan: publicPlan(u),
-  billingReady: squareReady(),
+  billingReady: billingReady(),
 });
 
 // ── Email (Resend) ──────────────────────────────────────────────────

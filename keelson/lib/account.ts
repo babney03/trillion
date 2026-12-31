@@ -15,7 +15,9 @@ export interface AccountPlan {
   vessels: number;
   paidUntil: string;
   active: boolean;
-  canRenew: boolean;
+  renews: boolean; // the subscription renews on its own
+  pastDue: boolean; // the last renewal charge failed; Stripe is retrying
+  manage: boolean; // has a Stripe billing page
 }
 
 export class ApiError extends Error {
