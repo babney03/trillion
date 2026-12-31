@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { equityOf, underRules } from '../../meme/core'
+import { equityOf, RULES, underRules } from '../../meme/core'
 import { COSTS } from '../../meme/sim'
 import { ENOUGH, statsFor, verdictFor } from '../../meme/stats'
 import { bestPools, STRATEGIES, STRATEGY_IDS } from '../../meme/strategies'
@@ -114,10 +114,12 @@ function Pulse({ last, refresh }: { last: number; refresh: () => void }) {
   )
 }
 
+const SIZE = `${Math.round(RULES.sizeFrac * 100)}%`
+
 const AGENTS: { id: Agent; name: string; job: string }[] = [
   { id: 'scanner', name: 'Scanner', job: 'Finds tokens worth a look' },
   { id: 'rug', name: 'Rug check', job: 'Blocks the traps' },
-  { id: 'sizer', name: 'Sizer', job: '15% of available cash' },
+  { id: 'sizer', name: 'Sizer', job: `${SIZE} of available cash` },
   { id: 'executor', name: 'Executor', job: 'Buys and sells on paper' },
   { id: 'logger', name: 'Logger', job: 'Keeps every reason' },
   { id: 'equity', name: 'Equity', job: 'Values the accounts' },
@@ -169,7 +171,7 @@ export function Meme() {
   const agentStat: Record<Agent, string> = {
     scanner: `${s.totals.scanned.toLocaleString()} read`,
     rug: `${s.totals.blocked} of ${s.totals.checked} blocked`,
-    sizer: '15% of cash',
+    sizer: `${SIZE} of cash`,
     executor: `${open.length} open`,
     logger: `${s.totals.logged} logged`,
     equity: fmtUsd(STRATEGY_IDS.reduce((n, id) => n + equityOf(s.accounts[id], s.sol?.now), 0), 0),
@@ -240,7 +242,7 @@ export function Meme() {
           })}
         </div>
         {s.rules && s.rules.at > s.startedAt && (
-          <p className="small muted">The rules changed on {stamp(s.rules.at)}: tokens must be at least two days old, and pump.fun coins pay their real fees. Trade counts and averages start from there. The balances and the worst dip carry on from before.</p>
+          <p className="small muted">The rules changed on {stamp(s.rules.at)}: tokens must be at least two days old, pump.fun coins pay their real fees, and each trade is {SIZE} of available cash. Trade counts and averages start from there. The balances and the worst dip carry on from before.</p>
         )}
         {lines.some((l) => l.points.length > 2) && <LineChart lines={lines} height={240} />}
         <p className="small muted">

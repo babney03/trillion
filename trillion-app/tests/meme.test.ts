@@ -202,7 +202,7 @@ describe('meme bot cycle', () => {
   const ok = (mint: string): RugVerdict => ({ mint, at: T0, ok: true, score: 1, reasons: [] })
   const input = (x: Partial<TickInput>): TickInput => ({ now: T0, pools: [], held: {}, candles: {}, picks: [], verdicts: [], solPx: 100, errors: [], ms: 1, ...x })
 
-  it('buys with 15% of available cash, capped at 1% of the pool, and only one early setup a cycle', () => {
+  it('buys with 10% of available cash, capped at 1% of the pool, and only one early setup a cycle', () => {
     const s = initState(T0)
     const a = cand({ mint: 'A', pair: 'PA', symbol: 'AAA' })
     const b = cand({ mint: 'B', pair: 'PB', symbol: 'BBB', liqUsd: 60_000 })
@@ -211,8 +211,8 @@ describe('meme bot cycle', () => {
     step(s, input({ pools: [a, b], picks, verdicts: [ok('A'), ok('B')] }))
     const early = s.accounts.early
     expect(early.positions.length).toBe(1)
-    expect(early.positions[0].costUsd).toBeCloseTo(RULES.sizeFrac * 1000)
-    expect(early.cash).toBeCloseTo(850)
+    expect(early.positions[0].costUsd).toBeCloseTo(100)
+    expect(early.cash).toBeCloseTo(900)
     // 5% stop, and the baseline trades with the same exits so the comparison is fair.
     expect(early.positions[0].stopPx / early.positions[0].signalPx).toBeCloseTo(0.95)
     expect(STRATEGIES.random.exits).toEqual(STRATEGIES.early.exits)
@@ -287,7 +287,7 @@ describe('what the bot saw', () => {
   it('charges the real fee both ways, and keeps the last SOL price when the feed fails', () => {
     const s = buy()
     const c = costsFor(coin, 0.001, 100)
-    const { qty } = buyFill(0.001, 150, 100_000, c)
+    const { qty } = buyFill(0.001, 1000 * RULES.sizeFrac, 100_000, c)
     expect(s.accounts.early.positions[0].qty).toBeCloseTo(qty)
     const [t] = step(s, input({ now: T0 + 50 * MIN, solPx: null, held: { PA: { priceUsd: 0.001, liqUsd: 100_000 } }, candles: { PA: [[T0 + 44 * MIN, 0.001, 0.001, 0.001, 0.001]] } }))
     expect(t.proceedsUsd).toBeCloseTo(sellFill(0.001, qty, 100_000, c))

@@ -15,8 +15,8 @@ export const MISSED = {
   wide: 0.08,
   /** A move of this much, up or down, counts as running or crashing. It is the bot's target. */
   move: 0.18,
-  /** Paper size, about 15% of a $1,000 account; never above the bot's share of the pool. */
-  sizeUsd: 150,
+  /** Paper size, about 10% of a $1,000 account; never above the bot's share of the pool. */
+  sizeUsd: 100,
   /** Pools smaller than this could not take the trade at all. */
   minLiq: 10_000,
   /** The same token is not followed again for this long, so one busy coin cannot fill the record. */
@@ -106,7 +106,7 @@ export interface MissedState {
 /** Changes whenever a rule, an exit or a cost does. */
 export const missedKey = () => {
   const blank: Candidate = { mint: '', pair: '', symbol: '', name: '', dex: '', priceUsd: 1, liqUsd: 1, fdv: 1, ageMin: 1, vol: { m5: 0, h1: 0, h24: 0 }, txns: { m5: { buys: 0, sells: 0 }, h1: { buys: 0, sells: 0 } }, chg: { m5: 0, h1: 0, h6: 0, h24: 0 } }
-  return JSON.stringify([earlyChecks(blank).map((c) => [c.label, c.need]), STRATEGIES.early.exits, COSTS, PUMP_SOL, PUMP_USDC, MISSED.tight, MISSED.wide, MISSED.move])
+  return JSON.stringify([earlyChecks(blank).map((c) => [c.label, c.need]), STRATEGIES.early.exits, COSTS, PUMP_SOL, PUMP_USDC, MISSED.tight, MISSED.wide, MISSED.move, MISSED.sizeUsd])
 }
 
 export const initMissed = (now: number): MissedState => ({ v: 1, key: missedKey(), startedAt: now, open: [], done: [], tally: {}, seen: {}, rug: {}, lost: 0 })

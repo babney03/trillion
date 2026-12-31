@@ -165,7 +165,7 @@ export function MemeMissed({ tick }: { tick: number }) {
       </div>
       <details className="panel prose small">
         <summary>How missed movers are measured</summary>
-        <p>Each scan, up to {MISSED.newPerTick} tokens the bot passed on are picked, nearest to a buy first, and given the same rug check. Each is followed for {HOLD} minutes, then replayed on its 1-minute prices as a $150 buy with the bot’s real exits, fees, slippage and delay. A token is not picked again for two hours unless it comes within one rule of a buy. Pools under $10K are left out because the bot could not trade them.</p>
+        <p>Each scan, up to {MISSED.newPerTick} tokens the bot passed on are picked, nearest to a buy first, and given the same rug check. Each is followed for {HOLD} minutes, then replayed on its 1-minute prices as a ${MISSED.sizeUsd} buy with the bot’s real exits, fees, slippage and delay. A token is not picked again for two hours unless it comes within one rule of a buy. Pools under $10K are left out because the bot could not trade them.</p>
         <p>It measures buying at the moment it was picked, so a run that starts later can be missed. None of this changes what the bot buys. If a rule or exit is changed, the record starts again, because the old results no longer describe the bot. {d.lost > 0 && <>So far <span className="num">{d.lost}</span> had no usable prices and were left out.</>}</p>
       </details>
     </>

@@ -5,8 +5,8 @@ import type { Account, Agent, BoardItem, Candidate, Candle, LogLine, MemeState, 
 
 export const START_USD = 1000
 export const RULES = {
-  /** Each trade spends this share of the account's available cash. */
-  sizeFrac: 0.15,
+  /** Each trade spends this share of the account's available cash. The owner's choice: 15% until January 2027, cut so one dumped coin costs less. */
+  sizeFrac: 0.1,
   maxOpen: 5,
   maxNewPerTick: 2,
   minUsd: 10,
@@ -24,7 +24,7 @@ export const RULES = {
   curveMax: 2000,
 }
 
-/** Raise when a change makes older trades a poor guide to the bot. 2: two-day minimum age and real pool fees. */
+/** Raise when a change makes older trades a poor guide to the bot. 2: two-day minimum age, real pool fees and 10% a trade. */
 export const RULES_V = 2
 
 const blankAccount = (strategy: MemeStrategyId): Account => ({ strategy, start: START_USD, cash: START_USD, positions: [], curve: [] })
@@ -162,7 +162,7 @@ export function step(s: MemeState, inp: TickInput): MemeTrade[] {
   const sol = inp.solPx && inp.solPx > 0 ? inp.solPx : (s.sol?.now ?? null)
   if (s.rules?.v !== RULES_V) {
     s.rules = { v: RULES_V, at: now }
-    say('logger', 'New rules from here: tokens must be at least two days old, and pump.fun coins pay their real fees')
+    say('logger', 'New rules from here: tokens must be at least two days old, pump.fun coins pay their real fees, and each trade is 10% of available cash')
   }
 
   // Rug verdicts, kept for a while; old ones dropped.
