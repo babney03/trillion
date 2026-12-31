@@ -1,0 +1,9 @@
+{
+  "name": "customer-form",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
+  // customer.sh adds the storage when it deploys
+}

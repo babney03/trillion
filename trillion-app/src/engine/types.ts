@@ -81,6 +81,10 @@ export interface CostPreset {
 export const COST_PRESETS = {
   perp: { label: 'Crypto perp: maker 1.5, taker 4.5 bps', makerBps: 1.5, takerBps: 4.5, slipBps: 1 },
   futures: { label: 'Futures / CFD: 0.5 bps per side', makerBps: 0.5, takerBps: 0.5, slipBps: 0.5 },
+  // Micro futures: commission, exchange fees and typical slippage, as a share of the contract's value.
+  mgc: { label: 'Micro gold futures (MGC)', makerBps: 0.211, takerBps: 0.211, slipBps: 0.564 },
+  mes: { label: 'Micro S&P futures (MES)', makerBps: 0.203, takerBps: 0.203, slipBps: 0.338 },
+  mnq: { label: 'Micro Nasdaq futures (MNQ)', makerBps: 0.135, takerBps: 0.135, slipBps: 0.18 },
   zero: { label: 'No costs (theory only)', makerBps: 0, takerBps: 0, slipBps: 0 },
 } satisfies Record<string, CostPreset>
 

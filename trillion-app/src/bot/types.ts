@@ -5,7 +5,7 @@ import type { CostPresetId } from '../engine/types'
 
 export type BotMarket = 'BTC' | 'GOLD' | 'OIL' | 'SP500' | 'NAS100'
 export const BOT_MARKETS: BotMarket[] = ['BTC', 'GOLD', 'OIL', 'SP500', 'NAS100']
-/** Markets that start in shadow and move onto paper money only when their live results earn it. */
+/** Markets where every strategy but the owner's starts in shadow and move onto paper money only when their live results earn it. */
 export const SHADOW_START: BotMarket[] = ['SP500', 'NAS100']
 export type SourceId = 'hyperliquid' | 'binance' | 'mexc'
 /** Preferred source first. */
@@ -13,6 +13,14 @@ export const SOURCES: Record<BotMarket, SourceId[]> = { BTC: ['hyperliquid', 'bi
 
 /** Cost model each market is paper-traded under. */
 export const BOT_COSTS: Record<BotMarket, CostPresetId> = { BTC: 'perp', GOLD: 'futures', OIL: 'perp', SP500: 'perp', NAS100: 'perp' }
+/**
+ * Trillion Liquidity and its heavy volume version are traded as micro futures where a contract exists, the
+ * way the owner trades: real micro costs, and no paper money while the futures are shut.
+ */
+export const MICROS: Partial<Record<BotMarket, CostPresetId>> = { GOLD: 'mgc', SP500: 'mes', NAS100: 'mnq' }
+export const microOf = (market: BotMarket, strategy?: StrategyId): CostPresetId | undefined => (strategy === 'liquidity' || strategy === 'liqvol' ? MICROS[market] : undefined)
+/** Note on a shadow trade the owner could not have taken. It is kept in the log but is not evidence. */
+export const FUTURES_SHUT = 'futures market closed'
 
 export const BOT = {
   tfMs: 300_000,
@@ -21,9 +29,11 @@ export const BOT = {
   /** Bars loaded each tick. Must comfortably exceed the longest strategy warm-up. */
   window: 3000,
   minBars: 1800,
+  /** Per strategy. */
   dailyLossPct: 0.02,
   lossStreak: 3,
   cooldownMs: 2 * 3_600_000,
+  /** Per strategy. */
   maxOpen: 3,
   recentN: 40,
   bucketN: 30,
@@ -94,7 +104,10 @@ export interface BotState {
   startEquity: number
   equity: number
   paused: boolean
-  day: { key: number; startEquity: number; halted: boolean }
+  /** Each strategy has its own daily loss limit. `halted` is true once every strategy on paper money has hit its own. */
+  day: { key: number; startEquity: number; halted: boolean; pnl?: Partial<Record<StrategyId, number>>; stopped?: StrategyId[] }
+  /** Which one-time changes this state has had (see upgradePlan). */
+  plan?: number
   tracks: Record<string, Track>
   markets: Record<BotMarket, MarketFeed>
   /** The 1-hour feed per market, fetched once an hour for strategies that run on hourly bars. */

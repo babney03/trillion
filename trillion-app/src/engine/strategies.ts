@@ -28,6 +28,11 @@ export interface StrategyDef {
   warmup: number
   /** Trial strategies trade in shadow only: the bot never puts paper money on them automatically. */
   trial?: boolean
+  /**
+   * In research: the bot keeps scoring it in shadow for the research agents, but it is not shown in the app
+   * and never returns to paper money by itself. Bringing one back is the owner's decision.
+   */
+  research?: boolean
   /** Keeps its tested settings: the bot's weekly re-tune leaves it alone. */
   fixed?: boolean
   /** Bar size the bot runs this strategy on, when not 5 minutes (it gets its own longer price feed). */
@@ -563,6 +568,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   tap: {
     id: 'tap',
+    research: true,
     name: 'Liquidity, tap entry (trial)',
     blurb: 'Same setup as Trillion Liquidity, but enters only after price taps the fair value gap and breaks a small swing back in the trade direction. Target 2.5R. On trial: shadow only.',
     defaults: {
@@ -586,6 +592,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   liqvol: {
     id: 'liqvol',
+    research: true,
     name: 'Liquidity, heavy volume (trial)',
     blurb: 'Same setup as Trillion Liquidity, taken only when the liquidity sweep happened on heavy volume: at least 1.5 times what is normal for that time of day over the last 10 days. Target 2.5R. On trial: shadow only.',
     defaults: {
@@ -612,6 +619,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   pb: {
     id: 'pb',
+    research: true,
     name: 'PB inversion (trial)',
     blurb: "PB Trading's entry with your daily bias: after a liquidity sweep, enter when price closes straight back through the opposing fair value gap (an inversion). Target just in front of the next untouched 1h or daily level, at least 1.5R. On trial: shadow only.",
     defaults: {
@@ -644,6 +652,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   pbopen: {
     id: 'pbopen',
+    research: true,
     name: 'PB session opens (trial)',
     blurb: "PB Trading's inversion entry with your daily bias, taken only in the 90 minutes after the 9:30 New York open and the 8pm New York Asia open. Target 2R. On trial: shadow only.",
     defaults: {
@@ -672,6 +681,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   icc: {
     id: 'icc',
+    research: true,
     name: 'SCI ICC (trial)',
     blurb: 'Indication, correction, continuation: a daily break of structure, a 4-hour pullback against it, then a 4-hour break back in the daily direction. Stop beyond the pullback, target the nearest untouched daily swing at least 1R away (2.5R if there is none). For gold only: a high-timeframe swing setup. Runs on 1-hour bars and can hold for days. On trial: shadow only.',
     defaults: {
@@ -697,6 +707,7 @@ export const STRATEGIES: Record<StrategyId, StrategyDef> = {
   },
   ict: {
     id: 'ict',
+    research: true,
     name: 'ICT session model',
     blurb: 'London and New York killzones only. Sweep of the Asian range or previous day, structure shift, fair value gap entry. Target 2R.',
     defaults: {

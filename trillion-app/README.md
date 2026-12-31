@@ -1,7 +1,7 @@
 # Trillion
 
 A trading command centre: live markets, market intel, on-chain trends, a
-paper-trading bot for gold, bitcoin and oil (S&P 500 and Nasdaq in shadow), a backtester, and a private
+paper-trading bot for gold, bitcoin, oil, the S&P 500 and Nasdaq, and a private
 trading journal with a calendar. Installs as an app on
 phones (Add to Home Screen) and laptops (Chrome or Edge: Install; Safari on Mac:
 File → Add to Dock), with a Face ID / Touch ID / Windows Hello lock, offline
@@ -20,11 +20,11 @@ Design and exact strategy rules: [`../docs/superpowers/specs/2026-11-13-trillion
 | `src/data/` | Candle fetchers (Hyperliquid, Binance public archive) and the live websocket. |
 | `src/vault/` | Turns Trillion's data into Obsidian notes, each kind of data in its own folder. |
 | `src/journal/` | The journal's data model: trades you log yourself, daily notes, summaries. |
-| `src/ui/` | The React interface: Command, Markets, Intel, Trends, Bot, My trades, Backtest. |
+| `src/ui/` | The React interface: Command, Markets, Intel, Trends, Bot, My trades. |
 | `netlify/functions/` | `bot-tick` (scheduled every 5 min), `api-bot`, `api-intel`, `api-trends`, `api-journal` (PIN-protected), `api-history` (oil history from MEXC), `api-alerts` (phone alert sign-up, PIN-protected), `meme-tick` (scheduled every 5 min) and `api-meme` (the meme paper bot), `vault-archive` (hourly: keeps every day's news, calendar, IPOs, trends, prices, bot trades and lessons), `vault-sync` (hourly: pushes changed notes to the private Obsidian vault and pulls its Inbox), `api-vault` (sync status and Sync now, PIN-protected). |
 | `tests/` | Engine, bot, vault, journal, alerts and assistant tests. |
 | `../research/` | The research lab the agents use: an experimental copy of the engine, ES/NQ history loaders, the regime backtester and the testing protocol. |
-| `scripts/` | `backtest.ts`, `diagnose.ts`, `seed.ts`, `replay.ts`. |
+| `scripts/` | `backtest.ts`, `diagnose.ts`, `seed.ts`, `replay.ts`, `practice.ts` (made-up markets), `study.ts` (winners against losers). |
 
 The backtester and the bot run the same engine, and a test asserts that the
 bot, fed bars one cycle at a time, produces exactly the trades the backtester
@@ -90,6 +90,12 @@ put in the vault's `Inbox` folder are copied to `vault/inbox/` for the research 
 Scheduled agent sessions (Pacific time, Sunday to Thursday): research at 2:36 pm, backtest lab at
 7:40 pm, plus the Sunday review. They never change the bot. The lab may write `bot/candidates`:
 improved strategy versions the bot checks and runs in shadow next to the plain versions.
+Each live strategy also has its own study agent on Saturdays, which keeps one note under
+`vault/notes/Studies/`; the Bot screen shows those notes.
+
+The app shows only the live strategies (`src/bot/shown.ts`). Strategies marked `research` in
+`src/engine/strategies.ts` keep trading in shadow for the research agents and never return to
+paper money by themselves.
 
 New sites on this Netlify account are private by default: visitors are sent
 to a Netlify login until the owner presses **Make public** in the Netlify
@@ -117,5 +123,7 @@ netlify blobs:get trillion bot/state
   perp (maker 1.5 / taker 4.5 bps); gold as a futures/CFD account (0.5 bps per
   side). Change `BOT_COSTS` in `src/bot/types.ts` to match where you would
   really trade, then re-run the seed script.
+  Trillion Liquidity on gold, the S&P 500 and Nasdaq pays micro futures costs instead (`MICROS`) and
+  takes paper money only while the futures are open.
 - Fills are simulated from 5-minute bars. If a bar touches both stop and
   target, the stop is assumed first.

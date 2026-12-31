@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { limitHit } from '../../bot/shown'
 import { MARKET_IDS, MARKETS, type MarketId } from '../../data/candles'
 import { evalStatus, isLive, sessionOf } from '../../journal/eval'
 import { newsHold, nextSessionOpen, planNow, planOf } from '../../journal/plan'
@@ -360,7 +361,7 @@ export function Command({ go }: { go: (tab: View, market?: MarketId) => void }) 
                 </span>
                 <span className="row small muted">
                   {openPos.length ? openPos.map((t) => `${t.sim.position!.side} ${t.market}`).join(', ') : 'No open positions'}
-                  {bot.paused ? ' · paused' : bot.day.halted ? ' · daily loss limit reached' : ''}
+                  {bot.paused ? ' · paused' : limitHit(bot) ? ` · ${limitHit(bot)}` : ''}
                 </span>
               </button>
             )}

@@ -142,8 +142,8 @@ check that tunes on one window and scores on the next.
 ## Bot
 
 - Runs every 5 minutes. Six tracks: three strategies × gold and BTC.
-- $10,000 paper equity, 1% risk per trade, one position per market,
-  daily loss limit 2%, three losses in a row pauses that track for 2h.
+- $10,000 paper equity, 1% risk per trade, one position per market and strategy,
+  daily loss limit 2% per strategy, three losses in a row pauses that track for 2h.
 - **Self-healing**: every tick is idempotent and replays any bars it missed;
   candles are validated (gaps, order, staleness) and the bot falls back to a
   second data source; state is backed up each tick and restored if unreadable;
@@ -377,9 +377,9 @@ commands (a price, the bot, the next event, opening a tab) answer as before.
 
 - Scanner: GeckoTerminal trending pools (5 minutes and 1 hour), the day's busiest pools, and DexScreener's latest boosted tokens and profiles; each token's most liquid pool against SOL or a dollar coin. Stablecoins and majors are excluded.
 - Rug check: RugCheck's full report. Blocked if rugged, mint or freeze authority is still on, there is a transfer tax, any "danger" risk, a risk score above 40, or the real liquidity is under 40% of what DexScreener shows.
-- Sizer: 15% of the account's available cash per trade, never more than 1% of the pool.
-- Executor: paper fills with constant-product price impact from the pool's depth, a 0.3% swap fee each way, 1% lost to delay and front-running each way, and $0.25 network fee per swap. Stops and targets are checked on 1-minute candles, assuming the worst inside each candle. Pulled liquidity (down 65%) sells into what is left; a pool missing from the feeds for three cycles is written off at zero.
-- Logger: the reason for every rug check, size, buy and sell.
+- Sizer: 10% of the account's available cash per trade (15% until version 2), never more than 1% of the pool.
+- Executor: paper fills with constant-product price impact from the pool's depth, the pool's own swap fee each way (`src/meme/fees.ts`: pump.fun's published scale, about 1% on small coins falling to 0.3%; 0.3% elsewhere), 1% lost to delay and front-running each way, and $0.25 network fee per swap. Stops and targets are checked on 1-minute candles, assuming the worst inside each candle. Pulled liquidity (down 65%) sells into what is left; a pool missing from the feeds for three cycles is written off at zero.
+- Logger: the reason for every rug check, size, buy and sell. Each trade also keeps what the bot saw at the buy (`seen`).
 - Equity: each account valued at what it would really sell for.
 
 Three accounts start with $1,000 each: **Early breakout** (the owner's design: buy when 5-minute volume surges to 2.5× its hourly pace with buys 1.5× sells while the price is only up 1–10%; only the strongest setup each cycle; out at +18%, a 5% stop (8% until 2026-12-24, tightened by the owner), a 5% trailing stop once up 8%, or 45 minutes), **Momentum** (late entry, for comparison) and a **Random baseline** with Early's exits. A strategy is only called profitable when the 90% range of its average trade is above zero after costs, over at least 100 trades, and a bootstrap shows it beats the random baseline. Holding SOL over the same period is shown alongside.
@@ -388,7 +388,9 @@ Data is in Netlify Blobs `meme/state` and `meme/trades`; `/api/meme` reads it, `
 
 **Meme bot screen.** Built around the *breakout radar*: every token read in the last cycle is a dot (5-minute price change across, volume surge up, size for pool depth) against Early breakout's buy zone. Tapping one lists each buy rule with its current value; the list and the bot's own signal are the same function (`earlyChecks`), so the screen cannot disagree with the bot. The five steps (read, liquid, wanted, rug check, bought) filter the dots and can be replayed. Open positions move between stop and target, and closed trades open to a 1-minute chart. The avatar counts down to the next cycle. While the screen is visible the browser re-reads prices from DexScreener every 30 seconds and chart candles from GeckoTerminal, directly, so it costs no function time; that view never feeds the bot, which decides once per cycle. The last cycle's board is kept in `meme/state` (`board`), and trades now keep their pool and signal price for the chart.
 
-**Missed movers.** Answers "is the bot smart, or too strict?" without changing how it trades. After each trading cycle has saved, `missedCycle` picks up to 8 tokens (none while finished ones are still queueing: price histories are fetched one at a time and stop at the feed's first refusal) Early breakout passed on (nearest to a buy first, pools of $10K or more, no repeat for two hours unless the token comes within one rule), notes every rule that kept it out and runs the same rug check. After 45 minutes, the longest the bot would have held, `settle` replays the 1-minute candles as a $150 buy with the bot's own exits, fills and costs, once with the 5% stop and once with 8%. Each token ran (up 18% first), crashed (down 18% first) or went nowhere. A *real missed winner* ran, was safe to trade and would have made money with the bot's exits. A rule is judged only on tokens where it was the only thing in the way, and a rule or stop only after 30 results with the 90% range clear of zero. Stored in `meme/missed` as running totals plus the last 300 tokens; the record restarts when a rule, exit or cost changes. Read with `/api/meme?view=missed`. Engine: `src/meme/missed.ts`, tests in `tests/missed.test.ts`.
+**Missed movers.** Answers "is the bot smart, or too strict?" without changing how it trades. After each trading cycle has saved, `missedCycle` picks up to 8 tokens (none while finished ones are still queueing: price histories are fetched one at a time and stop at the feed's first refusal) Early breakout passed on (nearest to a buy first, pools of $10K or more, no repeat for two hours unless the token comes within one rule), notes every rule that kept it out and runs the same rug check. After 45 minutes, the longest the bot would have held, `settle` replays the 1-minute candles as a $100 buy with the bot's own exits, fills and costs, once with the 5% stop and once with 8%. Each token ran (up 18% first), crashed (down 18% first) or went nowhere. A *real missed winner* ran, was safe to trade and would have made money with the bot's exits. A rule is judged only on tokens where it was the only thing in the way, and a rule or stop only after 30 results with the 90% range clear of zero. Stored in `meme/missed` as running totals plus the last 300 tokens; the record restarts when a rule, exit or cost changes. Read with `/api/meme?view=missed`. Engine: `src/meme/missed.ts`, tests in `tests/missed.test.ts`.
+
+**Meme rules, version 2 (built 2026-12-31, after the 30 December study of 267 buy moments).** No strategy buys a token under two days old (`MIN_AGE_MIN`): 32% of younger tokens crashed 80% or more within four hours, against 4% of older ones. It cuts crashes but does not prevent them (Early breakout lost 95% on a seven-day-old coin on 30 December), so the owner also cut each trade from 15% to 10% of available cash, and it leaves Momentum a window of two to three days, so that account rarely trades. pump.fun coins pay their real fees both ways; without a SOL price the small-coin fee is charged. Every buy stores age, liquidity, value, volume, buys and sells, price moves, rug score, fee, SOL price and free hype signs from DexScreener (X link type, number of links, paid boosts); no rule uses the hype signs yet. `state.rules` stamps when the new rules began (`RULES_V`), and the screen counts trades and averages only from then, while balances carry on. A rule change restarts Missed movers; the old record is kept as `meme/missed-until-<date>`. Reading posts on X itself is not built: X charges for every post read.
 
 ## Private server
 
@@ -410,6 +412,30 @@ position stay behind on purpose.
 
 Still to do: the three scheduled agents read and write Netlify Blobs, so they
 need moving before the Netlify site is retired.
+
+## Live strategies, research and study agents (added 2026-12-29)
+
+Only Trillion Liquidity and the VWAP + EMA scalper show in the app, on markets where they trade or have
+traded paper money. The other six (tap, heavy volume, PB inversion, PB session opens, SCI ICC, ICT) carry
+`research: true`: they keep trading in shadow for the research agents and Obsidian, send no alerts (SCI ICC
+on gold keeps its own), and never return to paper money without the owner. The Backtests screen is gone; the
+engine and command-line backtests stay for the agents. Each live strategy has a weekly study agent that runs
+`scripts/study.ts`: winners against losers on facts known at entry, checked on two years of trades from before
+the bot started. A pattern holds only if the older trades agree in both halves by more than two standard
+errors. Ideas are scored only on live trades taken after the day they were written down.
+
+## Trillion Liquidity on micro futures (added 2026-12-29, live from the 14 Jan 2027 deploy)
+
+At the owner's request Trillion Liquidity trades gold, the S&P 500 and the Nasdaq on paper money at real micro
+futures costs (MGC, MES, MNQ presets in `src/engine/types.ts`; `MICROS` in `src/bot/types.ts`). Its rules are
+unchanged. A signal that comes while the futures are shut, or within an hour of the close, runs in shadow with the
+note "futures market closed" and does not count as evidence. The heavy volume version stays in shadow and is
+charged and timed the same way, so the two compare fairly. Bitcoin, oil and every other strategy are charged as before.
+Each strategy has its own 2% daily loss limit, three-position limit and slot in each market, so the scalper can no
+longer block it; with both live strategies the account can lose about 4% in a day. `upgradePlan` in `src/bot/core.ts`
+applies this once to the running bot and restarts the evidence for those three tracks. Real 5-minute prices, gold from
+June and the indices from February to December 2026: 140 trades, +0.21R each (standard error 0.13R), both halves
+positive, most of it from the S&P 500. Not proven: hourly S&P and Nasdaq tests over longer periods lost.
 
 ## Not in this version
 

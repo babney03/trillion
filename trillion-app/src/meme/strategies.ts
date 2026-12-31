@@ -1,11 +1,20 @@
 import type { ExitRule } from './sim'
-import type { Candidate, MemeStrategyId, RugVerdict } from './types'
+import type { Candidate, Hype, MemeStrategyId, RugVerdict } from './types'
 
 const QUOTES = new Set(['SOL', 'WSOL', 'USDC', 'USDT'])
 const NOT_MEMES = new Set(['SOL', 'WSOL', 'USDC', 'USDT', 'JUP', 'JTO', 'BONK', 'WIF', 'RAY', 'PYTH', 'MSOL', 'JITOSOL', 'BSOL', 'WBTC', 'WETH', 'CBBTC', 'USDG', 'PYUSD', 'USDS', 'ZEC', 'EURC'])
 
 const num = (x: unknown) => (typeof x === 'number' ? x : typeof x === 'string' ? Number(x) : NaN)
 const n0 = (x: unknown) => (Number.isFinite(num(x)) ? num(x) : 0)
+
+/** The free hype signs in a DexScreener pair. */
+function hypeOf(p: any): Hype {
+  const socials: any[] = Array.isArray(p.info?.socials) ? p.info.socials : []
+  const url = String(socials.find((s) => s?.type === 'twitter')?.url ?? '')
+  const path = url.replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, '').replace(/[?#].*$/, '').replace(/\/$/, '')
+  const x = !url ? null : /\/status\//.test(path) ? 'post' : /^@?\w+$/.test(path) ? 'account' : 'other'
+  return { x, links: socials.length + (Array.isArray(p.info?.websites) ? p.info.websites.length : 0), boosts: n0(p.boosts?.active) }
+}
 
 /** Read a DexScreener pair into a candidate, or null if it is not a tradable meme pool against SOL or a dollar coin. */
 export function fromDex(p: any, now: number): Candidate | null {
@@ -33,6 +42,8 @@ export function fromDex(p: any, now: number): Candidate | null {
     vol: { m5: n0(p.volume?.m5), h1: n0(p.volume?.h1), h24: n0(p.volume?.h24) },
     txns: { m5: tx('m5'), h1: tx('h1') },
     chg: { m5: n0(p.priceChange?.m5), h1: n0(p.priceChange?.h1), h6: n0(p.priceChange?.h6), h24: n0(p.priceChange?.h24) },
+    quote,
+    hype: hypeOf(p),
   }
 }
 
@@ -75,9 +86,15 @@ export interface StrategyDef {
 
 const k = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x / 1e3)}K`)
 
+/**
+ * No strategy buys a token younger than this. In the 30 December study 32% of tokens under two days old crashed
+ * 80% or more within four hours, against 4% of older ones, and neither the rug check nor a stop can prevent it.
+ */
+export const MIN_AGE_MIN = 2 * 1440
+
 /** The floor every trade must clear, whatever the strategy: enough liquidity, volume and age to get out again. */
 export function tradable(c: Candidate): boolean {
-  return c.liqUsd >= 40_000 && c.vol.h24 >= 50_000 && c.ageMin >= 60 && c.fdv < 2e9
+  return c.liqUsd >= 40_000 && c.vol.h24 >= 50_000 && c.ageMin >= MIN_AGE_MIN && c.fdv < 2e9
 }
 
 /** Quick exits for the early strategy and its baseline: bank the pop, cut a dud fast. */
@@ -122,7 +139,7 @@ export function earlyChecks(c: Candidate): Check[] {
     { label: 'Liquidity', value: k(c.liqUsd), need: '$50K or more', ok: c.liqUsd >= 50_000 },
     { label: 'Volume, 24 hours', value: k(c.vol.h24), need: '$50K or more', ok: c.vol.h24 >= 50_000 },
     { label: 'Market value', value: c.fdv >= 1e9 ? `$${(c.fdv / 1e9).toFixed(1)}B` : k(c.fdv), need: 'under $2B', ok: c.fdv < 2e9 },
-    { label: 'Age', value: h < 48 ? `${h.toFixed(0)}h` : `${(h / 24).toFixed(0)}d`, need: '1 hour to 7 days', ok: c.ageMin >= 60 && c.ageMin <= 7 * 1440 },
+    { label: 'Age', value: h < 48 ? `${Math.floor(h)}h` : `${(h / 24).toFixed(1)}d`, need: '2 to 7 days', ok: c.ageMin >= MIN_AGE_MIN && c.ageMin <= 7 * 1440 },
   ]
 }
 
@@ -131,7 +148,7 @@ export const STRATEGIES: Record<MemeStrategyId, StrategyDef> = {
     id: 'early',
     name: 'Early breakout',
     short: 'EARLY',
-    about: 'Tries to get in before the big move: trading suddenly surges in the last 5 minutes with buyers in control, while the price has barely moved yet. Only the strongest setup each cycle. Out fast: +18% target, 5% stop, a 5% trailing stop once up 8%, 45 minutes at most.',
+    about: 'Tries to get in before the big move: trading suddenly surges in the last 5 minutes with buyers in control, while the price has barely moved yet. Only tokens two to seven days old, and only the strongest setup each cycle. Out fast: +18% target, 5% stop, a 5% trailing stop once up 8%, 45 minutes at most.',
     exits: QUICK,
     signal: (c) => {
       const m5 = c.txns.m5
@@ -146,7 +163,7 @@ export const STRATEGIES: Record<MemeStrategyId, StrategyDef> = {
     id: 'momentum',
     name: 'Momentum',
     short: 'MOM',
-    about: 'For comparison: buys after the move has started, up 8 to 60% in the hour with buyers well ahead, and rides it with a trailing stop for up to 4 hours.',
+    about: 'For comparison: buys after the move has started, up 8 to 60% in the hour with buyers well ahead, and rides it with a trailing stop for up to 4 hours. It only looks at tokens two to three days old, so it rarely trades.',
     exits: { stop: 0.15, target: null, trail: 0.12, trailArm: 0.15, maxHoldMin: 240 },
     signal: (c) => {
       const { h1 } = c.txns

@@ -6,7 +6,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const film = $('.film'), stage = $('.stage'), beats = $$('.beat'), copies = beats.map((b) => $('.beat__copy', b)), explore = $('.explore'), pic = $('.still');
 const steps = beats.map((b) => b.dataset.shot);
-let house = null, current = null, tops = [], heights = [], exTop = 0, filmEnd = 0, shown = '';
+let house = null, current = null, tops = [], heights = [], exTop = 0, filmEnd = 0, shown = 'dusk';
 
 const measure = () => {
   const y = scrollY; tops = beats.map((b) => b.getBoundingClientRect().top + y); heights = beats.map((b) => b.offsetHeight);
@@ -21,9 +21,9 @@ function onScroll() {
   });
   body.classList.toggle('past-film', y > filmEnd - 72);
   if (house) { if (looking) house.explore(); else house.film(i + f); }
-  else {                                                                // stills when 3D isn't available
+  else {                                                                // stills until the 3D is ready, or when it isn't available
     const want = looking ? current?.shot || 'whole' : steps[f > .8 ? Math.min(i + 1, steps.length - 1) : i];
-    if (body.classList.contains('no-3d') && want !== shown) { shown = want; pic.src = `assets/still-${want}.webp`; const day = +(want === 'morning' || want === 'whole'); root.style.setProperty('--day', day); body.classList.toggle('is-day', day > .5); explore.classList.toggle('is-dark', !day); }
+    if (want !== shown) { shown = want; pic.src = `assets/still-${want}.webp`; const day = +(want === 'morning' || want === 'whole'); root.style.setProperty('--day', day); body.classList.toggle('is-day', day > .5); explore.classList.toggle('is-dark', !day); }
   }
 }
 measure(); onScroll();

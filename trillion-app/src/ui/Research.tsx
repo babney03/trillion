@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import type { VaultStatus } from '../vault/notes'
 import { Skeleton } from './bits'
-import { usePoll } from './data'
+import { usePoll, type Poll } from './data'
 import { ago } from './format'
 
 interface VaultView {
@@ -9,7 +9,10 @@ interface VaultView {
   status: VaultStatus | null
   agenda: string | null
   sessions: { name: string; text: string }[]
+  studies?: { name: string; text: string }[]
 }
+
+export const useVault = () => usePoll<VaultView>(() => fetch('/api/vault').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))), 5 * 60_000, true, 'vault')
 
 /** Bold, links and [[wiki links]] inside one line. Text stays text: nothing is injected as HTML. */
 function inline(s: string): ReactNode[] {
@@ -72,9 +75,27 @@ export function Md({ text }: { text: string }) {
   return <div className="md prose small">{blocks.map((b, k) => <Fragment key={k}>{b}</Fragment>)}</div>
 }
 
+/** What each live strategy's study bot has found in its own winning and losing trades. */
+export function StudiesPanel({ vault }: { vault: Poll<VaultView> }) {
+  const studies = vault.data?.studies ?? []
+  if (!studies.length) return null
+  return (
+    <section className="section">
+      <div className="section-head"><h2>Strategy studies</h2><span className="small muted">One study bot per live strategy.</span></div>
+      <div className="panel panel-body" style={{ display: 'grid', gap: 6 }}>
+        {studies.map((s) => (
+          <details key={s.name} className="md-session">
+            <summary>{s.name}</summary>
+            <Md text={s.text} />
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /** What the research and backtest agents are doing, read from the same notes Obsidian receives. */
-export function ResearchPanel() {
-  const v = usePoll<VaultView>(() => fetch('/api/vault').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))), 5 * 60_000, true, 'vault')
+export function ResearchPanel({ vault: v }: { vault: Poll<VaultView> }) {
   if (!v.data) return v.error ? <div className="panel panel-body small muted">Research notes are not reachable right now.</div> : <Skeleton rows={3} />
   const { agenda, sessions, status, connected } = v.data
   return (

@@ -1,4 +1,5 @@
 import { RULES } from './core'
+import { costsFor, PUMP_SOL, PUMP_USDC } from './fees'
 import { buyFill, COSTS, sellFill, walkExits } from './sim'
 import { earlyChecks, STRATEGIES, tradable } from './strategies'
 import type { Candidate, Candle, ExitKind, MemeState, Position, RugVerdict } from './types'
@@ -14,8 +15,8 @@ export const MISSED = {
   wide: 0.08,
   /** A move of this much, up or down, counts as running or crashing. It is the bot's target. */
   move: 0.18,
-  /** Paper size, about 15% of a $1,000 account; never above the bot's share of the pool. */
-  sizeUsd: 150,
+  /** Paper size, about 10% of a $1,000 account; never above the bot's share of the pool. */
+  sizeUsd: 100,
   /** Pools smaller than this could not take the trade at all. */
   minLiq: 10_000,
   /** The same token is not followed again for this long, so one busy coin cannot fill the record. */
@@ -39,6 +40,9 @@ export interface Follow {
   at: number
   px: number
   liq: number
+  /** For the pool's fee. */
+  dex?: string
+  quote?: string
   /** What kept the bot out: rule names, the rug check, or why a passing token was still not bought. */
   miss: string[]
   /** Liquid enough to trade and clean on the rug check, whatever the entry rules said. */
@@ -102,7 +106,7 @@ export interface MissedState {
 /** Changes whenever a rule, an exit or a cost does. */
 export const missedKey = () => {
   const blank: Candidate = { mint: '', pair: '', symbol: '', name: '', dex: '', priceUsd: 1, liqUsd: 1, fdv: 1, ageMin: 1, vol: { m5: 0, h1: 0, h24: 0 }, txns: { m5: { buys: 0, sells: 0 }, h1: { buys: 0, sells: 0 } }, chg: { m5: 0, h1: 0, h6: 0, h24: 0 } }
-  return JSON.stringify([earlyChecks(blank).map((c) => [c.label, c.need]), STRATEGIES.early.exits, COSTS, MISSED.tight, MISSED.wide, MISSED.move])
+  return JSON.stringify([earlyChecks(blank).map((c) => [c.label, c.need]), STRATEGIES.early.exits, COSTS, PUMP_SOL, PUMP_USDC, MISSED.tight, MISSED.wide, MISSED.move, MISSED.sizeUsd])
 }
 
 export const initMissed = (now: number): MissedState => ({ v: 1, key: missedKey(), startedAt: now, open: [], done: [], tally: {}, seen: {}, rug: {}, lost: 0 })
@@ -147,7 +151,7 @@ export function follow(m: MissedState, bot: MemeState, c: Candidate, v: RugVerdi
     const early = bot.accounts.early
     miss.push((bot.cooldown[`early:${c.mint}`] ?? 0) > now ? 'Sold it recently' : early.positions.length >= RULES.maxOpen ? 'Already holding five' : 'A stronger setup that scan')
   }
-  const f: Follow = { mint: c.mint, pair: c.pair, symbol: c.symbol, at: now, px: c.priceUsd, liq: c.liqUsd, miss, safe: v.ok && tradable(c), tries: 0 }
+  const f: Follow = { mint: c.mint, pair: c.pair, symbol: c.symbol, at: now, px: c.priceUsd, liq: c.liqUsd, dex: c.dex, quote: c.quote, miss, safe: v.ok && tradable(c), tries: 0 }
   const near = rules.length <= 1
   // One window per token at a time: a near miss replaces the ordinary one it grew out of.
   m.open = [...m.open.filter((x) => x.mint !== c.mint), f]
@@ -159,11 +163,11 @@ export function follow(m: MissedState, bot: MemeState, c: Candidate, v: RugVerdi
 export const due = (m: MissedState, now: number): Follow[] => m.open.filter((f) => now - f.at >= (HOLD + 1) * MIN).sort((a, b) => a.at - b.at)
 
 /** What buying it would have returned. endLiq is the pool's liquidity now, 0 if the pool is gone. */
-export function settle(f: Follow, candles: Candle[], endLiq: number, now: number): Missed {
+export function settle(f: Follow, candles: Candle[], endLiq: number, now: number, solUsd: number | null = null): Missed {
   const from = Math.ceil(f.at / MIN) * MIN
   const cs = candles.filter(([t]) => t >= from && t < f.at + HOLD * MIN)
   const usd = Math.min(MISSED.sizeUsd, f.liq * COSTS.maxPoolShare)
-  const { qty, entryPx } = buyFill(f.px, usd, f.liq)
+  const { qty, entryPx } = buyFill(f.px, usd, f.liq, costsFor(f, f.px, solUsd))
   const drained = endLiq < f.liq * (1 - RULES.liqDrop)
   const run = (stop: number): { pct: number; how: ExitKind } => {
     const rule = { ...STRATEGIES.early.exits, stop }
@@ -172,7 +176,7 @@ export function settle(f: Follow, candles: Candle[], endLiq: number, now: number
     const hit = walkExits(p, cs, rule, now).hit ?? { kind: 'time' as ExitKind, px: cs.length ? cs[cs.length - 1][4] : f.px }
     // A pulled pool pays out only what is left in it, unless the bot was already out before the pull.
     const caught = drained && (hit.kind === 'time' || hit.px < f.px * 0.7)
-    const back = sellFill(hit.px, qty, caught ? endLiq : f.liq)
+    const back = sellFill(hit.px, qty, caught ? endLiq : f.liq, costsFor(f, hit.px, solUsd))
     return { pct: back / usd - 1, how: caught ? (endLiq > 0 ? 'liquidity' : 'gone') : hit.kind }
   }
   let out: Outcome = 'quiet'

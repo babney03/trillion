@@ -28,7 +28,7 @@ Built for one trader's actual rules and accounts: it knows their plan and their 
 
 ## Capabilities and Constraints
 
-- Sections: Home (trading-day cockpit), Markets (live prices and charts, Intel calendar with news results, Trends), My trading (journal and calendar, checklist and plan, stats, evaluations, broker imports), Lab (paper bot, backtester), Settings (alerts, lock, install).
+- Sections: Home (trading-day cockpit), Markets (live prices and charts, Intel calendar with news results, Trends), My trading (journal and calendar, checklist and plan, stats, evaluations, broker imports), Lab (paper bot with a study per live strategy, meme bot), Settings (alerts, lock, install).
 - Paper trading only for the bot; never real-money execution. Not financial advice.
 - React 18 + Vite PWA on Netlify Functions and Blobs. No paid services.
 - The journal holds private P&L; the code repository is public, so no real trade data in fixtures or screenshots.

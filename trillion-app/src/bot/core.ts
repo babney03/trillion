@@ -1,4 +1,5 @@
 import { MARKETS, sanitize } from '../data/candles'
+import { futuresClosed } from '../data/holidays'
 import { contextFn } from '../engine/context'
 import { emptyTrack, stepBar, type StepHooks } from '../engine/sim'
 import { iccStages, STRATEGIES, STRATEGY_IDS, type StrategyId } from '../engine/strategies'
@@ -10,7 +11,10 @@ import {
   BOT,
   BOT_COSTS,
   BOT_MARKETS,
+  FUTURES_SHUT,
   MAX_CANDIDATES,
+  MICROS,
+  microOf,
   SHADOW_START,
   SOURCES,
   type Candidate,
@@ -44,7 +48,7 @@ export const tfOf = (strategy: StrategyId): number => STRATEGIES[strategy].tfMs 
 export function cfgFor(market: BotMarket, strategy?: StrategyId, tfMs?: number): SimCfg {
   const def = strategy ? STRATEGIES[strategy] : undefined
   const tf = tfMs ?? def?.tfMs ?? BOT.tfMs
-  const cfg: SimCfg = { ...withCosts(BOT_COSTS[market], DEFAULT_CFG), riskPct: BOT.riskPct, tfMs: tf }
+  const cfg: SimCfg = { ...withCosts(microOf(market, strategy) ?? BOT_COSTS[market], DEFAULT_CFG), riskPct: BOT.riskPct, tfMs: tf }
   if (def?.holdMs) cfg.maxHoldBars = Math.round(def.holdMs / tf)
   return cfg
 }
@@ -56,7 +60,7 @@ export function makeTrack(market: BotMarket, strategy: StrategyId, now: number, 
   // The owner's strategy starts on paper money on every market they asked for; the evidence
   // decides only for the others, which otherwise earn their place in shadow.
   const owner = strategy === 'liquidity'
-  const fresh = SHADOW_START.includes(market)
+  const fresh = !owner && SHADOW_START.includes(market)
   const active = !def.trial && !fresh && (owner || (s.n > 0 && s.expR > 0))
   const evidence = s.n
     ? `one-year backtest: ${s.expR >= 0 ? '+' : ''}${s.expR.toFixed(2)}R per trade over ${s.n} trades after costs`
@@ -106,6 +110,31 @@ export function ensureTracks(state: BotState, now: number, seed: Seed = {}): str
     }
   }
   return added
+}
+
+/**
+ * One-time changes the owner asked for, applied to a bot that is already running. Plan 1 (Jan 2027):
+ * Trillion Liquidity trades gold, S&P 500 and Nasdaq on paper money at micro futures costs. Its earlier
+ * results there were at other fees, so the evidence rules start again from its next trade.
+ */
+export function upgradePlan(state: BotState, now: number): Lesson[] {
+  const out: Lesson[] = []
+  if ((state.plan ?? 0) < 1) {
+    state.plan = 1
+    for (const market of Object.keys(MICROS) as BotMarket[]) {
+      const t = state.tracks[`${market}:liquidity`]
+      if (!t) continue
+      Object.assign(t, { status: 'active', statusSince: now, statusWhy: 'on paper at your request, at micro futures costs', recent: [], buckets: {}, benchedBuckets: {} })
+      if (state.ticks) out.push({ t: now, track: t.id, kind: 'guard', msg: `Trillion Liquidity on ${market} now trades paper money at micro futures costs, while the futures are open.` })
+    }
+  }
+  // Research strategies stay in shadow, even one that was on paper money before it moved to research.
+  for (const t of Object.values(state.tracks)) {
+    if (t.status !== 'active' || !STRATEGIES[t.strategy].research) continue
+    Object.assign(t, { status: 'benched', statusSince: now, statusWhy: 'in research, shadow only' })
+    if (state.ticks) out.push({ t: now, track: t.id, kind: 'bench', msg: `${STRATEGIES[t.strategy].name} on ${t.market} moved to research. It keeps trading in shadow.` })
+  }
+  return out
 }
 
 /** Every numeric setting any strategy knows about; a candidate may only use these. */
@@ -292,10 +321,11 @@ function rebase(state: BotState, market: BotMarket, c: Candle[], from: SourceId,
   incident(state, now, 'warn', `${market}: price source changed from ${from} to ${to}.${detail}`, true)
 }
 
-function openTaken(state: BotState, market?: BotMarket, except?: string): number {
+/** Paper positions and resting orders of one strategy. Strategies never use up each other's slots. */
+function openTaken(state: BotState, strategy: StrategyId, market?: BotMarket, except?: string): number {
   let n = 0
   for (const t of Object.values(state.tracks)) {
-    if (t.id === except || (market && t.market !== market)) continue
+    if (t.id === except || t.strategy !== strategy || (market && t.market !== market)) continue
     if (t.sim.position?.taken || t.sim.pending?.taken) n++
   }
   return n
@@ -315,6 +345,7 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
   let trades = 0
 
   ensureTracks(state, started)
+  lessons(state, upgradePlan(state, started))
   // Keys added to a strategy after a track was created take the strategy's current default.
   for (const t of Object.values(state.tracks)) t.params = { ...STRATEGIES[t.strategy].defaults, ...t.params }
   const loaded = await Promise.all(
@@ -339,14 +370,16 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
           ctx,
           gate: (intent, cx) => {
             if (state.paused) return { take: false, note: 'bot paused' }
+            // The order can rest for an hour, so the futures must stay open that long.
+            if (microOf(market, track.strategy) && [tf, tf + 3_600_000].some((ms) => futuresClosed(c[i].t + ms))) return { take: false, note: FUTURES_SHUT }
             if (track.status === 'benched') return { take: false, note: 'strategy benched' }
-            if (state.day.halted) return { take: false, note: 'daily loss limit reached' }
+            if (state.day.stopped?.includes(track.strategy)) return { take: false, note: 'daily loss limit reached' }
             if (c[i].t < track.cooldownUntil) return { take: false, note: 'cooling off after losses' }
             const keys = [`side:${intent.side}`, ...(cx ? [`session:${cx.session}`, `vol:${cx.vol}`] : [])]
             const off = keys.find((key) => track.benchedBuckets[key])
             if (off) return { take: false, note: `context benched (${off})` }
-            if (openTaken(state, market, track.id) > 0) return { take: false, note: 'market already has a position' }
-            if (openTaken(state, undefined, track.id) >= BOT.maxOpen) return { take: false, note: 'position limit reached' }
+            if (openTaken(state, track.strategy, market, track.id) > 0) return { take: false, note: 'market already has a position' }
+            if (openTaken(state, track.strategy, undefined, track.id) >= BOT.maxOpen) return { take: false, note: 'position limit reached' }
             return { take: true }
           },
         }
@@ -368,10 +401,14 @@ export async function runTick(state: BotState, journal: JournalEntry[], deps: De
           state.curve.push({ t: t.exitT, v: state.equity })
         }
         journal.push({ ...t, id: `${track.id}:${t.entryT}`, track: track.id, market, strategy: track.strategy, equityAfter: state.equity })
-        lessons(state, learn(track, t, started))
-        if (!state.day.halted && state.equity <= state.day.startEquity * (1 - BOT.dailyLossPct)) {
-          state.day.halted = true
-          lessons(state, [{ t: started, kind: 'guard', msg: `Daily loss limit hit (${(BOT.dailyLossPct * 100).toFixed(0)}%). No new paper trades until tomorrow (UTC); signals continue in shadow.` }])
+        if (t.note !== FUTURES_SHUT) lessons(state, learn(track, t, started))
+        if (!t.taken) return
+        const day = state.day
+        const pnl = ((day.pnl ??= {})[track.strategy] = (day.pnl[track.strategy] ?? 0) + t.pnl)
+        if (!day.stopped?.includes(track.strategy) && pnl <= -day.startEquity * BOT.dailyLossPct) {
+          ;(day.stopped ??= []).push(track.strategy)
+          day.halted = Object.values(state.tracks).every((x) => x.status !== 'active' || day.stopped!.includes(x.strategy))
+          lessons(state, [{ t: started, kind: 'guard', msg: `${STRATEGIES[track.strategy].name} hit its daily loss limit (${(BOT.dailyLossPct * 100).toFixed(0)}%). No new paper trades for it until tomorrow (UTC); signals continue in shadow.` }])
         }
       })
     }
@@ -460,7 +497,7 @@ export async function maybeRetune(state: BotState, deps: Deps): Promise<boolean>
   due.lastRetuneAt = now
   try {
     const hist = sanitize(await deps.history(due.market, BOT.retuneDays), BOT.tfMs, now).candles
-    const res = tune(hist, due.strategy, due.params, cfgFor(due.market))
+    const res = tune(hist, due.strategy, due.params, cfgFor(due.market, due.strategy))
     if (res.adopt) due.params = res.params
     lessons(state, [{ t: now, track: due.id, kind: 'retune', msg: `Weekly re-tune, ${STRATEGIES[due.strategy].name} on ${due.market}: ${res.msg}.` }])
   } catch (e) {

@@ -48,3 +48,20 @@ export function nyDate(ms: number): string {
 
 /** The calendar day after a YYYY-MM-DD date. */
 export const nextDay = (d: string) => new Date(Date.parse(`${d}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
+/** Weekday and minutes since midnight in New York. */
+export function nyNow(now: number) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]))
+  return { day: p.weekday as string, min: (Number(p.hour) % 24) * 60 + Number(p.minute) }
+}
+
+/**
+ * CME futures are shut on Saturdays, Sunday until 6 pm New York, Friday from 5 pm, 5 to 6 pm daily,
+ * and on Christmas and New Year's Day from the evening before.
+ */
+export function futuresClosed(now: number): boolean {
+  const { day, min } = nyNow(now)
+  const date = nyDate(now)
+  if (CME_CLOSED.has(date) || (CME_CLOSED.has(nextDay(date)) && min >= 17 * 60)) return true
+  return day === 'Sat' || (day === 'Sun' && min < 18 * 60) || (day === 'Fri' && min >= 17 * 60) || (min >= 17 * 60 && min < 18 * 60)
+}

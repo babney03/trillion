@@ -128,7 +128,7 @@ Verdict (Home only) → h1 page title → h2 section/plate title → body → sm
 
 ## Layout
 
-Four sections: Home, Markets (Prices, News, Trends), My trading (Journal, Plan, Stats, Goals), Lab (Paper bot, Backtests), plus Settings. Desktop: a white rail at 236px, section tree with the current screen marked by a glowing dot; a sub-tab strip with a glowing underline sits above each multi-screen section. Phone: four-item bottom bar, the same sub-tab strip under the top bar. Pages cap at 1320px. Home is a hero plate (avatar + verdict + gauges + primary action), the voice bar, then a 7:5 two-column grid that stacks below 1100px.
+Four sections: Home, Markets (Prices, News, Trends), My trading (Journal, Plan, Stats, Goals), Lab (Paper bot, Meme bot), plus Settings. Desktop: a white rail at 236px, section tree with the current screen marked by a glowing dot; a sub-tab strip with a glowing underline sits above each multi-screen section. Phone: four-item bottom bar, the same sub-tab strip under the top bar. Pages cap at 1320px. Home is a hero plate (avatar + verdict + gauges + primary action), the voice bar, then a 7:5 two-column grid that stacks below 1100px.
 
 ## Elevation & Depth
 

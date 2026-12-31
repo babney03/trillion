@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Your business details</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b5532a'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' d='M9 11h14M9 16h14M9 21h8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root { --ink: #10252d; --ink-2: #47606a; --paper: #eef2f1; --line: #b9c8c9; --accent: #a84a23; --bad: #a3221b; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 1.0625rem/1.55 Archivo, system-ui, sans-serif; color: var(--ink); background: var(--paper); padding: 0 1.25rem 5rem; }
+main, header { max-width: 40rem; margin: 0 auto; }
+header { padding: 3rem 0 .5rem; }
+h1 { font-size: clamp(2rem, 7vw, 3rem); font-weight: 640; font-stretch: 116%; letter-spacing: -.03em; line-height: 1.04; }
+header p { margin-top: 1rem; color: var(--ink-2); max-width: 34rem; }
+fieldset { border: 0; border-top: 1px solid var(--line); padding: 2.25rem 0 0; margin: 2.5rem 0 0; min-width: 0; display: grid; gap: 1.35rem; }
+legend { float: left; width: 100%; padding: 0; font-size: 1.5rem; font-weight: 640; font-stretch: 110%; letter-spacing: -.015em; line-height: 1.2; }
+legend + * { clear: both; }
+.f > label, .q { display: block; font-weight: 600; margin-bottom: .35rem; }
+.f small, .note { display: block; color: var(--ink-2); font-size: .9688rem; line-height: 1.45; }
+.f small { margin: -.2rem 0 .45rem; }
+input:not([type=checkbox], [type=radio], [type=color], [type=file]), textarea, select { width: 100%; font: inherit; color: inherit; padding: .75rem .85rem; min-height: 3.1rem; border: 1px solid #8fa3a6; border-radius: 6px; background: #fff; }
+textarea { min-height: 6rem; resize: vertical; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.f a { color: inherit; } .pick { margin-top: .5rem; }
+.two { display: grid; gap: 1.35rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.tick { display: flex; gap: .75rem; align-items: flex-start; padding: .6rem 0; cursor: pointer; }
+.tick input { flex: none; width: 1.35rem; height: 1.35rem; margin: .1rem 0 0; accent-color: var(--accent); }
+input[type=color] { width: 4.5rem; height: 3.1rem; padding: .2rem; border: 1px solid #8fa3a6; border-radius: 6px; background: #fff; }
+.pick { display: inline-flex; align-items: center; min-height: 3.1rem; padding: .6rem 1.2rem; border-radius: 6px; border: 1.5px solid var(--ink); font-weight: 640; cursor: pointer; background: #fff; }
+.pick:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; } .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.shots { list-style: none; padding: 0; margin: .6rem 0 1rem; display: grid; gap: 1.1rem; } .shots:empty { display: none; }
+.shots li { display: grid; grid-template-columns: 5.5rem 1fr; gap: .15rem .9rem; align-items: center; }
+.shots img { grid-row: span 2; align-self: start; width: 5.5rem; height: 4.2rem; object-fit: cover; border-radius: 6px; background: #d5dfdf; }
+.shots button { justify-self: start; font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--bad); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.shots .p { grid-column: 2; font-size: .9375rem; color: var(--ink-2); } .shots .p:empty { display: none; }
+.go { margin-top: 2.5rem; width: 100%; min-height: 3.5rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: 640 1.125rem Archivo, system-ui, sans-serif; cursor: pointer; }
+.go[disabled] { opacity: .6; cursor: default; }
+#say { margin-top: 1rem; font-weight: 600; } #say.bad { color: var(--bad); }
+.done { padding: 5rem 0; } .done p { margin-top: 1rem; font-size: 1.1875rem; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="all">
+<header><h1>Tell us about <span data-name></span></h1><p>About 10 minutes. Skip anything you’re not sure of, and we’ll sort it out together. What you type is kept on this device until you send it.</p></header>
+<main><form id="form" novalidate>
+<fieldset><legend>Your business</legend>
+  <div class="f"><label for="name">Business name</label><input id="name" name="name" autocomplete="organization" required></div>
+  <div class="two"><div class="f"><label for="phone">Phone number customers call</label><input id="phone" name="phone" type="tel" autocomplete="tel" required></div>
+  <div class="f"><label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="email" required></div></div>
+  <div class="two"><div class="f"><label for="city">Town or city you’re based in</label><input id="city" name="city" autocomplete="address-level2" required></div>
+  <div class="f"><label for="region">State or province</label><input id="region" name="region" autocomplete="address-level1"></div></div>
+</fieldset>
+<div data-for="site">
+<fieldset><legend>What you do</legend>
+  <div><p class="q">Tick the work you take on</p>
+    <label class="tick"><input type="checkbox" name="services" value="bathrooms"> Showers, tubs and toilets</label>
+    <label class="tick"><input type="checkbox" name="services" value="kitchen"> Kitchen sinks and disposals</label>
+    <label class="tick"><input type="checkbox" name="services" value="heating"> Boilers and radiators</label>
+    <label class="tick"><input type="checkbox" name="services" value="water-heaters"> Water heaters</label>
+    <label class="tick"><input type="checkbox" name="services" value="drains"> Blocked drains</label>
+    <label class="tick"><input type="checkbox" name="services" value="main-line"> Main water lines</label></div>
+  <div class="f"><label for="other">Anything else?</label><small>Gas fitting, furnaces, bathroom renovations and so on.</small><textarea id="other" name="other"></textarea></div>
+  <div><p class="q">Tick what’s true for your company</p><p class="note">We only put these on your site if they’re true.</p>
+    <label class="tick"><input type="checkbox" name="claims" value="after_hours"> We take emergency calls at night and on weekends</label>
+    <label class="tick"><input type="checkbox" name="claims" value="written_price"> We give a written price before starting</label>
+    <label class="tick"><input type="checkbox" name="claims" value="haul_away"> We take the old water heater away</label>
+    <label class="tick"><input type="checkbox" name="claims" value="same_day"> We can often replace a water heater the same day</label>
+    <label class="tick"><input type="checkbox" name="claims" value="camera"> We check drains with a camera</label>
+    <label class="tick"><input type="checkbox" name="claims" value="landlords"> We work with landlords</label></div>
+  <div class="f"><label for="license">License number, if you’d like it shown</label><input id="license" name="license"></div>
+  <div class="f"><label for="towns">Towns you cover</label><small>Put a comma between them.</small><textarea id="towns" name="towns"></textarea></div>
+  <div class="two"><div class="f"><label for="h1">Monday to Friday hours</label><input id="h1" name="hours_week" placeholder="7 am to 6 pm"></div>
+  <div class="f"><label for="h2">Saturday hours</label><input id="h2" name="hours_sat" placeholder="Closed"></div>
+  <div class="f"><label for="h3">Sunday hours</label><input id="h3" name="hours_sun" placeholder="Closed"></div></div>
+</fieldset>
+<fieldset><legend>How it looks</legend>
+  <div class="f"><label for="color">Your main color</label><small>Used for the buttons, the front door and the van.</small><input id="color" name="color" type="color" value="#b5532a"></div>
+  <div class="two"><div class="f"><label for="van1">Big words on the van</label><input id="van1" name="van1" maxlength="22"></div>
+  <div class="f"><label for="van2">Small words under them</label><input id="van2" name="van2" maxlength="30" placeholder="Plumbing & Heating"></div></div>
+  <div><p class="q">Your logo</p><ul class="shots" id="logo"></ul><label class="pick">Choose logo<input type="file" accept="image/*" data-to="logo"></label></div>
+  <div><p class="q">Photos of your work, team or truck</p><p class="note">Up to 12. Only send photos you took or have permission to use.</p><ul class="shots" id="photos"></ul><label class="pick">Add photos<input type="file" accept="image/*" multiple data-to="photos"></label></div>
+  <div class="f"><label for="reviews">Link to your Google reviews</label><small>We only use real ones, word for word.</small><input id="reviews" name="reviews" type="url" inputmode="url"></div>
+</fieldset>
+<fieldset><legend>Your web address and quote requests</legend>
+  <div class="f"><label for="domain">Web address you own, or the one you’d like</label><input id="domain" name="domain" inputmode="url" autocapitalize="none" placeholder="yourcompany.com"></div>
+  <div class="f"><label for="registrar">Where did you buy it?</label><small>GoDaddy, Namecheap, a past web person, not sure. Please don’t send any passwords.</small><input id="registrar" name="registrar"></div>
+  <div class="f"><label for="key">Key for quote requests</label><small>This is what sends requests from your site to your email. Open <a href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>, type the email where you want them, and it emails you a free key to paste here. Or leave it and we’ll do it together.</small><input id="key" name="key" autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+</fieldset>
+</div>
+<fieldset data-for="assistant"><legend>Your missed-call assistant</legend>
+  <div class="f"><label for="cell">Cell number that gets the job texts</label><small>It also rings this number when something’s urgent.</small><input id="cell" name="cell" type="tel" required></div>
+  <div class="f"><label for="carrier">Who is your phone company?</label><small>So we can tell you how to turn on call forwarding.</small><input id="carrier" name="carrier"></div>
+  <div class="f"><label for="line">Your Twilio number, if you’ve bought it</label><input id="line" name="line" type="tel" autocomplete="off"></div>
+</fieldset>
+<fieldset><legend>Anything else</legend>
+  <div class="f"><label for="extra">What would you change or add?</label><textarea id="extra" name="extra"></textarea></div>
+</fieldset>
+<button class="go" type="submit">Send</button><p id="say" role="status"></p>
+</form></main>
+</div>
+<main class="done" id="done" hidden><h1 tabindex="-1">Thanks, we’ve got it.</h1><p>We’ll be in touch with what’s next. To change something, open this same link again and send it once more.</p></main>
+<script type="application/json" id="config">"CONFIG"</script>
+<script type="module">
+const C = JSON.parse(document.getElementById('config').textContent), $ = (s) => document.querySelector(s), form = $('#form'), say = $('#say'), here = location.pathname.replace(/\/$/, ''), KEY = 'form' + here;
+document.querySelectorAll('[data-name]').forEach((e) => { e.textContent = C.name; });
+document.querySelectorAll('[data-for]').forEach((e) => { if (!C.buys.includes(e.dataset.for)) e.remove(); });
+let pics = { logo: [], photos: [] }, busy = 0;
+const read = () => { const o = {}, d = new FormData(form); for (const k of new Set([...form.elements].map((e) => e.name).filter(Boolean))) o[k] = ['services', 'claims'].includes(k) ? d.getAll(k) : (d.get(k) || '').trim(); return o; };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ f: read(), pics })); } catch { /* storage full or off: the form still works */ } };
+form.elements.name.value = C.name;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { for (const e of form.elements) if (e.name && s.f[e.name] !== undefined) { if (e.type === 'checkbox') e.checked = s.f[e.name].includes(e.value); else e.value = s.f[e.name]; } pics = { logo: [], photos: [], ...s.pics }; } } catch { /* start fresh */ }
+form.addEventListener('input', keep);
+
+function draw() {
+  for (const k of ['logo', 'photos']) { const ul = document.getElementById(k); if (!ul) continue; ul.replaceChildren(...pics[k].map((p) => {
+    const li = document.createElement('li'), img = new Image(), out = document.createElement('button'), note = document.createElement('p'); img.src = p.thumb; img.alt = '';
+    out.type = 'button'; out.textContent = 'Remove'; out.setAttribute('aria-label', 'Remove this photo'); out.onclick = () => { pics[k] = pics[k].filter((x) => x !== p); draw(); keep(); };
+    note.className = 'p'; note.textContent = p.note || '';
+    let mid = ''; if (k === 'photos') { mid = document.createElement('input'); mid.placeholder = 'What does it show?'; mid.setAttribute('aria-label', 'What does this photo show?'); mid.maxLength = 120; mid.value = p.alt || ''; mid.oninput = () => { p.alt = mid.value; keep(); }; }
+    li.append(img, mid, out, note); return li; })); }
+}
+async function shrink(file, most, type) {
+  const b = await createImageBitmap(file), r = Math.min(1, most / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * r)); c.height = Math.max(1, Math.round(b.height * r));
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c;
+}
+document.querySelectorAll('[data-to]').forEach((input) => input.addEventListener('change', async () => {
+  const k = input.dataset.to, files = [...input.files].slice(0, k === 'logo' ? 1 : 12 - pics.photos.length); input.value = ''; if (k === 'logo' && files.length) pics.logo = [];
+  if (!files.length) return; busy++;
+  for (const file of files) {
+    const p = { id: [...crypto.getRandomValues(new Uint8Array(8))].map((n) => (n % 36).toString(36)).join(''), thumb: 'data:,', note: 'Adding…' }; pics[k].push(p); draw();
+    try {
+      const png = k === 'logo', big = await shrink(file, png ? 900 : 1600); p.thumb = (await shrink(big, 180)).toDataURL(png ? 'image/png' : 'image/jpeg', .7); draw();
+      const blob = await new Promise((r) => big.toBlob(r, png ? 'image/png' : 'image/jpeg', .84)), res = await fetch(`${here}/photo/${p.id}`, { method: 'PUT', body: blob });
+      if (!res.ok) throw new Error((await res.json()).error); p.note = '';
+    } catch (e) { pics[k] = pics[k].filter((x) => x !== p); say.className = 'bad'; say.textContent = `${file.name} couldn’t be added. Try another photo, or email it to us.`; }
+    draw(); keep();
+  }
+  busy--;
+}));
+draw();
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault(); say.className = 'bad';
+  const miss = [...form.elements].find((x) => x.willValidate && !x.validity.valid);
+  if (miss) { say.textContent = `Please check “${form.querySelector(`label[for="${miss.id}"]`).textContent}”.`; miss.focus(); return; }
+  if (busy) { say.textContent = 'Your photos are still being added. Try again in a moment.'; return; }
+  const b = form.querySelector('.go'); b.disabled = true; say.className = ''; say.textContent = 'Sending…';
+  try {
+    const slim = (l) => l.map(({ id, alt }) => ({ id, alt: alt || '' }));
+    const r = await fetch(here, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...read(), logo: slim(pics.logo), photos: slim(pics.photos) }) });
+    if (!r.ok) throw new Error(); $('#all').hidden = true; $('#done').hidden = false; scrollTo(0, 0); $('#done h1').focus();
+  } catch { say.className = 'bad'; say.textContent = 'That didn’t send. Your answers are still here, so please try again.'; }
+  b.disabled = false;
+});
+</script>
+</body>
+</html>
