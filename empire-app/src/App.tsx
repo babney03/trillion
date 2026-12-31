@@ -29,7 +29,7 @@ function Later({ area, back }: { area: Area; back: () => void }) {
   const a = AREAS.find((x) => x.id === area)!
   return (
     <section className="later">
-      <div className="bar">
+      <div className="panel">
         <h1>{a.label}</h1>
         <p>{a.soon}</p>
         <button className="btn" onClick={back}>Back to Today</button>
@@ -48,7 +48,7 @@ function Notice() {
   return (
     <div className="notice" role="status">
       {note && (
-        <div className="bar" key={note.id}>
+        <div className="panel" key={note.id}>
           <span>{note.text}</span>
           {note.undo && <button className="link" onClick={() => { act(note.undo!); hush() }}>Undo</button>}
         </div>

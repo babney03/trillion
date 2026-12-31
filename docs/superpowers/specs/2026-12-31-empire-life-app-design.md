@@ -13,8 +13,9 @@ It shows the day's schedule, a daily checklist, food and water, trading results,
 | --- | --- |
 | Hosting | Cloudflare free plan. Never Netlify: its credits are kept for Trillion and Keelson. |
 | Background | Thomas Cole, *The Course of Empire*: *The Consummation* by day, *Desolation* by night, switched by the clock. |
-| Look | Everything sits in rounded bars that appear to hover: dark wine glass, thin gold edge, cream text. Never sharp corners. |
-| Opening | "Welcome back" with the owner's name for about 1.5 seconds, then the bars rise. A tap skips it. |
+| Look | A few rounded panels that appear to hover: dark wine glass, thin gold edge, cream text. Never sharp corners. |
+| Grouping | Things that belong together share one panel with tabs, never a stack of separate bars. Each tab shows its key number. Every area follows this. |
+| Opening | "Welcome back" with the owner's name for about 1.5 seconds, then the panels rise. A tap skips it. |
 | Food | Barcode scan and saved meals (one tap). No food search and no photo estimates. Calories, protein, carbs, fat, sugar. |
 | Checklist | Calories, protein, water, gym, study trading, read 20 minutes, sleep 8 hours, stretch, meditate, journal. |
 | Lumber Boys | Jobs from quote to paid, and money in and out with profit per job. |

@@ -21,7 +21,7 @@ const SKY: Record<SkyChoice, { icon: Icon; label: string }> = {
 export function Nav({ area, go, choice, cycle }: { area: Area; go: (a: Area) => void; choice: SkyChoice; cycle: () => void }) {
   const S = SKY[choice]
   return (
-    <nav className="nav bar" aria-label="Areas">
+    <nav className="nav panel" aria-label="Areas">
       {AREAS.map(({ id, label, icon: I }) => (
         <button key={id} aria-current={id === area ? 'page' : undefined} onClick={() => go(id)}>
           <I size={24} weight={id === area ? 'fill' : 'regular'} />

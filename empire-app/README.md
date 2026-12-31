@@ -9,7 +9,7 @@ It runs on Cloudflare, never on Netlify.
 | Path | What it is |
 | --- | --- |
 | `src/data/` | Types, dates, the quick-add parser, checklist rules and the store. No screens in here. |
-| `src/ui/` | The screens: painting, welcome, menu, Today. |
+| `src/ui/` | The screens: painting, welcome, menu, Today. `Tabs.tsx` is the tabbed panel every area uses. |
 | `src/styles.css` | The whole look. Colours are set once at the top. |
 | `public/paintings/` | Thomas Cole, *The Course of Empire* (1836), public domain, from Wikimedia Commons. `wide` for laptops, `tall` for phones. |
 
