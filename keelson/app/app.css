@@ -807,6 +807,24 @@
   gap: 6px;
   break-inside: avoid;
 }
+.doc__toc ol {
+  columns: 2;
+  column-gap: 32px;
+}
+.doc .form td {
+  height: 2.1em;
+}
+.doc .form th:first-child {
+  width: 45%;
+}
+.doc .kv.form td {
+  border-bottom: 1px solid var(--ink-3);
+}
+@media (max-width: 620px) {
+  .doc__toc ol {
+    columns: 1;
+  }
+}
 .doc__foot {
   font-size: var(--t-small);
   color: var(--ink-3);
@@ -1345,6 +1363,15 @@
   }
   .doc h2 {
     break-after: avoid;
+  }
+  .doc h3 {
+    break-after: avoid;
+  }
+  .doc__appx {
+    break-before: page;
+  }
+  .doc .form tr {
+    break-inside: avoid;
   }
   .rec {
     border-color: var(--ink);

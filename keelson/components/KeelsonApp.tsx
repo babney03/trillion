@@ -1542,7 +1542,7 @@ function RecordForm({
         <>
           <label className="field">
             <span>Manual section involved</span>
-            <input type="text" value={r.section ?? ""} onChange={(e) => set({ section: e.target.value })} placeholder="e.g. Operating procedures: lookout" />
+            <input type="text" value={r.section ?? ""} onChange={(e) => set({ section: e.target.value })} placeholder="e.g. 6.2 Voyage planning and navigation" />
           </label>
           <label className="field">
             <span>Root cause</span>
