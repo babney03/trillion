@@ -107,13 +107,14 @@ export async function openWithFace(): Promise<void> {
 
 // --- Notifications
 export type Push = 'on' | 'off' | 'blocked' | 'home-screen' | 'none'
-const worker = () => navigator.serviceWorker.ready
+/** Waiting for it has no end in a browser that refused it, so this does. */
+const worker = () => Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, no) => setTimeout(() => no(new Error('This browser isn’t ready for notifications yet. Close Empire, open it again and try once more.')), 8000))])
 export async function pushState(): Promise<Push> {
   if (iphone && !installed()) return 'home-screen'
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'none'
   if (Notification.permission === 'denied') return 'blocked'
   if (Notification.permission !== 'granted' || own.get('push') === 'off') return 'off'
-  return (await (await worker()).pushManager.getSubscription()) ? 'on' : 'off'
+  return (await (await worker()).pushManager.getSubscription().catch(() => null)) ? 'on' : 'off'
 }
 
 export async function turnOnPush(): Promise<void> {

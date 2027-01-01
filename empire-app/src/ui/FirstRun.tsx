@@ -46,7 +46,7 @@ export function DeviceOptions() {
   const [face, setFace] = useState<'on' | 'off' | 'none' | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const look = () => void Promise.all([pushState(), canFace()]).then(([p, f]) => {
+  const look = () => void Promise.all([pushState().catch((): Push => 'off'), canFace()]).then(([p, f]) => {
     setPush(p)
     setFace(hasFace() ? 'on' : f ? 'off' : 'none')
   })

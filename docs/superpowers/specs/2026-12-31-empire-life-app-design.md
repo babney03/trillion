@@ -37,12 +37,14 @@ It shows the day's schedule, a daily checklist, food and water, trading results,
 - `empire-app/`: React and Vite for the screens, one Cloudflare Worker for the API and reminders, D1 for the data.
 - **Data**: one `records` table (`id`, `kind`, `day`, `data` as JSON, `updated_at`, `deleted`). Every kind of entry uses it, so
   syncing two devices is one rule: the newest edit of a record wins. Each device keeps a copy, works offline and sends its changes later.
-- **Reminders**: a job runs every minute, finds events whose reminder is due and sends a web push. A sent reminder is recorded first, so it is never sent twice.
+- **Reminders**: a job runs every minute, finds events whose reminder is due and sends a web push. A reminder is recorded before it is sent, so it is never sent twice; if no device could be reached it is tried again for 15 minutes.
   On an iPhone this needs the app on the Home Screen (iOS 16.4 or later).
 - **Shared journal**: Trillion reads and writes its journal through one function, `store()`. Its `journal/` keys move to this app behind a
   long random key kept as a secret on both sides. Trillion's journal is copied across and compared before the switch. This is one Trillion update; ask the owner before publishing it.
   Trillion drops fields it does not know, so the mood fields are added to its model in the same update.
-- **Lock**: a passcode, then Face ID or Touch ID. Wrong guesses are slowed down and then blocked for a while.
+- **Lock**: a passcode, then Face ID or Touch ID on each device. Six wrong guesses from one place, or 30 from anywhere, and it waits. The app locks after an hour away unless
+  set otherwise. The first passcode is chosen through a private link that works once. Changing it signs out every other device, for a lost phone.
+- **Time zones**: reminders follow the clock of the device last used, even where the server's own time zone list is out of date.
 - **Privacy**: this repository is public. No real name, balance, trade, customer or target goes in the code, tests, pictures or commits. They are typed or imported into the private database.
 
 ## Errors
@@ -57,9 +59,9 @@ Unit tests for the quick-add parser, checklist rules, money sums, sync and remin
 
 ## Order
 
-1. Today screen, day and night, for the owner to approve. **(now)**
-2. Today, Health and Calendar with reminders, live on Cloudflare.
-3. Trading, linked to Trillion.
+1. Today screen, day and night, for the owner to approve. **Done.**
+2. Today, Health and Calendar with reminders, live on Cloudflare. **Done.**
+3. Trading, linked to Trillion. Until then the Trading tab says it is not linked, and Journal on the checklist is ticked by hand. **Next.**
 4. Wealth and Businesses. Then Stripe and Keelson.
 
 Not included: food search, photo estimates, Apple Health (a web app cannot read it), placing trades.
