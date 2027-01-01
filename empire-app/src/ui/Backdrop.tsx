@@ -44,8 +44,8 @@ export function Backdrop({ sky }: { sky: Sky }) {
     <div className="backdrop" ref={ref} aria-hidden="true">
       {seen.map((s) => (
         <picture key={s} data-on={s === sky}>
-          <source media="(max-aspect-ratio: 4/5)" srcSet={`./paintings/${s}-tall.webp`} />
-          <img src={`./paintings/${s}-wide.webp`} alt="" />
+          <source media="(max-aspect-ratio: 4/5)" srcSet={`/paintings/${s}-tall.webp`} />
+          <img src={`/paintings/${s}-wide.webp`} alt="" />
         </picture>
       ))}
     </div>

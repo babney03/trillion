@@ -5,23 +5,28 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "build": "tsc --noEmit && tsc -p worker && vite build",
+    "test": "vitest run",
+    "check": "npm test && npm run build && node tests/e2e.cjs",
+    "deploy": "npm run build && node deploy.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.1",
     "@fontsource/marcellus": "^6.0.0",
     "@phosphor-icons/react": "^2.1.10",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.9.3",
     "vite": "^5.4.21",
-    "vitest": "^2.1.9"
+    "vitest": "^2.1.9",
+    "wrangler": "^4.177.0"
   }
 }

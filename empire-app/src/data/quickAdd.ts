@@ -1,8 +1,10 @@
 import { addDays, dateOf, dayOf, minutesOf } from './dates'
-import type { CalEvent, EventKind } from './types'
+import type { CalEvent, EventKind, Repeat } from './types'
 
-/** Reads one line such as "gym tomorrow 6pm" or "dentist jan 5 at 2:30pm for 45 min". */
-export type Draft = Omit<CalEvent, 'id'>
+/** Reads one line such as "gym tomorrow 6pm", "study every weekday 7pm" or "dentist jan 5 at 2:30pm for 45 min". */
+export type Draft = Omit<CalEvent, 'id' | 'remind'> & { remind?: number }
+
+const MIN_PER = (unit: string) => (/^h/i.test(unit) ? 60 : /^d/i.test(unit) ? 1440 : 1)
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -34,8 +36,19 @@ export function parseQuickAdd(input: string, now: Date): Draft | null {
   }
   let m: RegExpExecArray | null
 
+  let remind: number | undefined
+  if ((m = take(/\b(?:and )?remind(?:er)?(?: me)? (\d+) ?(mins?|minutes?|h|hrs?|hours?|days?)(?: before| early)?\b/i))) remind = Math.min(10_080, Number(m[1]) * MIN_PER(m[2]))
+
+  let repeat: Repeat | undefined
+  if (take(/\b(?:every ?day|daily|each day)\b/i)) repeat = 'day'
+  else if (take(/\b(?:every |on )?weekdays?\b/i)) repeat = 'weekday'
+  else if (take(/\b(?:every month|monthly)\b/i)) repeat = 'month'
+  else if (take(/\b(?:every year|yearly)\b/i)) repeat = 'year'
+  else if (take(/\b(?:every week|weekly)\b/i)) repeat = 'week'
+  else if (take(new RegExp(`\\bevery (?=${DAY_RE}s?\\b)`, 'i'))) repeat = 'week'
+
   let length: number | undefined
-  if ((m = take(/\b(?:for )?(\d+(?:\.\d+)?) ?(h|hrs?|hours?|m|mins?|minutes?)\b(?: long)?/i))) length = Math.round(Number(m[1]) * (/^h/i.test(m[2]) ? 60 : 1))
+  if ((m = take(/\b(?:for )?(\d+(?:\.\d+)?) ?(h|hrs?|hours?|m|mins?|minutes?)\b(?: long)?/i))) length = Math.round(Number(m[1]) * MIN_PER(m[2]))
 
   let day: string | undefined
   if ((m = take(/\b(?:on )?(\d{4})-(\d{2})-(\d{2})\b/i))) day = `${m[1]}-${m[2]}-${m[3]}`
@@ -53,7 +66,7 @@ export function parseQuickAdd(input: string, now: Date): Draft | null {
       if (d.getMonth() !== mon) return null
       if (dayOf(d) < today) d = new Date(now.getFullYear() + 1, mon, dom)
       day = dayOf(d)
-    } else if ((m = take(new RegExp(`\\b(?:on )?(next |this )?${DAY_RE}\\b`, 'i')))) {
+    } else if ((m = take(new RegExp(`\\b(?:on )?(next |this )?${DAY_RE}s?\\b`, 'i')))) {
       const ahead = (DAYS.indexOf(m[2].slice(0, 3).toLowerCase()) - now.getDay() + 7) % 7
       day = addDays(today, ahead === 0 && /next/i.test(m[1] ?? '') ? 7 : ahead)
     }
@@ -84,6 +97,7 @@ export function parseQuickAdd(input: string, now: Date): Draft | null {
 
   // A time that has already gone by today means tomorrow.
   if (!day) day = start !== null && start <= minutesOf(now) ? addDays(today, 1) : today
+  if (repeat === 'weekday') while ([0, 6].includes(dateOf(day).getDay())) day = addDays(day, 1)
   const title = s.replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '').replace(/\s(?:at|on|from|for)$/i, '').trim()
   if (!title) return null
   return {
@@ -91,5 +105,7 @@ export function parseQuickAdd(input: string, now: Date): Draft | null {
     title: title[0].toUpperCase() + title.slice(1),
     ...(start !== null ? { start, end: end ?? start + (length ?? 60) } : {}),
     kind: kindOf(title),
+    ...(repeat ? { repeat } : {}),
+    ...(remind !== undefined ? { remind } : {}),
   }
 }

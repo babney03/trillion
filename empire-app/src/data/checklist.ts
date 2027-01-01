@@ -38,6 +38,19 @@ export function checklist(log: DayLog, goals: Goals): CheckItem[] {
     hand('sleep', 'Sleep 8 hours'),
     hand('stretch', 'Stretch'),
     hand('meditate', 'Meditate'),
-    { id: 'journal', label: 'Journal', auto: true, done: log.journaled, detail: log.journaled ? 'Written' : 'Not yet' },
+    hand('journal', 'Journal'),
   ]
+}
+
+/** Days in a row an item was done, counting back from today. Today only breaks the run once it is over. */
+export function streak(done: (daysAgo: number) => boolean, max = 400): number {
+  let n = done(0) ? 1 : 0
+  for (let i = 1; i < max && done(i); i++) n++
+  return n
+}
+
+/** Numbers for an amount of a packaged food. */
+export function portion(per100: Macros, grams: number): Macros {
+  const f = (x: number) => Math.round(x * grams) / 100
+  return { kcal: Math.round(f(per100.kcal)), protein: Math.round(f(per100.protein) * 10) / 10, carbs: Math.round(f(per100.carbs) * 10) / 10, fat: Math.round(f(per100.fat) * 10) / 10, sugar: Math.round(f(per100.sugar) * 10) / 10 }
 }

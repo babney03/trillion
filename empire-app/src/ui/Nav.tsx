@@ -1,25 +1,19 @@
-import { Barbell, Bank, CalendarDots, ChartLineUp, CircleHalf, Handshake, Moon, Sun, SunHorizon, type Icon } from '@phosphor-icons/react'
-import type { SkyChoice } from './Backdrop'
+import { Barbell, Bank, CalendarDots, ChartLineUp, CloudSlash, GearSix, Handshake, SunHorizon, type Icon } from '@phosphor-icons/react'
+import { useStore } from '../data/store'
+import { ask } from './shell'
 
 export type Area = 'today' | 'health' | 'calendar' | 'trading' | 'wealth' | 'business'
 
-export const AREAS: { id: Area; label: string; icon: Icon; soon: string }[] = [
-  { id: 'today', label: 'Today', icon: SunHorizon, soon: '' },
-  { id: 'health', label: 'Health', icon: Barbell, soon: 'Built next, with the barcode scanner and your saved meals.' },
-  { id: 'calendar', label: 'Calendar', icon: CalendarDots, soon: 'Built next, with reminders on your laptop and phone.' },
-  { id: 'trading', label: 'Trading', icon: ChartLineUp, soon: 'Built after that, on the same journal as Trillion.' },
-  { id: 'wealth', label: 'Wealth', icon: Bank, soon: 'Built last, with net worth, money in and out, and prop firm costs.' },
-  { id: 'business', label: 'Business', icon: Handshake, soon: 'Built last, starting with Lumber Boys jobs and money.' },
+export const AREAS: { id: Area; label: string; icon: Icon; soon?: string }[] = [
+  { id: 'today', label: 'Today', icon: SunHorizon },
+  { id: 'health', label: 'Health', icon: Barbell },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDots },
+  { id: 'trading', label: 'Trading', icon: ChartLineUp, soon: 'Built next: every day’s result and your journal, linked to Trillion.' },
+  { id: 'wealth', label: 'Wealth', icon: Bank, soon: 'Built after Trading: net worth, money in and out, and prop firm accounts.' },
+  { id: 'business', label: 'Business', icon: Handshake, soon: 'Built after Trading, starting with Lumber Boys jobs, quotes and money.' },
 ]
 
-const SKY: Record<SkyChoice, { icon: Icon; label: string }> = {
-  auto: { icon: CircleHalf, label: 'Auto' },
-  day: { icon: Sun, label: 'Day' },
-  night: { icon: Moon, label: 'Night' },
-}
-
-export function Nav({ area, go, choice, cycle }: { area: Area; go: (a: Area) => void; choice: SkyChoice; cycle: () => void }) {
-  const S = SKY[choice]
+export function Nav({ area, go }: { area: Area; go: (a: Area) => void }) {
   return (
     <nav className="nav panel" aria-label="Areas">
       {AREAS.map(({ id, label, icon: I }) => (
@@ -28,10 +22,19 @@ export function Nav({ area, go, choice, cycle }: { area: Area; go: (a: Area) => 
           <span>{label}</span>
         </button>
       ))}
-      <button className="sky" onClick={cycle} aria-label={`Painting: ${S.label}. Change`}>
-        <S.icon size={22} />
-        <span>{S.label}</span>
-      </button>
+      <Gear />
     </nav>
+  )
+}
+
+/** Settings, and the one place that says when this device is not in step with the others. */
+export function Gear() {
+  const { status } = useStore()
+  const off = status === 'offline' || status === 'error'
+  return (
+    <button type="button" className="gear" onClick={() => ask({ kind: 'settings' })} aria-label={off ? 'Settings. Not synced yet, saved on this device' : 'Settings'}>
+      {off ? <CloudSlash size={22} /> : <GearSix size={22} />}
+      <span>{off ? 'Offline' : 'Settings'}</span>
+    </button>
   )
 }

@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** Set when the app is built or signed in to, never written in this public code. */
-const NAME = (import.meta.env.VITE_OWNER_NAME as string | undefined)?.trim()
-
 /** "Welcome back" for about a second and a half, then the bars rise. Any tap or key skips it. */
-export function Welcome({ done }: { done: () => void }) {
+export function Welcome({ name, done }: { name: string; done: () => void }) {
   const [state, setState] = useState<'in' | 'out' | 'gone'>('in')
   useEffect(() => {
     if (state === 'gone') return
@@ -27,8 +24,8 @@ export function Welcome({ done }: { done: () => void }) {
   return (
     <div className="welcome" data-state={state}>
       <p>
-        <span>Welcome back{NAME ? ',' : ''}</span>
-        {NAME && <span>{NAME}</span>}
+        <span>Welcome back{name ? ',' : ''}</span>
+        {name && <span>{name}</span>}
       </p>
     </div>
   )

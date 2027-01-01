@@ -1,0 +1,18 @@
+{
+  // The free Cloudflare plan covers all of this. deploy.mjs fills in the database and uploads the keys.
+  "name": "empire",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/cal/*"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "empire", "database_id": "local" }],
+  // Looks for due reminders every minute.
+  "triggers": { "crons": ["* * * * *"] },
+  // Errors are kept, addresses are not: the calendar link is private.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}
